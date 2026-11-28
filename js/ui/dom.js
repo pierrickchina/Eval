@@ -219,12 +219,6 @@ export function download(filename, text, type = 'application/json') {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-/** Pictogramme d'une évaluation, à la couleur de la classe. */
-export function classBadge(color, size = 44) {
-  const w = h('div', { class: 'badge', style: { background: color, width: size + 'px', height: size + 'px' } });
-  w.append(icon('clip', Math.round(size * 0.55)));
-  return w;
-}
 
 // ---------- Couleurs d'outil (1.12) : titre et sous-texte dans la même teinte que l'icône ----------
 function hexHsl(hex) {

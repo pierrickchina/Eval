@@ -1,7 +1,7 @@
 // Outil Chronomètre : de 1 à 4 panneaux (chronomètre ou minuteur), très grands chiffres, rien n'est enregistré.
 // Utilisable seul (onglet Outils) ou comme raccourci dans une activité : même écran dans les deux cas.
 // Préréglage (2.0) : les durées rapides proposées et le pas du bouton « + min ».
-import { app, registerView, render } from '../app.js';
+import { registerView, render } from '../app.js';
 import { h, btn, iconBtn, openDialog, confirmDialog } from './dom.js';
 import { uid } from '../util.js';
 import { buzz } from './foundations.js';

@@ -176,5 +176,3 @@ export function deleteImpact(evals, cls, act, type = null) {
   return { evals: items, empty: !items.length };
 }
 
-/** Outils libres (utilisables sans classe ni activité), proposés dans l'onglet Outils de l'accueil. */
-export const FREE_TOOLS = Object.entries(TOOLS).filter(([, t]) => t.free && t.available).map(([type]) => type);

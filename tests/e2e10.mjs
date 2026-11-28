@@ -125,7 +125,7 @@ assert.equal(await page.locator('.ldcard').nth(1).locator('.ldchip').count(), 2)
 log('inapte : l\'élève va dans la case « Inapte », son ring se réorganise');
 const s1 = await page.evaluate((ids) => window.__app.repo.get('classes', ids.c3).activities[0].ladders.rings.sessions[0], ids);
 // séance suivante d'après les résultats
-await page.click('[aria-label="Retour"]'); await page.click('.topbar >> text=Nouvelle séance');
+await page.click('[aria-label="Retour"]'); await page.click('.toolbar >> text=Nouvelle séance');
 assert.ok(await page.locator('.dlg input[name=place]:checked').evaluate((e) => e.parentElement.textContent.includes('résultats')));
 await page.click('.dlg-foot >> text=Créer la séance'); await page.waitForSelector('.ldgrid');
 const s2 = await page.evaluate((ids) => window.__app.repo.get('classes', ids.c3).activities[0].ladders.rings.sessions.at(-1), ids);
@@ -182,7 +182,7 @@ assert.ok((await page.locator('.cttotal').textContent()).includes('05:40'));
 log('Circuit training : préréglage 5 min Workout (3 × 3 exercices, 20 s / 20 s), préparation puis travail');
 await home(); await page.click('.toolbar .seg >> text=Outils');
 const secs = await page.locator('h3.toolsec').allTextContents();
-assert.deepEqual(secs, ['Pour toutes les activités', 'Par activité', 'Autres et à venir']);
+assert.deepEqual(secs, ['Pour toutes les activités', 'Spécifiques à une activité']); // 2.0
 assert.ok(await page.locator('.tooltiles.big >> nth=0 >> .tooltile:has-text("Certificat de rôle")').count());
 log('1.13 : rubriques Outils, Certificat de rôle dans « Pour toutes les activités »');
 

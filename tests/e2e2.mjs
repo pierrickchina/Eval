@@ -88,8 +88,8 @@ assert.deepEqual(await page.$$eval('.listrow input[aria-label="Initiale du nom"]
 log('liste collée : 4 élèves, initiales reconnues (Chloé D / Chloé F)');
 await page.click('text=Terminer');
 
-// évaluation sur 6e B avec le modèle importé
-await page.click('[aria-label="Retour"]');
+// évaluation sur 6e B avec le modèle importé (2.0 : Retour ramène d'abord à l'onglet principal des réglages)
+await page.click('[aria-label="Retour"]'); await page.click('[aria-label="Retour"]');
 await newEvaluation(page, { cls: '6e B', activity: 'Athlétisme' });
 // Bruno : toutes compétences à « Acquis », puis on l'utilise comme élève qui partira
 const rowOf = (n) => page.locator(`tbody tr:has(.nm:text-is("${n}"))`);
@@ -111,7 +111,7 @@ log('Bruno déplacé dans « Anciens élèves » (historique conservé), Dina aj
 await page.click('text=Terminer');
 
 // nouvelle évaluation : Dina présente, Bruno absent ; ancienne évaluation inchangée
-await page.click('[aria-label="Retour"]');
+await page.click('[aria-label="Retour"]'); await page.click('[aria-label="Retour"]');
 await newEvaluation(page, { cls: '6e B', activity: 'Athlétisme' });
 const names2 = await page.$$eval('tbody .nm', (els) => els.map((e) => e.firstChild.textContent.trim()));
 assert.deepEqual(names2.sort(), ['Anna', 'Chloé D.', 'Chloé F.', 'Dina']);

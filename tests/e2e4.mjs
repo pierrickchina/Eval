@@ -90,6 +90,8 @@ await page.goBack();
 await page.waitForSelector('.seg');
 assert.equal(await route(), 'settings');
 log('Précédent : éditeur de classe → réglages');
+await page.goBack(); // 2.0 : onglet Classes → onglet principal (Modèles)
+await page.waitForSelector('.seg button.on:has-text("Modèles")');
 await page.goBack();
 await page.waitForSelector('.card');
 await page.goBack(); // à l'accueil : prévient avant de quitter

@@ -3,17 +3,17 @@
 import { whistleBadge } from './badges.js';
 import { statusToday } from '../logic/today.js';
 import { app, registerView, go, render } from '../app.js';
-import { h, btn, icon, iconBtn, openDialog, popMenu, toast, confirmDialog } from './dom.js';
+import { h, btn, icon, iconBtn, openDialog, popMenu, toast } from './dom.js';
 import { fmtDate, todayISO, collator, clone, uid, now } from '../util.js';
 import { studentLabel } from '../data/schema.js';
-import { activitiesOf, activityEvals, touchTool, hasTool } from '../logic/activities.js';
+import { activitiesOf, activityEvals, touchTool } from '../logic/activities.js';
 import {
   VEST_COLORS, vestOf, DEFAULT_ROLES, newSet, addTeam, addClub, removeTeam, removeClub, teamsOnly, teamColorId, teamLabel,
   studentsOf, syncStudents, unplaced, moveStudent, setStatus, statusOf, toggleRole, visibleRole, toggleLock, duplicateSet, rotateRoles,
   generate, levelScores, constraintText, copyIntoEvaluation, teamOfStudent, roleColor, setBasketClubs, BASKET_ROLES, teamsToClubs, clubsToTeams,
 } from '../logic/teams.js';
 import { printNode } from './printView.js';
-import { toolScreen, toolMenu, seg as kSeg, stepper, optRow, settingsDialog } from './kit.js';
+import { toolScreen, toolMenu, seg as kSeg, stepper, optRow } from './kit.js';
 import { registerPreset, presetOrDefault } from './presets.js';
 import { attachDrag } from './drag.js';
 import { latestSet } from '../logic/tournament.js';

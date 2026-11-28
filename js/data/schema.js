@@ -82,5 +82,18 @@ export function parseGender(txt) {
   if (/^(a|autre)$/.test(n)) return 'A';
   return null;
 }
+/** Une ligne collée : « Léa M », ou des colonnes de tableur « Léa ⇥ M ⇥ F » (séparateurs : tabulation, point-virgule). */
+export function parseStudentLine(l) {
+  const cols = String(l).split(/\t|;/).map((x) => x.trim());
+  if (cols.length > 1) {
+    const [first, a = '', b = ''] = cols;
+    const g = parseGender(b) || (a.length > 1 ? parseGender(a) : null);
+    const st = newStudent(first, a.length === 1 ? a.toUpperCase() : '');
+    if (g) st.gender = g;
+    return st;
+  }
+  const m = /^(.*\S)\s+([A-Za-zÀ-ÿ])\.?$/.exec(l);
+  return m ? newStudent(m[1].trim(), m[2].toUpperCase()) : newStudent(l, '');
+}
 /** Ordre de tri par genre : filles, garçons, autres, non renseignés. */
 export const genderRank = (g) => ({ F: 0, G: 1, A: 2 })[g] ?? 3;

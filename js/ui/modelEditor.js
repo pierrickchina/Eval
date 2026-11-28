@@ -1,7 +1,7 @@
 // Éditeur de modèle d'évaluation : compétences, barèmes (somme = 20), niveaux de réussite.
 import { app, registerView, go, render , back as navBack } from '../app.js';
 import { h, btn, icon, iconBtn, toast, confirmDialog } from './dom.js';
-import { clone, uid, parseNum, fmt, now } from '../util.js';
+import { clone, uid, parseNum, fmt } from '../util.js';
 import { SCHOOL_LEVELS, LEVELS, newModel, newCompetence } from '../data/schema.js';
 import { validateTable, validateModel, setCompetenceMax, applyCoefficients, sumMax } from '../logic/model.js';
 
@@ -12,11 +12,6 @@ function start(id) {
   const model = existing ? clone(existing) : newModel();
   const levels = SCHOOL_LEVELS.filter((l) => model.levels[l]);
   ME = { key: id ?? 'new', model, active: levels[0] || null, open: new Set(), dirty: !existing, step: (app.repo.getMeta('settings', {}) || {}).step || 0.5 };
-}
-
-export function openModelDraft(model, level) {
-  ME = { key: 'draft-' + model.id, model, active: level, open: new Set(), dirty: true, step: 0.5 };
-  go('modelEdit', { id: 'draft-' + model.id });
 }
 
 registerView('modelEdit', ({ id }) => {

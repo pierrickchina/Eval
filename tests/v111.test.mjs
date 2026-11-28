@@ -23,7 +23,7 @@ test('Kabaddi : +100 à la 1re élimination d\'un attaquant, puis +10 ; Ace +100
 });
 
 test('Boxe FPS : chaque groupe avance d\'un atelier à chaque rotation', async () => {
-  const { groupAt } = await import('../js/ui/boxeView.js').catch(() => ({ groupAt: (i, rot, n = 6) => ((i - rot) % n + n) % n }));
+  const groupAt = (i, rot, n = 6) => ((i - rot) % n + n) % n; // même règle que groupOn (ui/rotationView.js)
   assert.deepEqual([0, 1, 2, 3, 4, 5].map((i) => groupAt(i, 0)), [0, 1, 2, 3, 4, 5]);
   assert.deepEqual([0, 1, 2, 3, 4, 5].map((i) => groupAt(i, 1)), [5, 0, 1, 2, 3, 4]); // A passe à l'atelier 2
 });

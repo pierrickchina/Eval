@@ -36,13 +36,12 @@ log('accueil : grande carte de classe (icône, niveau, élèves, activités réc
 
 // 2. Outils : rubriques et couleurs de texte
 await page.click('.toolbar .seg >> text=Outils');
-assert.deepEqual(await page.locator('h3.toolsec').allTextContents(), ['Pour toutes les activités', 'Par activité', 'Autres et à venir']);
-assert.deepEqual(await page.locator('.actglabel').allTextContents(), ['Jeux athlétiques et Duathlon', 'Circuit training', 'Boxe et lutte', 'Tennis de table', 'Course d\'orientation']); // 1.13
-assert.deepEqual((await page.locator('.actgroup:has-text("Jeux athlétiques") .tooltile b').allTextContents()).sort(), ['Fiches Duathlon', 'Mario Kart', 'Test VMA']);
+assert.deepEqual(await page.locator('h3.toolsec').allTextContents(), ['Pour toutes les activités', 'Spécifiques à une activité']); // 2.0
+assert.deepEqual((await page.locator('.tooltile:has(.tact:text-is("Jeux athlétiques et Duathlon")) b').allTextContents()).sort(), ['Fiches Duathlon', 'Mario Kart', 'Test VMA']);
 assert.ok(await page.locator('.tooltiles.big >> nth=0 >> .tooltile:has-text("Rotation d\'ateliers")').count());
 const col = await page.$eval('.tooltile.big b', (b) => getComputedStyle(b).color);
 assert.notEqual(col, 'rgb(29, 32, 40)', 'titre dans la teinte de l\'outil');
-log('outils : rubriques (dont « Autres et à venir »), titre dans la couleur de l\'outil');
+log('outils : deux rubriques, activité écrite sur la tuile, titre dans la couleur de l\'outil');
 
 // 3. Icône de classe : symbole et couleurs choisis séparément
 await go('classEdit', { id: ids.c, from: 'classPage' }); await page.waitForSelector('.iconpick');
@@ -80,11 +79,11 @@ log('« + » d\'une activité : grille d\'icônes, seulement les outils absents'
 const bg0 = await page.$eval('.bxat', (e) => getComputedStyle(e).backgroundColor);
 assert.equal(await page.locator('.bxrule').count(), 3);
 assert.equal(await page.locator('.bxat svg').count(), 6);
-await page.evaluate(async (k) => { const r = window.__app.repo; const { BX_ATELIERS } = await import('./js/ui/boxeView.js'); const st = r.getMeta(k) || { durationMin: 6, ateliers: BX_ATELIERS.slice(), rot: 0 }; st.clock = { base: 6 * 60000, startedAt: null }; await r.setMeta(k, st); (await import('./js/app.js')).render(); }, `bx:${ids.bx}`);
+await page.evaluate(async (k) => { const r = window.__app.repo; const { BX_ATELIERS } = await import('./js/ui/rotationView.js'); const st = r.getMeta(k) || { durationMin: 6, ateliers: BX_ATELIERS.slice(), rot: 0 }; st.clock = { base: 6 * 60000, startedAt: null }; await r.setMeta(k, st); (await import('./js/app.js')).render(); }, `bx:${ids.bx}`);
 await page.click('.bxcenter >> text=Rotation suivante');
 assert.equal(await page.locator('.bxat >> nth=1 >> .bxg').textContent(), 'A');
 assert.equal(await page.$eval('.bxat', (e) => getComputedStyle(e).backgroundColor), bg0, 'l\'atelier garde sa couleur');
-await page.click('.topbar .seg >> text=Fiche'); await page.waitForSelector('.bxfiche img');
+await page.click('.toolbar .seg >> text=Fiche'); await page.waitForSelector('.bxfiche img');
 assert.equal(await page.locator('.bxfiche img').count(), 2);
 log('boxe : ateliers fixes (couleur, icône, consignes), lettres qui tournent, onglet Fiche');
 
@@ -118,7 +117,7 @@ await page.waitForSelector('.vmresrow');
 assert.match(await page.textContent('.vmresrow'), /palier 1.*8,5 km\/h/);
 page.once('dialog', () => {});
 await page.click('text=Arrêter le test'); await page.click('.dlg-foot >> text=Arrêter');
-await page.click('.topbar .seg >> text=Allures'); await page.waitForSelector('.vmtab');
+await page.click('.toolbar .seg >> text=Allures'); await page.waitForSelector('.vmtab');
 assert.equal(await page.locator('.vmtab tbody tr').count(), 6);
 assert.match(await page.textContent('.vmtab tr.hl'), /200 m/); // 12 km/h, 100 %, 1 min
 log('test VMA : départ (3 s), palier et vitesse, arrêt noté avec la VMA, tableau d\'allures');

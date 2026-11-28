@@ -1,5 +1,5 @@
 // Règles sur les modèles d'évaluation : barèmes, somme = 20, répartition, niveaux.
-import { r4, roundTo } from '../util.js';
+import { r4 } from '../util.js';
 import { TOTAL_POINTS, DEFAULT_STEP, defaultLevels } from '../data/schema.js';
 
 export const sumMax = (comps) => r4(comps.reduce((s, c) => s + (Number(c.max) || 0), 0));

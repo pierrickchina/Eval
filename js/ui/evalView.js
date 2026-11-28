@@ -1,7 +1,7 @@
 // Écran d'une évaluation : tableau général, saisie rapide, fiche élève, groupes, statuts.
 import { evTitle } from '../logic/activities.js';
 import { whistleBadge } from './badges.js';
-import { app, registerView, go, render, syncChip , back as navBack } from '../app.js';
+import { app, registerView, go, render, back as navBack } from '../app.js';
 import { h, btn, icon, iconBtn, openDialog, popMenu, toast, hasDialog, confirmDialog, closeTopDialog } from './dom.js';
 import { fmt, fmtDate, parseNum, todayISO } from '../util.js';
 import { LEVELS, STATUSES, levelInfo, studentLabel, newStudent } from '../data/schema.js';
@@ -20,7 +20,7 @@ import { studentSummaryDialog } from './summaryView.js';
 import { printEvaluation } from './printView.js';
 import { startSelfEval } from './selfEval.js';
 import { selfCell, selfTotals, selfDone, reopenSelf } from '../logic/selfeval.js';
-import { perfResult, parseTime, parseGap, fmtTime } from '../logic/perf.js';
+import { perfResult, parseTime, fmtTime } from '../logic/perf.js';
 import { ladderSuggestion } from '../logic/ladder.js';
 
 let V = null; // état de l'évaluation ouverte

@@ -1,12 +1,11 @@
 // Outil Certificat de rôle (1.13), dans une activité : un certificat par rôle (arbitre, juge-spectateur, coach),
 // 4 niveaux dans les mots de l'élève. Auto-évaluation (repère dans la liste) et validation par l'enseignant.
 import { app, registerView, go, render } from '../app.js';
-import { h, btn, icon, iconBtn, openDialog, popMenu, toast } from './dom.js';
+import { h, btn, icon, iconBtn, openDialog } from './dom.js';
 import { collator, clone } from '../util.js';
 import { studentLabel } from '../data/schema.js';
 import { activitiesOf, touchTool } from '../logic/activities.js';
 import { toolScreen, toolMenu, checkRow, settingsDialog as kitSettings } from './kit.js';
-import { whistleBadge } from './badges.js';
 import { practices } from '../logic/today.js';
 import * as AR from '../logic/arbitre.js';
 

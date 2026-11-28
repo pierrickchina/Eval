@@ -54,10 +54,6 @@ export function coachClass(rec) {
   const w = rec.ts.map(winnerOf);
   return w.every(Boolean) && w[0].classId === w[1].classId ? rec.ic.classes.find((c) => c.id === w[0].classId) : null;
 }
-/** Derniers résultats (tous tournois), du plus récent au plus ancien. */
-export function lastResults(rec, n = 4) {
-  return rec.ts.flatMap((t) => t.matches.filter((m) => m.done && m.a && m.b).map((m) => ({ t, m }))).sort((x, y) => (y.m.doneAt || 0) - (x.m.doneAt || 0) || y.m.slot - x.m.slot).slice(0, n);
-}
 /** Matchs à venir dans l'ordre de passage (alternance si terrain partagé). */
 export function upcoming(rec, n = 4) {
   const q = rec.ts.map((t) => t.matches.filter((m) => !m.done && m.a && m.b).sort((a, b) => a.slot - b.slot || a.court - b.court).map((m) => ({ t, m })));

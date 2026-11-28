@@ -1,8 +1,8 @@
 // Réglages : modèles, classes, général (trimestres, notation, auto-évaluation, affichage, application), sauvegarde (+ Drive).
 import { displayPanel, demoPanel, importModelButton, shareModel } from './foundations.js';
-import { app, registerView, go, render, syncChip, updateSyncChips , back as navBack } from '../app.js';
-import { h, btn, icon, iconBtn, openDialog, popMenu, toast, confirmDialog, download } from './dom.js';
-import { collator, uid, clone, fmtDate, now, nextSchoolYear } from '../util.js';
+import { app, registerView, go, render, syncChip, updateSyncChips  } from '../app.js';
+import { h, btn, icon, iconBtn, openDialog, popMenu, toast, confirmDialog } from './dom.js';
+import { collator, uid, clone, now, nextSchoolYear } from '../util.js';
 import { SCHOOL_LEVELS, defaultLevels } from '../data/schema.js';
 import { installLibrary, originalOf } from '../data/library.js';
 import { toolPresets, savePreset, resetPreset, PRESETS, presetOrDefault } from './presets.js';
@@ -239,7 +239,7 @@ function dataTab(which = 'data') {
           await reg.update(); toast('Recherche effectuée. Une nouvelle version, si elle existe, vous sera proposée.');
         } })),
       h('p', { class: 'muted small', style: { margin: '10px 0 0' } },
-        `Version ${window.__APP_VERSION || '1.13.0'} · ${navigator.onLine ? 'en ligne' : 'hors connexion'} · `,
+        `Version ${window.__APP_VERSION || '2.0.0'} · ${navigator.onLine ? 'en ligne' : 'hors connexion'} · `,
         h('span', { id: 'persist-state' }, 'stockage…')),
     ),
   ];

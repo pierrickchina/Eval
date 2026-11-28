@@ -6,28 +6,9 @@ import { showHelp } from './help.js';
 import { savePreset } from './presets.js';
 import { TOOLS } from '../logic/activities.js';
 
-// ---------- Temps ----------
-
-/** mm:ss (h:mm:ss au-delà d'une heure). Un décompte (up = false) arrondit vers le haut : 00:01 reste jusqu'à zéro. */
-export function clockText(ms, up = true) {
-  const s = Math.max(0, up ? Math.floor(ms / 1000) : Math.ceil(ms / 1000));
-  const h2 = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
-  const p2 = (n) => String(n).padStart(2, '0');
-  return h2 ? `${h2}:${p2(m)}:${p2(sec)}` : `${p2(m)}:${p2(sec)}`;
-}
-
-/** Chronomètre enregistrable { base, startedAt } : juste même si l'écran se verrouille (on part de l'heure). */
-export const clk = {
-  make: () => ({ base: 0, startedAt: null }),
-  ms: (c, t = Date.now()) => (c?.base || 0) + (c?.startedAt ? t - c.startedAt : 0),
-  on: (c) => !!c?.startedAt,
-  start(c) { if (!c.startedAt) c.startedAt = Date.now(); },
-  pause(c) { if (c.startedAt) { c.base = clk.ms(c); c.startedAt = null; } },
-  toggle(c) { if (c.startedAt) clk.pause(c); else clk.start(c); },
-  reset(c) { c.base = 0; c.startedAt = null; },
-  /** Décompte de `total` ms : s'arrête pile à zéro. Vrai au moment où le temps est atteint. */
-  ended(c, total) { if (c.startedAt && clk.ms(c) >= total) { c.base = total; c.startedAt = null; return true; } return false; },
-};
+// ---------- Temps (calculs purs dans logic/clock.js) ----------
+import { clk, clockText } from '../logic/clock.js';
+export { clk, clockText };
 
 /** Remplace le texte d'un élément seulement s'il change (pas de clignotement, pas de re-rendu). */
 export const setText = (el, txt) => { if (el && el.textContent !== txt) el.textContent = txt; };
@@ -81,7 +62,7 @@ export function tabOf(r, items) {
   app.tabs = { first: keys[0] };
   return keys.includes(r.tab) ? r.tab : keys[0];
 }
-const toTab = (r, k, first) => { const { name, tab, ...p } = r; go(name, k === first ? p : { ...p, tab: k }); };
+const toTab = (r, k, first) => { const { name, tab: _t, ...p } = r; go(name, k === first ? p : { ...p, tab: k }); };
 
 // ---------- Petits contrôles ----------
 

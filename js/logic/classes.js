@@ -1,7 +1,7 @@
 // Page classe : tableau des notes finales, oublis de matériel (croix), trimestres.
 // Les oublis sont stockés DANS l'enregistrement de la classe : ils sont donc inclus dans les sauvegardes
 // et la synchronisation, sans rien changer d'autre.
-import { now, r4, schoolYear } from '../util.js';
+import { r4, schoolYear } from '../util.js';
 import { studentTotals } from './scoring.js';
 
 // ---------- Oublis de matériel : une date par croix, comptage sur l'année ----------

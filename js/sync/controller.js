@@ -1,7 +1,7 @@
 // Contrôleur de synchronisation : état affiché, déclenchement automatique, conflits.
 import { app, render, updateSyncChips } from '../app.js';
 import { h, openDialog, toast } from '../ui/dom.js';
-import { debounce, fmt, fmtDate } from '../util.js';
+import { debounce, fmtDate } from '../util.js';
 import { SyncEngine } from './engine.js';
 import { GoogleAuth, DriveApi } from './drive.js';
 

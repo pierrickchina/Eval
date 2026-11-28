@@ -77,7 +77,7 @@ registerView('kivaou', (r) => {
       apply(() => { c.K.sessions.push(ns); c.K.currentId = ns.id; V.sessionId = ns.id; });
       toast('Nouvelle séance : la précédente est gardée dans le bilan.', { action: 'Annuler', ms: 9000, onAction: () => apply(() => { c.K.sessions = c.K.sessions.filter((x) => x !== ns || x.groups.length); c.K.currentId = prevId; V.sessionId = prevId; }) });
     } }],
-    settings: () => settingsDialog({ title: 'Réglages · Kivaou', value: c.K.settings, edit: kivaouEdit, preset: 'kivaou', toPreset: ({ lastCourse, ...P }) => P, // eslint-disable-line no-unused-vars
+    settings: () => settingsDialog({ title: 'Réglages · Kivaou', value: c.K.settings, edit: kivaouEdit, preset: 'kivaou', toPreset: ({ lastCourse: _l, ...P }) => P,
       onSave: (S) => { c.K.settings = S; c.save(); } }),
     help: 'kivaou' });
   const screen = (body) => toolScreen(r, { cls: 'kivaou', title: 'Kivaou', sub: `${c.act.name} · ${c.cls.name} · ${fmtDate(s.date)} · ${c.K.settings.maxMin} min max`, onBack, menu,

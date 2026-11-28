@@ -3,7 +3,7 @@ import { app, registerView, go, render, back as navBack } from '../app.js';
 import { h, btn, iconBtn, toast, openDialog, popMenu } from './dom.js';
 import { collator, now } from '../util.js';
 import { classIconSvg, classIconOf, ICON_SHAPES, ICON_PALETTES, PALETTE_NAMES } from './classIcon.js';
-import { SCHOOL_LEVELS, CLASS_COLORS, newClass, newStudent, studentLabel, GENDERS, GENDER_CYCLE, genderLabel, parseGender, genderRank } from '../data/schema.js';
+import { SCHOOL_LEVELS, CLASS_COLORS, newClass, newStudent, studentLabel, GENDERS, GENDER_CYCLE, genderLabel, genderRank, parseStudentLine } from '../data/schema.js';
 
 let CE = null; // { cls }
 
@@ -49,7 +49,6 @@ registerView('classEdit', ({ id, from }) => {
   initInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addNow(); } });
 
   const studentRow = (s) => {
-    const i = c.students.indexOf(s);
     return h('div', { class: `listrow ${needsInitial(s) ? 'warnrow' : ''}` },
       h('span', { class: 'muted small', style: { width: '26px', textAlign: 'right' } }, active.indexOf(s) + 1),
       h('input', { type: 'text', 'data-fid': 'f-' + s.id, value: s.first, 'aria-label': 'Prénom', style: { flex: 1, minWidth: '120px' }, onChange: async (e) => { s.first = e.target.value.trim() || s.first; await persist(); render(); } }),
@@ -141,20 +140,6 @@ function pasteDialog(c, persist) {
       render();
     } }],
   });
-}
-
-/** Une ligne collée : « Léa M », ou des colonnes de tableur « Léa ⇥ M ⇥ F » (séparateurs : tabulation, point-virgule). */
-export function parseStudentLine(l) {
-  const cols = l.split(/\t|;/).map((x) => x.trim());
-  if (cols.length > 1) {
-    const [first, a = '', b = ''] = cols;
-    const g = parseGender(b) || (a.length > 1 ? parseGender(a) : null);
-    const st = newStudent(first, a.length === 1 ? a.toUpperCase() : '');
-    if (g) st.gender = g;
-    return st;
-  }
-  const m = /^(.*\S)\s+([A-Za-zÀ-ÿ])\.?$/.exec(l);
-  return m ? newStudent(m[1].trim(), m[2].toUpperCase()) : newStudent(l, '');
 }
 
 /** Icône de la classe : le symbole et la palette se choisissent séparément. */

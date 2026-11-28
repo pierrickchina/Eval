@@ -201,7 +201,7 @@ await page.waitForSelector('.tooltiles.fav');
 // 5. Chronomètre
 await page.click('.tooltile.big:has-text("Chronomètre")');
 await page.waitForSelector('.empty h2:has-text("Aucun panneau")');
-await page.click('.empty >> text=Ajouter un panneau');
+await page.click('.empty >> text=Autre…');
 await page.click('.dlg >> text=Chronomètre (compte vers le haut)');
 await page.waitForSelector('.cpanel');
 await page.click('.topbar >> text=Tout démarrer');

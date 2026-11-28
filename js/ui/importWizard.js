@@ -6,7 +6,7 @@ import { SCHOOL_LEVELS, LEVELS, newModel } from '../data/schema.js';
 import { parseCSV, decodeText } from '../import/csv.js';
 import { readXlsx } from '../import/xlsx.js';
 import { FIELDS, guessHeaderRow, guessMapping, buildCompetences } from '../import/mapper.js';
-import { validateTable, rescaleTo20, setCompetenceMax, sumMax } from '../logic/model.js';
+import { validateTable, rescaleTo20, setCompetenceMax } from '../logic/model.js';
 
 let IW = null;
 const fresh = () => ({ step: 1, fileName: '', sheets: [], sheetIdx: 0, headerRow: 0, mapping: {}, comps: [], issues: [], target: { mode: 'new', modelId: '', name: '', activity: '', level: '6e' } });

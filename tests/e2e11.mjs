@@ -35,7 +35,7 @@ log('nouvelle activité « Course d\'orientation » : Évaluation et Kivaou coch
 
 // 2. Kivaou
 await page.click('.actframe .tooltile:has-text("Kivaou")'); await page.waitForSelector('.kivaou');
-await page.click('.topbar >> text=Nouveau groupe');
+await page.click('.toolbar >> text=Nouveau groupe');
 await page.click('.kvpick .kvchip >> text=Ali'); await page.click('.kvpick .kvchip >> text=Bea');
 await page.click('.kvchip.course >> text=Boucle A');
 await page.click('.dlg-foot button:text-is("Prêt")'); // 1.11 : Annuler / Prêt, puis GO sur la carte
@@ -45,7 +45,7 @@ assert.match(await page.textContent('.kvbanner'), /1 groupe pas rentré/);
 assert.match(await page.textContent('.kvcard'), /Boucle A/);
 assert.match(await page.textContent('.kvcard'), /Ali · Bea/);
 // les élèves partis ne sont plus proposés
-await page.click('.topbar >> text=Nouveau groupe');
+await page.click('.toolbar >> text=Nouveau groupe');
 assert.equal(await page.locator('.kvpick .kvchip:text-is("Ali")').count(), 0);
 await page.click('.kvpick .kvchip >> text=Cam'); await page.click('.kvchip.course >> text=Défi');
 await page.click('.dlg-foot button:text-is("Prêt")'); await page.click('.kvcard.ready >> text=GO'); await page.waitForSelector('.kvcard >> nth=1');
@@ -61,20 +61,20 @@ await page.locator('.kvcard.warn1 >> text=Arrivé').click();
 await page.waitForSelector('.kvbanner.ok');
 await page.click('.kvbackhead');
 await page.locator('.kvsmall >> nth=0').click();
-await page.locator('.dlg .stepper >> nth=0 >> [aria-label="Moins"]').click();
+await page.locator('.dlg .stepper >> nth=0 >> [aria-label$="moins"]').click();
 await page.click('.dlg-foot >> text=Enregistrer');
-await page.click('.topbar .seg >> text=Bilan');
+await page.click('.toolbar .seg >> text=Bilan');
 await page.waitForSelector('.kvtab');
 const rows = await page.locator('.kvtab tbody tr').allTextContents();
 assert.equal(rows.length, 3);
 assert.match(rows.at(-1), /H\.T\./); // hors temps : dernier
 log('Kivaou : arrivés, balises saisies sans clavier, bilan (hors temps toujours derniers)');
 // départ groupé
-await page.click('.topbar .seg >> text=Course');
+await page.click('.toolbar .seg >> text=Course');
 await page.click('.topbar [aria-label="Options"]'); await page.click('.popmenu >> text=Départ groupé');
-await page.click('.topbar >> text=Nouveau groupe'); await page.click('.kvpick .kvchip >> text=Dan'); await page.click('.dlg-foot button:text-is("Prêt")');
-await page.click('.topbar >> text=Nouveau groupe'); await page.click('.kvpick .kvchip >> text=Eli'); await page.click('.dlg-foot button:text-is("Prêt")');
-await page.click('.topbar >> text=GO pour tous');
+await page.click('.toolbar >> text=Nouveau groupe'); await page.click('.kvpick .kvchip >> text=Dan'); await page.click('.dlg-foot button:text-is("Prêt")');
+await page.click('.toolbar >> text=Nouveau groupe'); await page.click('.kvpick .kvchip >> text=Eli'); await page.click('.dlg-foot button:text-is("Prêt")');
+await page.click('.toolbar >> text=GO pour tous');
 await page.waitForFunction(() => document.querySelectorAll('.kvcard.run').length === 2);
 const starts = await page.evaluate((cid) => window.__app.repo.get('classes', cid).activities[0].kivaou.sessions[0].groups.slice(-2).map((g) => g.start), ids.c);
 assert.equal(starts[0], starts[1]);
@@ -88,7 +88,7 @@ log('onglet Résultats : bilan Kivaou');
 
 // 4. Circuit training : exercices, hasard, matériel, circuit, cadenas
 await home(); await page.click('.toolbar .seg >> text=Outils');
-await page.click('.tooltile.big:has-text("Circuit training")'); await page.click('.topbar .seg >> text=Exercices');
+await page.click('.tooltile.big:has-text("Circuit training")'); await page.click('.toolbar .seg >> text=Exercices');
 assert.equal(await page.locator('.excard').count(), 24);
 await page.click('.extchip:has-text("Haut du corps")');
 const haut = await page.locator('.excard b').allTextContents();
@@ -100,7 +100,7 @@ await page.waitForSelector('.exdetail .exhow li');
 assert.match(await page.textContent('.dlg-head h2'), /Tiré au hasard/);
 await page.click('.dlg-foot >> text=Fermer');
 log('exercices : 24 fiches, tri par couleur, matériel décoché retiré, tirage au hasard avec consignes de sécurité');
-await page.click('.topbar .seg >> text=Circuits'); await page.click('text=Nouveau circuit');
+await page.click('.toolbar .seg >> text=Circuits'); await page.click('text=Nouveau circuit');
 await page.fill('.dlg input[type=text]', 'Circuit test');
 for (const x of ['Squats', 'Planche', 'Burpees']) await page.click(`.dlg .excard:has-text("${x}")`);
 await page.click('.dlg-foot >> text=Enregistrer');
@@ -138,21 +138,19 @@ log('Mario Kart V2 : chrono 12 min, cadeau tiré au hasard (effet affiché), tot
 // 6. Fiches Duathlon
 await home(); await page.click('.toolbar .seg >> text=Outils'); await page.click('.tooltile.big:has-text("Fiches Duathlon")');
 await page.waitForSelector('.duimgs img'); assert.equal(await page.locator('.dutab').count(), 0);
-await page.click('.topbar .seg >> text=3e');
+await page.click('.toolbar .seg >> text=3e');
 assert.match(await page.getAttribute('.duimgs img >> nth=0', 'src'), /fiche-3e-1/);
 log('1.12 : fiches Duathlon = seulement les images importées (4e / 3e)');
 
 // 7. Préréglages de l'équipe EPS
 await home(); await page.click('.topbar >> text=Réglages'); await page.click('.seg >> text=Préréglages équipe EPS');
 await page.click('.prhead:has-text("Kivaou")'); // 1.12 : un volet par outil
-await page.click('.pracc.open >> text=Modifier les réglages…');
-await page.locator('.dlg .stepper >> nth=0 >> [aria-label="Plus"]').click();
-await page.click('.dlg-foot >> text=Enregistrer');
+await page.locator('.pracc.open .stepper >> nth=0 >> [aria-label$="plus"]').click(); // 2.0 : même éditeur que l'outil, modifié sur place
 await page.waitForFunction(() => /21 min max/.test(document.querySelector('.pracc.open').textContent));
 assert.match(await page.textContent('.pracc.open .prtag'), /Personnalisé/);
 await page.click('.prhead:has-text("Tournoi")');
 await page.click('.pracc:has-text("Tournoi") [aria-label="Durée : plus"]');
-await page.waitForFunction(() => /6 min/.test(document.querySelector('.pracc:nth-of-type(1)')?.textContent || document.body.textContent));
+await page.waitForFunction(() => /^6 min/.test([...document.querySelectorAll('.pracc')].find((x) => x.querySelector('.prhead b')?.textContent === 'Tournoi')?.querySelector('.prhead .muted')?.textContent || ''));
 await page.click('.pracc:has-text("Kivaou") >> text=Restaurer');
 await page.waitForFunction(() => /D'origine/.test([...document.querySelectorAll('.pracc')].find((x) => x.textContent.includes('Kivaou')).querySelector('.prtag').textContent));
 log('1.12 : préréglages par outil (volets), modification sur place, Restaurer');

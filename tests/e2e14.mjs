@@ -81,8 +81,8 @@ log('équipes : absent du jour repris, 1 équipe = 1 club, « Dupliquer en équi
 
 // 6. Certificat de rôle (boxe) : deux rôles, arbitre-juge et coach (partenaire de sparring)
 await go('arbitre', { from: 'classPage', classId: ids.c, scope: 'act', actId: ids.bx }); await page.waitForSelector('.argrid');
-assert.equal(await page.locator('.topbar .seg button').count(), 2);
-await page.click('.topbar .seg >> text=Coach (partenaire de sparring)');
+assert.equal(await page.locator('.toolbar .seg button').count(), 2); // 2.0 : les rôles sont des onglets sous le bandeau
+await page.click('.toolbar .seg >> text=Coach (partenaire de sparring)');
 await page.click('.arcard >> nth=2'); await page.click('.dlg .arlvbtn:has-text("Sparring en mouvement")'); await page.click('.dlg-foot >> text=Enregistrer');
 await page.waitForSelector('.arcard >> nth=2 >> .whistle.argent');
 assert.match(await page.textContent('.arcounts'), /Auto-éval\. faites : 0 \/ 8/);
@@ -90,8 +90,8 @@ log('certificat de rôle : boxe = arbitre-juge + coach (sparring), badge argent,
 
 // 7. Rotation d'ateliers générique : réglages (ateliers, couleurs, groupes), flèches, rotation
 await go('rotation', { from: 'home', scope: 'free' }); await page.waitForSelector('.bxdial');
-assert.equal(await page.locator('.bxat').count(), 4); assert.equal(await page.locator('.rarrow').count(), 4);
-await page.click('.topbar [aria-label="Options"]'); await page.click('.popmenu >> text=Réglages (ateliers, groupes, durée)…');
+assert.equal(await page.locator('.bxat').count(), 4); assert.equal(await page.locator('.rarrows .rhead').count(), 4); // 2.0 : vraies flèches
+await page.click('.topbar [aria-label="Options"]'); await page.click('.popmenu >> text=Réglages…');
 await page.click('.dlg [aria-label="Ateliers : plus"]'); await page.click('.dlg [aria-label="Ateliers : plus"]');
 await page.fill('.dlg [aria-label="Titre de l\'atelier 1"]', 'Saut'); await page.press('.dlg [aria-label="Titre de l\'atelier 1"]', 'Tab');
 await page.click('.dlg [aria-label="Groupes : moins"]');

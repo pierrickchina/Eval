@@ -211,7 +211,7 @@ log('onglet Oublis : filtre et légende à la suite des onglets');
 // l'onglet est mémorisé dans la classe, pas d'une classe à l'autre
 await goHome(page);
 await openClass(page, '3e B');
-assert.ok(await page.locator('.seg button.on >> text=Oublis').count(), 'même classe : onglet conservé');
+assert.ok(await page.locator('.seg button.on >> text=Carnet de bord').count(), '2.0 : une classe s\'ouvre toujours sur le carnet de bord');
 await goHome(page);
 await openClass(page, '6e A');
 assert.ok(await page.locator('.seg button.on >> text=Carnet de bord').count(), 'autre classe : retour sur le carnet de bord');

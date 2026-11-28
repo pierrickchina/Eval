@@ -116,7 +116,7 @@ export function savedRoute() {
 /** Retour : depuis un onglet secondaire, l'onglet principal du même écran (2.0) ;
  *  sinon l'écran précédent de l'historique ; sinon fallback (ou l'accueil). */
 export function back(fallback) {
-  if (app.tabs && app.route.tab && app.route.tab !== app.tabs.first) { const { name, tab, ...p } = app.route; go(name, p); return; } // eslint-disable-line no-unused-vars
+  if (app.tabs && app.route.tab && app.route.tab !== app.tabs.first) { const { name, tab: _t, ...p } = app.route; go(name, p); return; }
   const prev = app.stack.pop();
   if (prev) { const { name, ...p } = prev; go(name, p, { isBack: true }); }
   else { app.backing = true; try { fallback ? fallback() : go('home'); } finally { app.backing = false; } }

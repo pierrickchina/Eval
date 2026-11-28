@@ -2,7 +2,7 @@
 import { resultsTab } from './suiviView.js';
 import { app, registerView, go, render } from '../app.js';
 import { toolScreen, toolMenu } from './kit.js';
-import { h, btn, iconBtn, popMenu, toast, download } from './dom.js';
+import { h, btn, iconBtn, toast, download } from './dom.js';
 import { studentTotals } from '../logic/scoring.js';
 import { hubTab, repairActivities, newActivityDialog } from './carnet.js';
 import { todayTab } from './todayView.js';

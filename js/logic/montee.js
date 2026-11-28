@@ -23,7 +23,6 @@ export function setLevel(M, sid, level) {
 }
 /** Hauteur relative de chaque niveau à l'écran : un niveau vide reste petit, un niveau occupé grandit avec ses élèves. */
 export function weights(M, sids) {
-  const p = placeOf(M);
   const counts = Array(10).fill(0);
   for (const s of sids) { const lv = levelOf(M, s); if (lv) counts[lv - 1]++; }
   return counts.map((n) => (n ? 1 + n * 0.55 : 0));

@@ -1,9 +1,9 @@
 // Fondations 1.6 : « Reprendre où j'en étais », outils épinglés, affichage (texte / contraste),
 // visite guidée, classe de démonstration, partage d'un modèle d'évaluation par petit fichier.
-import { app, go, render , back as navBack } from '../app.js';
+import { app, go, render  } from '../app.js';
 import { h, btn, icon, openDialog, toast, download } from './dom.js';
-import { uid, todayISO, schoolYear } from '../util.js';
-import { newActivity, activitiesOf, TOOLS, toolColor, activityEvals, activityColor } from '../logic/activities.js';
+import { uid, schoolYear } from '../util.js';
+import { newActivity, activitiesOf, TOOLS, activityEvals, activityColor } from '../logic/activities.js';
 import { classIconSvg, classIconOf } from './classIcon.js';
 
 // ---------- Affichage et confort (réglages généraux, mémorisés sur cette tablette) ----------
@@ -17,11 +17,12 @@ export function applyDisplay(d = getDisplay()) {
   const el = document.documentElement;
   el.dataset.text = d.text;
   el.dataset.contrast = d.contrast ? 'high' : '';
-  el.dataset.theme = d.theme;          // light = clair pastel, dark = sombre doux
+  el.dataset.theme = d.theme === 'gym' ? 'dark' : d.theme; // light = clair pastel, dark = sombre doux, gym = sombre « gymnase » (plus contrasté)
+  el.dataset.gym = d.theme === 'gym' ? '1' : '';
   el.dataset.font = d.font;            // system = habituelle, lisible = DejaVu Sans (embarquée, hors connexion)
   el.dataset.motion = d.motion;        // reduced = pas de clignotement ni d'animation
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = d.theme === 'dark' ? '#1f2228' : '#f7f5f1';
+  if (meta) meta.content = d.theme === 'gym' ? '#0e1014' : d.theme === 'dark' ? '#1f2228' : '#f7f5f1';
 }
 export function setDisplay(patch) {
   const d = { ...getDisplay(), ...patch };
@@ -37,7 +38,8 @@ export function displayPanel() {
     h('span', null, label, note ? h('small', { class: 'muted', style: { display: 'block' } }, note) : null));
   return h('div', { class: 'panel' }, h('h3', null, 'Affichage et confort'),
     h('div', { class: 'muted small' }, 'Thème'),
-    seg([['light', 'Clair pastel'], ['dark', 'Sombre doux']], d.theme, 'theme'),
+    seg([['light', 'Clair pastel'], ['dark', 'Sombre doux'], ['gym', 'Sombre gymnase']], d.theme, 'theme'),
+    d.theme === 'gym' ? h('p', { class: 'muted small', style: { margin: '-6px 0 10px' } }, 'Très contrasté, pour un gymnase lumineux ou une tablette posée loin : fond noir, textes blancs, couleurs vives.') : null,
     h('div', { class: 'muted small' }, 'Taille du texte'),
     seg([['normal', 'Normal'], ['large', 'Grand'], ['xlarge', 'Très grand']], d.text, 'text'),
     h('div', { class: 'muted small' }, 'Police'),
@@ -133,7 +135,7 @@ export function resumeInfo() {
 export function resumeChip({ compact = false } = {}) {
   const info = resumeInfo();
   if (!info) return null;
-  const { at, ...route } = info.route; // eslint-disable-line no-unused-vars
+  const { at: _a, ...route } = info.route;
   return h('button', { type: 'button', class: `chip resume ${compact ? 'compact' : ''}`, title: info.label, onClick: () => go(route.name, route) }, icon('resume', 18), h('span', null, h('b', null, 'Reprendre'), h('small', null, info.label)));
 }
 
@@ -165,19 +167,14 @@ export function togglePin(type) {
   return app.repo.setMeta('pinnedTools', cur.includes(type) ? cur.filter((t) => t !== type) : [...cur, type]);
 }
 export function openFreeTool(type) { go(TOOLS[type].route, { from: 'home', scope: 'free' }); }
-export function pinnedStrip() {
-  const pins = pinnedTools();
-  if (!pins.length) return null;
-  return h('div', { class: 'pinstrip' }, pins.map((t) => h('button', { type: 'button', class: 'pinchip', style: { '--tc': toolColor(t) }, onClick: () => openFreeTool(t) }, icon(TOOLS[t].icon, 20), TOOLS[t].label)));
-}
 
 // ---------- Visite guidée ----------
 
 const TOUR = [
   ['Bienvenue', 'PEPS fonctionne sans connexion. Vos classes, évaluations et outils restent sur cette tablette ; pensez à la sauvegarde (bouton « Sauvegarder » de l\'accueil).'],
   ['Les classes', 'Chaque classe a un carnet de bord : des activités (handball, badminton…) qui contiennent des outils — Évaluation, Chronomètre, Équipes. Le « + » d\'une activité ajoute un outil.'],
-  ['Les outils libres', 'Onglet « Outils » : chronomètre et équipes utilisables sans classe. L\'étoile ☆ épingle un outil en haut de l\'accueil.'],
-  ['Aide et retour', 'Le « ? » de chaque outil donne l\'essentiel en 3 lignes. Après une suppression ou un tirage, un bouton « Annuler » apparaît quelques secondes.'],
+  ['Les outils libres', 'Onglet « Outils » : les outils pour toutes les activités, puis ceux propres à une activité. L\'étoile ☆ met un outil en favori, en tête de la liste.'],
+  ['Aide et retour', 'Le menu ⋮ de chaque outil a toujours les mêmes entrées : Réglages, Enregistrer comme préréglage, Aide. Retour ramène d\'abord à l\'onglet principal. Après une suppression ou un tirage, un bouton « Annuler » apparaît quelques secondes.'],
 ];
 export function startTour(done) {
   let i = 0;

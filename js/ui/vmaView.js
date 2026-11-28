@@ -2,7 +2,7 @@
 // Un toucher sur le prénom (dans une classe) ou sur « Arrêt » (outil libre) note le palier atteint et la VMA.
 // Onglet Allures : distance à parcourir selon le % de VMA.
 import { app, registerView, go, render } from '../app.js';
-import { h, btn, icon, popMenu, toast, confirmDialog } from './dom.js';
+import { h, btn, popMenu, toast, confirmDialog } from './dom.js';
 import { collator } from '../util.js';
 import { studentLabel } from '../data/schema.js';
 import { activitiesOf, touchTool } from '../logic/activities.js';

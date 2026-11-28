@@ -694,6 +694,27 @@ html[data-theme="dark"] .toast { background: #454b5a; }
 html[data-theme="dark"] .tooltile > svg:first-child { color: #1d2028; }
 html[data-theme="dark"] img, html[data-theme="dark"] .vdot { filter: none; }
 
+/* Thème « gymnase » (2.0) : sombre très contrasté — s'ajoute au thème sombre */
+html[data-gym="1"] {
+  --bg: #0e1014; --panel: #1a1d23; --soft: #20242b; --soft2: #272c34; --seg: #2f3540;
+  --ink: #ffffff; --muted: #c8ccd6; --line: #4b5260;
+  --accent: #5cc8ec; --accent-ink: #d9f4ff; --accent-soft: #163846;
+  --primary: #7fd3f0; --primary-ink: #062a38;
+  --ok: #6fd08a; --ok-ink: #04260f;
+  --danger: #ff6b74; --danger-soft: #4d1d22;
+  --shadow: 0 0 0 1px #2b3038;
+  --sideA: #ff9f4d; --sideA-bg: #3a2612; --sideA-ink: #fff0e2; --sideB: #b98bff; --sideB-bg: #2a1c44; --sideB-ink: #f4ecff;
+}
+html[data-gym="1"] .btn, html[data-gym="1"] .iconbtn.boxed, html[data-gym="1"] .panel, html[data-gym="1"] .card { border-color: #59606e; }
+html[data-gym="1"] .seg button { color: #d6d9e0; } html[data-gym="1"] .seg button.on { background: #e8ecf2; color: #0e1014; }
+html[data-gym="1"] .tn-board { border-width: 6px; }
+html[data-gym="1"] .tn-board[data-st="run"] .clk, html[data-gym="1"] .cpanel.run .cdigits { color: #7cf09a; }
+html[data-gym="1"] .bxclock, html[data-gym="1"] .ctdigits, html[data-gym="1"] .vmbig, html[data-gym="1"] .tn-score { color: #fff; }
+html[data-gym="1"] .rarrows { color: #c8ccd6; } html[data-gym="1"] .bxdial.run .rarrows { color: #5cc8ec; }
+html[data-gym="1"] .cpanel:not(.warn):not(.done) { background: #1f232a; border-color: #8c7a2e; }
+html[data-gym="1"] .muted { color: var(--muted); }
+html[data-theme="dark"] .tooltile .tact { background: color-mix(in srgb, var(--tc) 40%, var(--panel)); color: var(--ink); }
+
 /* Police très lisible (DejaVu Sans, embarquée : fonctionne hors connexion) */
 @font-face { font-family: "PEPS Lisible"; src: url("../fonts/DejaVuSans.woff") format("woff"); font-weight: 400 600; font-display: swap; }
 @font-face { font-family: "PEPS Lisible"; src: url("../fonts/DejaVuSans-Bold.woff") format("woff"); font-weight: 650 900; font-display: swap; }

@@ -1,6 +1,6 @@
 // Carnet de bord d'une classe : cadres d'activités (« Handball · 3e B ») contenant des tuiles d'outils.
 // La tuile Évaluation se déplie sur place (liste des évaluations de l'activité, sans nouvelle page).
-import { app, go, render , back as navBack } from '../app.js';
+import { app, go, render  } from '../app.js';
 import { h, btn, icon, iconBtn, openDialog, popMenu, toast, tintVars } from './dom.js';
 import { fmtDate, todayISO, collator } from '../util.js';
 import { createEvaluation } from '../logic/evaluation.js';

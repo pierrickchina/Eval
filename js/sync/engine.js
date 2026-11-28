@@ -6,7 +6,7 @@ import { DATA_STORES, keyOf } from '../data/repo.js';
 export class RemoteChangedError extends Error {}
 
 const stable = (rec) => {
-  const { updatedAt, deviceId, ...rest } = rec;
+  const { updatedAt: _u, deviceId: _d, ...rest } = rec;
   return JSON.stringify(rest);
 };
 
@@ -113,7 +113,6 @@ export class SyncEngine {
     const needDecision = plan.conflicts.filter((c) => !resolutions?.[c.key]);
     if (needDecision.length) return { status: 'conflicts', conflicts: needDecision, plan };
 
-    const finalStamp = new Map(); // clé -> updatedAt synchronisé
     const toLocal = [...plan.toLocal];
     const toRemote = [...plan.toRemote];
     for (const c of plan.conflicts) {

@@ -133,7 +133,7 @@ function initSetup(ctx) {
   // réglages du dernier tournoi (de l'activité, ou des tournois libres)
   const last = [...ctx.list()].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0];
   if (last) Object.assign(S, TN.settingsOf(last));
-  if (!last) { const p = presetFor(null, 'tournoi'); if (p) { const { sport, ...rest } = p; Object.assign(S, rest); } } // préréglage de l'équipe EPS (sauf le sport)
+  if (!last) { const p = presetFor(null, 'tournoi'); if (p) { const { sport: _s, ...rest } = p; Object.assign(S, rest); } } // préréglage de l'équipe EPS (sauf le sport)
   if (ctx.kind === 'act') {
     if (!last) S.sport = TN.sportFromActivity(ctx.act.name, ctx.cls.level);
     const set = TN.latestSet(ctx.act.equipes?.sets);
@@ -324,7 +324,7 @@ function playView(r, ctx, t) {
     ...ts.map((x, i) => ({ label: ts.length > 1 ? `Classement ${x.label ? `« ${x.label} »` : `du tournoi ${i + 1}`}…` : 'Classement détaillé…', onClick: () => rankDialog(x) })),
     { label: 'Imprimer calendrier et classement', onClick: () => printTournoi(ts) },
     r.scope === 'ic' ? null : { label: 'Renommer…', onClick: () => renameDialog(ctx, t) }],
-    preset: r.scope === 'ic' ? null : { tool: 'tournoi', value: () => { const { sport, ...p } = TN.settingsOf(t); return p; } }, // eslint-disable-line no-unused-vars
+    preset: r.scope === 'ic' ? null : { tool: 'tournoi', value: () => { const { sport: _s, ...p } = TN.settingsOf(t); return p; } },
     help: r.scope === 'ic' ? 'interclasses' : 'tournoi' });
   const played = ts.map((x) => `${x.matches.filter((m) => m.done).length}/${x.matches.length}`).join(' + ');
   const left = Math.max(...ts.map(remainingMin));
@@ -662,5 +662,5 @@ function tournoiEdit(S, repaint) {
     h('p', { class: 'muted small' }, 'Le sport se choisit d\'après le nom de l\'activité. Un nouveau tournoi reprend d\'abord les réglages du dernier tournoi de l\'activité.'),
   ];
 }
-registerPreset('tournoi', { def: () => { const { sport, ...p } = JSON.parse(JSON.stringify(TN.DEFAULT_SETTINGS)); return p; }, edit: tournoiEdit, // eslint-disable-line no-unused-vars
+registerPreset('tournoi', { def: () => { const { sport: _s, ...p } = JSON.parse(JSON.stringify(TN.DEFAULT_SETTINGS)); return p; }, edit: tournoiEdit,
   summary: (p) => `${p.halves === 2 ? `2 × ${p.halfMin}` : p.halfMin} min · ${p.courts || 1} terrain(s) · ${p.format === 'double' ? 'aller-retour' : 'chacun contre chacun'} · ${p.board === 'suivi' ? 'sans table de marque' : 'table de marque'} · V ${p.pts?.w ?? 3} / N ${p.pts?.d ?? 2} / D ${p.pts?.l ?? 1}` });

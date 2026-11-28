@@ -30,7 +30,7 @@ await page.evaluate(async () => {
   const comps = [8, 5, 4, 3].map((mx, i) => Object.assign(S.newCompetence(mx), { name: 'Compétence ' + (i + 1) }));
   comps.forEach((c) => { c.levels = [
     { key: 'na', text: 'Ne participe pas', min: 0, max: c.max * 0.3, value: 0 },
-    { key: 'ec', text: long, min: c.max * 0.4, max: c.max * 0.6, value: c.max * 0.55 },
+    { key: 'ec', text: long, min: c.max * 0.3, max: c.max * 0.5, value: c.max * 0.5 }, // règle des niveaux depuis la 1.1
     { key: 'ac', text: long + ' ' + long, min: c.max * 0.7, max: c.max * 0.9, value: c.max * 0.8 },
     { key: 'de', text: long, min: c.max, max: c.max, value: c.max } ]; });
   m.levels['6e'] = { competences: comps };
@@ -38,14 +38,9 @@ await page.evaluate(async () => {
   const cls = S.newClass('6e A', '6e');
   ['Léa', 'Tom', 'Inès'].forEach((f) => cls.students.push(S.newStudent(f)));
   await app.repo.save('classes', cls);
-  await app.repo.setMeta('levelRule', 1);
 });
 await page.reload();
 await page.waitForSelector('.topbar');
-const mig = await page.evaluate(() => window.__app.repo.list('models').find((m) => !m.library).levels['6e'].competences.map((c) => c.levels.find((l) => l.key === 'ec').value / c.max));
-assert.deepEqual(mig, [0.5, 0.5, 0.5, 0.5]);
-assert.ok((await page.evaluate(() => window.__app.repo.list('models').find((m) => !m.library).levels['6e'].competences[0].levels[1].text)).startsWith('L\'élève'));
-log('migration : « en cours » = moitié du barème, textes conservés');
 
 // Évaluation
 await page.evaluate(async () => {

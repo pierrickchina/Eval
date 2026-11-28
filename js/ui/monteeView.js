@@ -1,6 +1,6 @@
 // Outil Montée de niveau (tennis de table) : glisser-déposer des prénoms sur 10 niveaux ; toute l'échelle tient sur l'écran.
 import { app, registerView, go, render } from '../app.js';
-import { h, btn, iconBtn, openDialog, popMenu, toast } from './dom.js';
+import { h, openDialog, popMenu, toast } from './dom.js';
 import { collator, clone } from '../util.js';
 import { studentLabel } from '../data/schema.js';
 import { activitiesOf, touchTool } from '../logic/activities.js';

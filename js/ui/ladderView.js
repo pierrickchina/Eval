@@ -1,7 +1,7 @@
 // Outils Tables (tennis de table) et Rings (boxe, combat) : séances, répartition, inaptes, classement final, tableau général.
 // Pas de feuilles de poule ni de points sur la tablette : seul le classement final de chaque table est rangé.
-import { app, registerView, go, render, back as navBack } from '../app.js';
-import { h, btn, icon, iconBtn, openDialog, popMenu, toast } from './dom.js';
+import { app, registerView, go, render } from '../app.js';
+import { h, btn, iconBtn, openDialog, popMenu, toast } from './dom.js';
 import { toolScreen, toolMenu, stepper, optRow, seg as kSeg } from './kit.js';
 import { registerPreset, presetOrDefault } from './presets.js';
 import { fmtDate, todayISO, collator, uid } from '../util.js';
@@ -125,8 +125,6 @@ function setupDialog(r, c) {
 
 // ---------- Séance ----------
 
-const unitName = (c, u) => (LD.isDuo(u) ? LD.membersOf(c.L, u).map(c.name).join(' + ') || 'Duo' : c.name(u));
-
 function sessionView(r, c, s) {
   const apply = (fn) => { fn(); render(); c.save(); };
   const prevMove = new Map(); // ↑ ↓ annoncés pour la séance suivante
@@ -143,7 +141,6 @@ function sessionView(r, c, s) {
       rank ? h('b', { class: 'rk' }, String(rank)) : null, ...(ms.length ? kids : ['Duo vide']),
       rank && prevMove.get(u) ? h('span', { class: `mv ${prevMove.get(u)}`, title: prevMove.get(u) === 'up' ? 'Montera à la séance suivante' : 'Descendra à la séance suivante' }, prevMove.get(u) === 'up' ? '↑' : '↓') : null);
   };
-  const order = (t) => t.units.slice().sort((a, b) => { const rk = s.ranking[t.n] || []; const ia = rk.indexOf(a), ib = rk.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
   const card = (t) => h('section', { class: `ldcard ${V.rank ? 'ranking' : ''}`, 'data-zone': String(t.n) },
     h('header', null, h('b', null, `${c.K.one} ${t.n}`), h('span', { class: 'muted small' }, String(t.units.length)),
       V.rank && (s.ranking[t.n] || []).length ? btn('Effacer', { cls: 'small soft', onClick: () => apply(() => { delete s.ranking[t.n]; }) }) : null),

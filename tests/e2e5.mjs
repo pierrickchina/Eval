@@ -133,14 +133,15 @@ assert.ok(Array.isArray(c.activities) && c.activities.length >= 3);
 log('oublis et activités présents dans la sauvegarde JSON (donc dans le fichier envoyé sur Drive)');
 
 // ---------- Trimestres dans les réglages ----------
-await page.goBack(); await page.waitForSelector('.home-grid .card');
+for (let i = 0; i < 3 && !(await page.locator('.home-grid .card').count()); i++) { await page.goBack(); await page.waitForTimeout(150); } // 2.0 : onglet secondaire → onglet principal, puis accueil
+await page.waitForSelector('.home-grid .card');
 await page.click('text=Réglages'); await page.click('.seg >> text=Général');
 await page.waitForSelector('text=Trimestres');
 const t1end = page.locator('.panel', { hasText: 'Trimestres' }).locator('input[type=date]').nth(1);
 await t1end.fill('2026-12-20');
 await t1end.press('Tab');
 await page.waitForTimeout(100);
-await page.goBack(); await page.waitForSelector('.card');
+await page.goBack(); await page.goBack(); await page.waitForSelector('.card'); // 2.0 : onglet Général → onglet principal, puis accueil
 await page.click('.card'); await page.click('.seg >> text=Notes');
 await page.selectOption('select[aria-label="Période"]', '0');
 assert.equal(await page.locator('table.notes thead th').count(), 1 + 4 + 1 - 0, 'avec T1 prolongé jusqu\'au 20 déc : Handball, Badminton, TT, Acrosport');

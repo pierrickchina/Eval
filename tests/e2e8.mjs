@@ -121,7 +121,8 @@ await page.evaluate(async () => {
   window.__absent = set.teams.find((t) => t.rank === 1).members[0];
   await app.repo.save('classes', cls);
 });
-await page.click('[aria-label="Retour"]'); await page.click('[aria-label="Retour"]'); await page.waitForSelector('[aria-label="Options de la classe"]');
+for (let i = 0; i < 4 && !(await page.locator('[aria-label="Options de la classe"]').count()); i++) { await page.click('[aria-label="Retour"]'); await page.waitForTimeout(150); }
+await page.waitForSelector('[aria-label="Options de la classe"]');
 // ajout de l'outil Tournoi dans l'activité par le « + »
 await page.locator('.actframe [aria-label="Ajouter un outil"]').click(); await page.click('.addgrid >> text=Tournoi');
 await page.waitForSelector('.empty h2:has-text("Aucun tournoi")');
@@ -169,8 +170,9 @@ assert.ok(true, `${total0} -> ${total1}`);
 assert.ok((await page.locator('.suivitab tr.clubrow td').allTextContents()).some((x) => x.includes('+2')));
 log('bonus accordé à un club');
 
-// Onglet Résultats de la classe
-await page.click('[aria-label="Retour"]'); await page.waitForSelector('[aria-label="Options de la classe"]');
+// Onglet Résultats de la classe (2.0 : Retour depuis « Suivi des résultats » → onglet Compositions, puis la classe)
+for (let i = 0; i < 4 && !(await page.locator('[aria-label="Options de la classe"]').count()); i++) { await page.click('[aria-label="Retour"]'); await page.waitForTimeout(200); }
+await page.waitForSelector('[aria-label="Options de la classe"]');
 await page.click('.seg >> text=Résultats');
 await page.waitForSelector('.restab');
 assert.equal(await page.locator('.restab thead th').count(), 3, 'élève + 2 tournois');

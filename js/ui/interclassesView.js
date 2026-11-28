@@ -1,7 +1,7 @@
 // Outil Interclasses (outil libre) : création de l'événement, pilotage (saisie des scores par le Tournoi), sponsors, titres,
 // onglets Classements / Titres (1.12 : plus de mode projection, l'écran se projette tel quel). Classes A à E (+).
 import { app, registerView, go, render } from '../app.js';
-import { h, btn, icon, iconBtn, openDialog, popMenu, toast } from './dom.js';
+import { h, btn, iconBtn, openDialog, popMenu, toast } from './dom.js';
 import { fmtDate, todayISO, uid, collator } from '../util.js';
 import { vestOf } from '../logic/teams.js';
 import * as TN from '../logic/tournament.js';
