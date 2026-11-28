@@ -489,8 +489,9 @@ function perfDialog(s, c) {
   const ev = V.ev;
   const type = c.perf.type;
   const grade = ev.model.level || ev.classInfo?.level;
-  const known = Object.values(ev.results?.[s.id] || {}).find((x) => x?.perf?.sex)?.perf?.sex; // sexe déjà saisi pour une autre compétence
-  const st = { sex: 'G', ...(known ? { sex: known } : {}), ...(getCell(ev, s.id, c.id)?.perf || {}) };
+  const known = Object.values(ev.results?.[s.id] || {}).find((x) => x?.perf?.sex)?.perf?.sex; // barème déjà choisi pour une autre compétence
+  const g = s.gender || app.repo.get('classes', ev.classId)?.students?.find((x) => x.id === s.id)?.gender; // 2.0 : genre renseigné dans la classe
+  const st = { sex: known || (g === 'F' || g === 'G' ? g : 'G'), ...(getCell(ev, s.id, c.id)?.perf || {}) };
   const body = h('div', { class: 'dlg-body' });
   const out = h('p', { class: 'perfout' });
   const show = () => {

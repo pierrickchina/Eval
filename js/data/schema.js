@@ -69,3 +69,18 @@ export function newStudent(first = '', initial = '') {
 }
 
 export const studentLabel = (s) => (s.initial ? `${s.first} ${s.initial.toUpperCase()}.` : s.first);
+
+/** Genre d'un élève (2.0) : facultatif, « non renseigné » par défaut. Sert à la mixité des équipes, au tri et aux barèmes filles / garçons. */
+export const GENDERS = { G: { short: 'G', label: 'Garçon' }, F: { short: 'F', label: 'Fille' }, A: { short: 'A', label: 'Autre' } };
+export const GENDER_CYCLE = [null, 'G', 'F', 'A'];
+export const genderLabel = (g) => GENDERS[g]?.label || 'Non renseigné';
+/** « f », « fille », « féminin » → F ; « g », « garçon », « h », « masculin » → G ; « a », « autre » → A ; sinon null. */
+export function parseGender(txt) {
+  const n = String(txt || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (/^(f|fille|feminin|femme)$/.test(n)) return 'F';
+  if (/^(g|garcon|h|homme|masculin|m)$/.test(n)) return 'G';
+  if (/^(a|autre)$/.test(n)) return 'A';
+  return null;
+}
+/** Ordre de tri par genre : filles, garçons, autres, non renseignés. */
+export const genderRank = (g) => ({ F: 0, G: 1, A: 2 })[g] ?? 3;

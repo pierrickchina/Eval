@@ -4,8 +4,8 @@ import { uid } from '../util.js';
 import * as TN from './tournament.js';
 
 export const IC_SPORTS = {
-  ultimate: { label: 'Ultimate', levels: ['6e', '4e'], tourneys: ['Frisbee', 'Disque'], colors: ['#f4a25e', '#b07fe0'], sport: 'ultimate' },
-  basket: { label: 'Basket', levels: ['5e', '3e'], tourneys: ['Filles', 'Garçons'], colors: ['#f08fb6', '#6fb0e6'], sport: 'basket' },
+  ultimate: { label: 'Ultimate', levels: ['6e', '4e'], tourneys: ['Frisbee', 'Disque'], sport: 'ultimate' }, // tournoi 1 orange, tournoi 2 violet (CSS side-A / side-B)
+  basket: { label: 'Basket', levels: ['5e', '3e'], tourneys: ['Filles', 'Garçons'], sport: 'basket' },
 };
 export const titlesFor = (sport, level) => (sport === 'ultimate'
   ? { best: `Meilleure équipe Ultimate ${level}`, mvp: 'Le disque d\'or', fair: 'L\'ultime « mate »', coach: 'L\'ultime Coach' }

@@ -1,18 +1,19 @@
 // Accueil : deux onglets « Classes » (tuiles) et « Outils » (outils libres), tri/filtre des classes.
-import { app, registerView, go, render, syncChip , back as navBack } from '../app.js';
-import { pinnedTools, togglePin, openFreeTool, pinnedStrip, resumeChip, createDemo, lastTask } from './foundations.js';
+import { app, registerView, go, render, syncChip } from '../app.js';
+import { pinnedTools, togglePin, openFreeTool, resumeChip, createDemo, lastTask } from './foundations.js';
+import { tabOf, seg } from './kit.js';
 import { h, btn, icon, openDialog, toast, tintVars } from './dom.js';
 import { classIconSvg, classIconOf } from './classIcon.js';
 import { fmtDate, todayISO, collator } from '../util.js';
 import { duplicateEvaluation } from '../logic/evaluation.js';
 import { SCHOOL_LEVELS } from '../data/schema.js';
-import { TOOLS, toolColor, activitiesOf, TOOL_SECTIONS, TOOL_GROUPS, activityColor } from '../logic/activities.js';
+import { TOOLS, toolColor, activitiesOf, TOOL_SECTIONS, TOOL_GROUPS, activityColor, toolActivityLabel } from '../logic/activities.js';
 import { shareBackup, backupText, backupNeedsAttention, changesSinceBackup } from './backup.js';
 
-const F = { tab: 'classes', sort: 'level', level: '' }; // état conservé entre deux visites
+const F = { level: '' }; // filtre conservé entre deux visites ; l'onglet (Classes / Outils) vit dans la route
 const lvIdx = (l) => { const i = SCHOOL_LEVELS.indexOf(l); return i < 0 ? 99 : i; };
 
-registerView('home', () => {
+registerView('home', (r) => {
   const repo = app.repo;
   const classes = repo.list('classes');
   const evals = repo.list('evaluations').filter((e) => !e.deleted);
@@ -20,28 +21,23 @@ registerView('home', () => {
   if (F.level && !levels.includes(F.level)) F.level = '';
   const list = classes.filter((c) => !F.level || c.level === F.level).sort((a, b) => lvIdx(a.level) - lvIdx(b.level) || collator.compare(a.name, b.name));
 
-  const tabs = h('div', { class: 'seg' }, [['classes', 'Classes'], ['tools', 'Outils']].map(([k, l]) =>
-    h('button', { class: F.tab === k ? 'on' : '', onClick: () => { F.tab = k; render(); } }, l)));
+  const TABS = [['classes', 'Classes'], ['tools', 'Outils']];
+  const tab = tabOf(r, TABS);
+  const tabs = seg(TABS, tab, (k) => go('home', k === 'classes' ? {} : { tab: k }));
 
   return h('div', { class: 'main' },
     h('div', { class: 'topbar' },
       h('div', { class: 'brand', 'aria-label': 'PEPS' }, h('img', { src: 'icons/logo.svg', alt: '', width: 34, height: 34 }), h('span', null, 'PEPS')),
-      h('div', { class: 'grow evtitle' }, h('h1', null, F.tab === 'classes' ? 'Mes classes' : 'Outils')),
+      h('div', { class: 'grow evtitle' }, h('h1', null, tab === 'classes' ? 'Mes classes' : 'Outils')),
       syncChip(),
       classes.length || evals.length ? backupChip() : null,
       btn('Réglages', { icon: 'gear', onClick: () => go('settings') })),
     h('div', { class: 'toolbar' }, tabs,
-      F.tab === 'classes' && classes.length ? h('select', { 'aria-label': 'Niveau', value: F.level, onChange: (e) => { F.level = e.target.value; render(); } },
+      tab === 'classes' && classes.length ? h('select', { 'aria-label': 'Niveau', value: F.level, onChange: (e) => { F.level = e.target.value; render(); } },
         h('option', { value: '' }, 'Tous les niveaux'), levels.map((l) => h('option', { value: l }, l))) : null,
       resumeChip({ compact: true })),
-    F.tab === 'classes' ? classesTab(list, classes, evals) : toolsTab());
+    tab === 'classes' ? classesTab(list, classes, evals) : toolsTab());
 });
-
-/** Outils épinglés (☆ de l'onglet Outils) : une ligne discrète sous la barre principale. */
-function pinnedRow() {
-  const b = pinnedStrip();
-  return b ? h('div', { class: 'quickrow' }, b) : null;
-}
 
 function classesTab(list, classes, evals) {
   if (!classes.length) {
@@ -66,32 +62,29 @@ function classesTab(list, classes, evals) {
 }
 const last = (a) => Math.max(a.createdAt || 0, ...a.tools.map((t) => t.lastUsed || 0));
 
-/** Outils : Favoris, Pour toutes les activités, Par activité, Autres et à venir. Titre et sous-texte dans la couleur de l'outil. */
+/** Outils : Favoris, Pour toutes les activités, Spécifiques à une activité (une seule grille, l'activité écrite sur la tuile). */
 function toolsTab() {
   const pins = pinnedTools();
   const tile = ([type, t]) => {
     const pinned = pins.includes(type);
-    const star = t.available && t.free ? h('button', { type: 'button', class: `pinbtn ${pinned ? 'on' : ''}`, 'aria-label': pinned ? 'Retirer des favoris' : 'Mettre en favori (en tête des outils)', 'aria-pressed': pinned,
+    const act = toolActivityLabel(type);
+    const star = t.available && t.free ? h('button', { type: 'button', class: `pinbtn ${pinned ? 'on' : ''}`, 'aria-label': pinned ? 'Retirer des favoris' : 'Mettre en favori (en tête des outils)', 'aria-pressed': String(pinned),
       onClick: async (e) => { e.stopPropagation(); await togglePin(type); render(); } }, icon('star', 20)) : null;
     return h('div', { class: `tooltile big ${t.available ? '' : 'soon'}`, role: 'button', tabindex: 0, style: tintVars(toolColor(type)),
       onClick: () => (t.available && t.free ? openFreeTool(type) : toast(t.available ? 'Cet outil s\'ajoute à une activité, dans le carnet d\'une classe.' : `${t.label} : prévu pour plus tard.`)),
       onKeydown: (e) => { if (e.key === 'Enter') e.currentTarget.click(); } },
-    h('div', { class: 'tilehead' }, icon(t.icon, 34), star), h('b', null, t.label), h('span', { class: 'small tsub' }, t.available ? (t.free ? t.hint : 'Dans le carnet d\'une classe') : 'plus tard'));
+    h('div', { class: 'tilehead' }, icon(t.icon, 34), star), h('b', null, t.label),
+    h('span', { class: 'small tsub' }, t.free ? t.hint : 'Dans le carnet d\'une classe'),
+    act ? h('span', { class: 'tact' }, act) : null);
   };
-  const { all, other } = TOOL_SECTIONS;
-  const grouped = new Set(TOOL_GROUPS.flatMap((g) => g.tools));
+  const pick = (keys) => keys.filter((k) => TOOLS[k]?.available && !pins.includes(k)).map((k) => [k, TOOLS[k]]);
   const free1st = (a, b) => !!b[1].free - !!a[1].free;
+  const specific = [...new Set(TOOL_GROUPS.flatMap((g) => g.tools))];
   const section = (title, items, cls = '') => (items.length ? [h('h3', { class: `toolsec ${cls}` }, title), h('div', { class: `tooltiles big ${cls}` }, items.map(tile))] : []);
-  const pick = (keys) => keys.filter((k) => TOOLS[k] && !pins.includes(k)).map((k) => [k, TOOLS[k]]);
-  // 1.13 : « Par activité » rangé par activité (les outils d'une même APSA côte à côte)
-  const byAct = TOOL_GROUPS.map((g) => [g.label, pick(g.tools)]).filter(([, it]) => it.length);
-  const rest = Object.entries(TOOLS).filter(([k, t]) => !pins.includes(k) && k !== 'evaluation' && !all.includes(k) && !other.includes(k) && !grouped.has(k) && t.available);
   return h('div', { class: 'scroll grow listpad', 'data-keep': 'tools' },
     ...section('Favoris', pins.filter((k) => TOOLS[k]).map((k) => [k, TOOLS[k]]), 'fav'),
-    ...section('Pour toutes les activités', pick(all).sort(free1st)),
-    byAct.length ? h('h3', { class: 'toolsec' }, 'Par activité') : null,
-    byAct.length ? h('div', { class: 'actgroups' }, byAct.map(([label, items]) => h('div', { class: 'actgroup' }, h('div', { class: 'actglabel' }, label), h('div', { class: 'tooltiles big' }, items.sort(free1st).map(tile))))) : null,
-    ...section('Autres et à venir', [...pick(other), ...rest, ...Object.entries(TOOLS).filter(([k, t]) => !t.available && !pins.includes(k))]),
+    ...section('Pour toutes les activités', pick(TOOL_SECTIONS.all).sort(free1st)),
+    ...section('Spécifiques à une activité', pick(specific)),
     h('p', { class: 'muted small' }, 'Les outils libres s\'utilisent sans classe. L\'évaluation, elle, se trouve dans le carnet de bord de chaque classe.'));
 }
 

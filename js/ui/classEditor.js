@@ -1,9 +1,9 @@
 // Éditeur de groupe classe : nom, niveau, couleur, élèves (sauvegarde automatique).
-import { app, registerView, go, render , back as navBack } from '../app.js';
-import { h, btn, iconBtn, toast, confirmDialog, openDialog } from './dom.js';
+import { app, registerView, go, render, back as navBack } from '../app.js';
+import { h, btn, iconBtn, toast, openDialog, popMenu } from './dom.js';
 import { collator, now } from '../util.js';
 import { classIconSvg, classIconOf, ICON_SHAPES, ICON_PALETTES, PALETTE_NAMES } from './classIcon.js';
-import { SCHOOL_LEVELS, CLASS_COLORS, newClass, newStudent, studentLabel } from '../data/schema.js';
+import { SCHOOL_LEVELS, CLASS_COLORS, newClass, newStudent, studentLabel, GENDERS, GENDER_CYCLE, genderLabel, parseGender, genderRank } from '../data/schema.js';
 
 let CE = null; // { cls }
 
@@ -55,6 +55,8 @@ registerView('classEdit', ({ id, from }) => {
       h('input', { type: 'text', 'data-fid': 'f-' + s.id, value: s.first, 'aria-label': 'Prénom', style: { flex: 1, minWidth: '120px' }, onChange: async (e) => { s.first = e.target.value.trim() || s.first; await persist(); render(); } }),
       h('input', { type: 'text', 'data-fid': 'i-' + s.id, value: s.initial || '', 'aria-label': 'Initiale du nom', maxlength: 1, placeholder: needsInitial(s) ? 'requise' : '', style: { width: '90px', textAlign: 'center', textTransform: 'uppercase' },
         onChange: async (e) => { s.initial = e.target.value.trim().slice(0, 1); await persist(); render(); } }),
+      h('button', { type: 'button', class: `gbtn g-${s.gender || 'x'}`, title: `Genre : ${genderLabel(s.gender)} (toucher pour changer)`, 'aria-label': `Genre de ${s.first} : ${genderLabel(s.gender)}`,
+        onClick: async () => { s.gender = GENDER_CYCLE[(GENDER_CYCLE.indexOf(s.gender || null) + 1) % GENDER_CYCLE.length]; if (!s.gender) delete s.gender; await persist(); render(); } }, GENDERS[s.gender]?.short || '–'),
       iconBtn('up', 'Monter', () => moveStudent(s, -1), 'sm'),
       iconBtn('down', 'Descendre', () => moveStudent(s, 1), 'sm'),
       iconBtn('trash', 'L\'élève quitte la classe', () => removeStudent(s), 'sm'));
@@ -66,6 +68,12 @@ registerView('classEdit', ({ id, from }) => {
     if (b < 0 || b >= act.length) return;
     const ia = c.students.indexOf(act[a]), ib = c.students.indexOf(act[b]);
     [c.students[ia], c.students[ib]] = [c.students[ib], c.students[ia]];
+    await persist(); render();
+  };
+
+  const sortStudents = async (cmp) => {
+    const act = c.students.filter((x) => x.active !== false).sort(cmp);
+    c.students = [...act, ...c.students.filter((x) => x.active === false)];
     await persist(); render();
   };
 
@@ -104,8 +112,12 @@ registerView('classEdit', ({ id, from }) => {
       h('div', { class: 'panel' }, h('h3', null, `Élèves (${active.length})`),
         h('div', { class: 'row wrap', style: { marginBottom: '8px' } }, firstInput, initInput,
           btn('Ajouter', { icon: 'plus', cls: 'primary', onClick: addNow }),
-          btn('Coller une liste…', { onClick: () => pasteDialog(c, persist) })),
-        h('p', { class: 'muted small', style: { margin: '0 0 6px' } }, 'Entrée valide le prénom, puis l\'initiale ajoute l\'élève. L\'initiale n\'est utile que pour distinguer deux élèves de même prénom. Un élève ajouté en cours d\'année est disponible dans les nouvelles évaluations seulement.'),
+          btn('Coller une liste…', { onClick: () => pasteDialog(c, persist) }),
+          active.length > 1 ? (() => { const b = btn('Trier', { icon: 'down', onClick: () => popMenu(b, [
+            { label: 'Par prénom (A → Z)', onClick: () => sortStudents((x, y) => collator.compare(studentLabel(x), studentLabel(y))) },
+            { label: 'Par genre, puis prénom', onClick: () => sortStudents((x, y) => genderRank(x.gender) - genderRank(y.gender) || collator.compare(studentLabel(x), studentLabel(y))) },
+          ]) }); return b; })() : null),
+        h('p', { class: 'muted small', style: { margin: '0 0 6px' } }, 'Entrée valide le prénom, puis l\'initiale ajoute l\'élève. L\'initiale n\'est utile que pour distinguer deux élèves de même prénom. La pastille G / F / A indique le genre (facultatif, « – » = non renseigné) : il sert à la mixité des équipes et aux barèmes filles / garçons. Un élève ajouté en cours d\'année est disponible dans les nouvelles évaluations seulement.'),
         active.length ? active.map(studentRow) : h('p', { class: 'muted' }, 'Aucun élève pour l\'instant.'),
         active.some(needsInitial) ? h('p', { class: 'small', style: { color: '#8a5a00' } }, 'Plusieurs élèves ont le même prénom : renseignez l\'initiale de leur nom pour les distinguer.') : null),
 
@@ -118,20 +130,31 @@ function pasteDialog(c, persist) {
   let text = '';
   openDialog({
     title: 'Coller une liste d\'élèves',
-    body: [h('p', { class: 'dlg-msg' }, 'Un élève par ligne. Pour distinguer deux élèves de même prénom, ajoutez l\'initiale après le prénom : « Léa M ».'),
+    body: [h('p', { class: 'dlg-msg' }, 'Un élève par ligne. Pour distinguer deux élèves de même prénom, ajoutez l\'initiale après le prénom : « Léa M ». Depuis un tableur, vous pouvez coller trois colonnes : prénom, initiale, genre (F, G ou A).'),
       h('textarea', { rows: 10, placeholder: 'Léa M\nLéa D\nTom\nInès', autofocus: true, onInput: (e) => { text = e.target.value; } })],
     actions: [{ label: 'Annuler' }, { label: 'Ajouter', primary: true, onClick: async () => {
       if (!c.name.trim()) { toast('Donnez d\'abord un nom à la classe.'); return false; }
       const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-      for (const l of lines) {
-        const m = /^(.*\S)\s+([A-Za-zÀ-ÿ])\.?$/.exec(l);
-        c.students.push(m ? newStudent(m[1].trim(), m[2].toUpperCase()) : newStudent(l, ''));
-      }
+      for (const l of lines) c.students.push(parseStudentLine(l));
       await persist();
       toast(`${lines.length} élève(s) ajouté(s).`);
       render();
     } }],
   });
+}
+
+/** Une ligne collée : « Léa M », ou des colonnes de tableur « Léa ⇥ M ⇥ F » (séparateurs : tabulation, point-virgule). */
+export function parseStudentLine(l) {
+  const cols = l.split(/\t|;/).map((x) => x.trim());
+  if (cols.length > 1) {
+    const [first, a = '', b = ''] = cols;
+    const g = parseGender(b) || (a.length > 1 ? parseGender(a) : null);
+    const st = newStudent(first, a.length === 1 ? a.toUpperCase() : '');
+    if (g) st.gender = g;
+    return st;
+  }
+  const m = /^(.*\S)\s+([A-Za-zÀ-ÿ])\.?$/.exec(l);
+  return m ? newStudent(m[1].trim(), m[2].toUpperCase()) : newStudent(l, '');
 }
 
 /** Icône de la classe : le symbole et la palette se choisissent séparément. */

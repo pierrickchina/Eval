@@ -69,8 +69,8 @@ export function toolsForActivity(name) {
   if (/gym/.test(n)) t.push('chrono');
   return [...new Set(t)].filter((x) => TOOLS[x]?.available);
 }
-/** Rubriques de l'onglet Outils (1.13). */
-export const TOOL_SECTIONS = { all: ['chrono', 'tournoi', 'interclasses', 'rotation', 'arbitre'], other: ['equipes'] };
+/** Outils « pour toutes les activités » de l'onglet Outils de l'accueil (2.0 : une seule grille, les outils propres à une activité à part). */
+export const TOOL_SECTIONS = { all: ['chrono', 'equipes', 'tournoi', 'interclasses', 'rotation', 'arbitre'] };
 /** Outils généraux : proposés dans toutes les activités. */
 export const GENERAL_TOOLS = ['evaluation', 'chrono', 'equipes', 'tournoi', 'arbitre', 'rotation'];
 /** Outils spécialisés : les activités auxquelles ils sont liés (un outil peut servir à plusieurs activités). */
@@ -81,6 +81,8 @@ export const TOOL_GROUPS = [
   { label: 'Tennis de table', re: /tennis de table|ping|\btt\b/, tools: ['tables', 'montee'] },
   { label: 'Course d\'orientation', re: /orientation|\bco\b/, tools: ['kivaou'] },
 ];
+/** Activité(s) d'un outil spécialisé, en clair (onglet Outils de l'accueil). */
+export const toolActivityLabel = (type) => TOOL_GROUPS.filter((g) => g.tools.includes(type)).map((g) => g.label).join(' · ');
 const TOOL_ACTS = {
   mariokart: /jeux? athl|duathlon/, vma: /jeux? athl|duathlon/, duathlon: /duathlon/,
   circuit: /circuit|\bct\b|renfo|boxe|\bbf\b/, kivaou: /orientation|\bco\b/, tables: /tennis de table|ping|\btt\b/, montee: /tennis de table|ping|\btt\b/,

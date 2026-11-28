@@ -32,6 +32,7 @@ export function mount(el) {
 export function goBack() {
   if (app.route.name === 'selfEval') { app.selfEvalBack?.(); return true; } // mode élève : jamais de sortie par Précédent
   if (hasDialog()) { closeTopDialog(); return true; }
+  if (app.tabs && app.route.tab && app.route.tab !== app.tabs.first) { back(); return true; } // onglet secondaire → onglet principal
   const b = [...(root?.querySelectorAll('[data-back]') || [])].at(-1); // le plus « profond » dans la page
   if (b && !b.disabled) { b.click(); return true; }
   return false;

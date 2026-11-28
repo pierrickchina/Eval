@@ -1,6 +1,7 @@
 // Page d'une classe : Carnet de bord · Séance du jour · Oublis de matériel · Notes · Résultats.
 import { resultsTab } from './suiviView.js';
-import { app, registerView, go, render , back as navBack } from '../app.js';
+import { app, registerView, go, render } from '../app.js';
+import { toolScreen, toolMenu } from './kit.js';
 import { h, btn, iconBtn, popMenu, toast, download } from './dom.js';
 import { studentTotals } from '../logic/scoring.js';
 import { hubTab, repairActivities, newActivityDialog } from './carnet.js';
@@ -14,7 +15,7 @@ import {
 import { studentSummaryDialog } from './summaryView.js';
 import { printNode } from './printView.js';
 
-const P = { cls: null, tab: 'hub', trim: 'all', sort: 'list', onlyMany: false }; // état de la page (conservé entre deux visites)
+const P = { trim: 'all', sort: 'list', onlyMany: false }; // réglages d'affichage (conservés entre deux visites) ; l'onglet vit dans la route
 const settings = () => app.repo.getMeta('settings', {}) || {};
 const activeStudents = (cls) => cls.students.filter((s) => s.active !== false);
 const saveClass = (cls) => app.repo.save('classes', cls);
@@ -25,25 +26,16 @@ registerView('classPage', (r) => {
   const { id } = r;
   const cls = app.repo.get('classes', id);
   if (!cls || cls.deleted) { queueMicrotask(() => go('home')); return h('div'); }
-  const more = iconBtn('more', 'Options de la classe', () => popMenu(more, [
+  const menu = toolMenu({ label: 'Options de la classe', items: [
     { label: 'Modifier la classe et ses élèves…', onClick: () => go('classEdit', { id: cls.id, from: 'classPage' }) },
     { label: 'Exporter les notes (tableur CSV)', onClick: () => exportNotes(cls) },
-  ]), 'boxed');
-  if (P.cls !== id) { P.cls = id; P.tab = 'hub'; }
-  if (r.tab) { P.tab = r.tab; delete r.tab; } // ouverture directe d'un onglet (ex. Résultats depuis le Test VMA) // l'onglet est mémorisé dans la classe, pas d'une classe à l'autre
+  ] });
   repairActivities(cls);
   const tabs = [['hub', 'Carnet de bord'], ['today', 'Séance du jour'], ['forgets', 'Oublis'], ['notes', 'Notes'], ['results', 'Résultats']];
-  return h('div', { class: 'main' },
-    h('div', { class: 'topbar' },
-      iconBtn('back', 'Retour', () => navBack(), '', { 'data-back': '1' }),
-      h('div', { class: 'grow evtitle' }, h('h1', null, cls.name),
-        h('div', { class: 'sub' }, `${cls.level}${cls.year ? ' · ' + cls.year : ''} — ${activeStudents(cls).length} élèves`)),
-      more),
-    h('div', { class: 'toolbar' }, h('div', { class: 'seg' }, tabs.map(([k, l]) => h('button', { class: P.tab === k ? 'on' : '', onClick: () => { P.tab = k; render(); } }, l))),
-      P.tab === 'hub' ? btn('Nouvelle activité', { icon: 'plus', cls: 'primary', onClick: () => newActivityDialog(cls) }) : null,
-      P.tab === 'notes' ? notesToolbar(cls) : null,
-      P.tab === 'forgets' ? forgetsToolbar(cls) : null),
-    P.tab === 'hub' ? hubTab(cls) : P.tab === 'today' ? todayTab(cls) : P.tab === 'forgets' ? forgetsTab(cls) : P.tab === 'results' ? resultsTab(cls) : notesTab(cls));
+  const tab = tabs.some(([k]) => k === r.tab) ? r.tab : 'hub';
+  return toolScreen(r, { cls: 'classpage', title: cls.name, sub: `${cls.level}${cls.year ? ' · ' + cls.year : ''} — ${activeStudents(cls).length} élèves`, menu, tabs, fallback: () => go('home'),
+    tools: tab === 'hub' ? btn('Nouvelle activité', { icon: 'plus', cls: 'primary', onClick: () => newActivityDialog(cls) }) : tab === 'notes' ? notesToolbar(cls) : tab === 'forgets' ? forgetsToolbar(cls) : null,
+    body: tab === 'hub' ? hubTab(cls) : tab === 'today' ? todayTab(cls) : tab === 'forgets' ? forgetsTab(cls) : tab === 'results' ? resultsTab(cls) : notesTab(cls) });
 });
 
 // ---------- Onglet Notes ----------

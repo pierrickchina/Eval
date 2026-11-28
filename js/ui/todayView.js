@@ -3,13 +3,17 @@
 import { app, go, render } from '../app.js';
 import { h, btn, icon, toast } from './dom.js';
 import { collator } from '../util.js';
-import { studentLabel } from '../data/schema.js';
+import { studentLabel, genderRank } from '../data/schema.js';
 import { activitiesOf } from '../logic/activities.js';
 import { teamsOnly, teamLabel, teamColorId, vestOf } from '../logic/teams.js';
 import { buzz } from './foundations.js';
+import { seg } from './kit.js';
 import * as TD from '../logic/today.js';
 
-const D = { last: null, shown: null };
+const D = { last: null, shown: null, sort: 'name' };
+// 2.0 : le panneau du tirage se replie (flèche) ; le choix est gardé sur la tablette
+const folded = () => { try { return localStorage.getItem('eps-draw-fold') === '1'; } catch { return false; } };
+const setFolded = (v) => { try { localStorage.setItem('eps-draw-fold', v ? '1' : '0'); } catch { /* */ } };
 
 /** Dernière composition d'équipes de la classe (toutes activités), avec son activité. */
 export function latestTeams(cls) {
@@ -19,7 +23,9 @@ export function latestTeams(cls) {
 }
 
 export function todayTab(cls) {
-  const students = cls.students.filter((s) => s.active !== false).sort((a, b) => collator.compare(studentLabel(a), studentLabel(b)));
+  const byName = (a, b) => collator.compare(studentLabel(a), studentLabel(b));
+  const withGender = cls.students.some((s) => s.gender);
+  const students = cls.students.filter((s) => s.active !== false).sort(D.sort === 'gender' && withGender ? (a, b) => genderRank(a.gender) - genderRank(b.gender) || byName(a, b) : byName);
   const c = TD.countsToday(cls, students);
   const save = () => app.repo.save('classes', cls);
   const tapStudent = (s) => { TD.setToday(cls, s.id, TD.nextStatus(TD.statusToday(cls, s.id))); buzz('tap'); save(); render(); };
@@ -29,13 +35,19 @@ export function todayTab(cls) {
   return h('div', { class: 'today grow' },
     h('section', { class: 'tdmain' },
       h('div', { class: 'tdcounts' }, ['present', 'absent', 'dispense', 'inapte'].map((k) => h('span', { class: `tdc ${k}` }, h('b', null, String(c[k])), ` ${TD.TODAY_ST[k]}${c[k] > 1 && k !== 'present' ? 's' : c[k] > 1 ? 's' : ''}`)),
-        h('span', { class: 'muted small grow', style: { textAlign: 'right' } }, 'Toucher un prénom : présent → absent → dispensé → inapte')),
+        h('span', { class: 'muted small grow', style: { textAlign: 'right' } }, 'Toucher un prénom : présent → absent → dispensé → inapte'),
+        withGender ? seg([['name', 'A → Z'], ['gender', 'Par genre']], D.sort, (k) => { D.sort = k; render(); }, 'sm') : null),
       h('div', { class: 'tdgrid' }, students.map((s) => { const st = TD.statusToday(cls, s.id); return h('button', { type: 'button', class: `tdst ${st}`, 'data-sid': s.id, onClick: () => tapStudent(s) },
         h('b', null, studentLabel(s)), h('span', null, TD.TODAY_ST[st])); }))),
     h('aside', { class: 'tdside' },
-      h('div', { class: 'panel tddraw' }, h('h3', null, 'Tirer un élève au sort'),
-        shown ? h('div', { class: 'tdname' }, studentLabel(shown)) : h('p', { class: 'muted small' }, 'Parmi les élèves qui pratiquent aujourd\'hui.'),
-        btn(shown ? 'Un autre' : 'Tirer au sort', { icon: 'shuffle', cls: 'primary bigbtn', onClick: pick })),
+      folded()
+        ? h('div', { class: 'panel tddraw folded' },
+          h('button', { type: 'button', class: 'tdfold', 'aria-expanded': 'false', 'aria-label': 'Afficher le tirage au sort', onClick: () => { setFolded(false); render(); } }, h('h3', null, 'Tirer un élève au sort'), icon('down', 22)),
+          btn(shown ? 'Un autre' : 'Tirer', { icon: 'shuffle', cls: 'primary small', onClick: () => { pick(); setFolded(false); render(); } }))
+        : h('div', { class: 'panel tddraw' },
+          h('button', { type: 'button', class: 'tdfold', 'aria-expanded': 'true', 'aria-label': 'Masquer le tirage au sort', onClick: () => { setFolded(true); render(); } }, h('h3', null, 'Tirer un élève au sort'), icon('up', 22)),
+          shown ? h('div', { class: 'tdname' }, studentLabel(shown)) : h('p', { class: 'muted small' }, 'Parmi les élèves qui pratiquent aujourd\'hui.'),
+          btn(shown ? 'Un autre' : 'Tirer au sort', { icon: 'shuffle', cls: 'primary bigbtn', onClick: pick })),
       h('div', { class: 'panel tdteams' }, h('h3', null, 'Dernières équipes'),
         lt ? [h('div', { class: 'muted small' }, `${lt.act.name} · ${lt.set.name || 'Composition'}`),
           h('div', { class: 'tdtlist' }, teamsOnly(lt.set).map((t) => h('div', { class: 'tdteam', style: { '--v': vestOf(teamColorId(lt.set, t)).hex } },
