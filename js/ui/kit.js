@@ -30,17 +30,21 @@ export function stopBeat() { if (beat) clearInterval(beat.id); beat = null; }
 // ---------- Écran toujours allumé ----------
 // Demandé par l'écran tant qu'un temps tourne ; relâché en quittant l'écran ; repris au retour dans l'application.
 
-let lock = null, wanted = false;
+let lock = null, wanted = false, asked = false;
 async function acquire() {
   if (lock || !wanted || !navigator.wakeLock || document.visibilityState !== 'visible') return;
   try { lock = await navigator.wakeLock.request('screen'); lock.addEventListener?.('release', () => { lock = null; }); } catch { /* sans importance */ }
 }
 export function keepAwake(on = true) {
+  if (on) asked = true;
   wanted = on;
   if (on) acquire();
   else { try { lock?.release?.(); } catch { /* */ } lock = null; }
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') acquire(); });
+// À chaque rendu, l'écran redemande l'écran allumé s'il en a besoin (un chrono qui tourne) ; sinon on le relâche.
+app.beforeRender = () => { asked = false; };
+app.afterRender = () => { if (!asked && wanted) keepAwake(false); };
 
 /** Appelé à chaque changement d'écran (app.onRoute) : plus de battement ni d'écran allumé hors de l'outil. */
 let lastView = null;
@@ -124,7 +128,7 @@ export function toolScreen(r, { cls = '', title, sub, tabs, bar = [], tools = []
     h('div', { class: 'grow evtitle' }, title instanceof Node ? title : h('h1', null, title), sub ? h('div', { class: 'sub' }, sub) : null),
     ...[bar].flat().filter(Boolean), menu);
   const row = tabs || [tools].flat().filter(Boolean).length
-    ? h('div', { class: 'toolbar' }, tabs ? seg(tabs, cur, (k) => toTab(r, k, first)) : null, h('span', { class: 'grow' }), ...[tools].flat().filter(Boolean))
+    ? h('div', { class: 'toolbar' }, tabs ? seg(tabs, cur, (k) => toTab(r, k, first)) : null, tabs ? h('span', { class: 'grow' }) : null, ...[tools].flat().filter(Boolean))
     : null;
   return h('div', { class: `main tool ${cls}` }, top, row, ...[body].flat().filter(Boolean));
 }

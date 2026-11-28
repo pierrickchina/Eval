@@ -104,7 +104,7 @@ export function teamLabel(set, t) {
 
 /** Élèves de la composition (liste libre, ou élèves actifs de la classe). */
 export function studentsOf(set, cls = null) {
-  if (cls) return cls.students.filter((s) => s.active !== false).map((s) => ({ id: s.id, first: s.first, initial: s.initial || '' }));
+  if (cls) return cls.students.filter((s) => s.active !== false).map((s) => ({ id: s.id, first: s.first, initial: s.initial || '', gender: s.gender || null }));
   return set.students || [];
 }
 

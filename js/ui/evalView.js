@@ -2,6 +2,7 @@
 import { evTitle } from '../logic/activities.js';
 import { whistleBadge } from './badges.js';
 import { app, registerView, go, render, back as navBack } from '../app.js';
+import { toolMenu } from './kit.js';
 import { h, btn, icon, iconBtn, openDialog, popMenu, toast, hasDialog, confirmDialog, closeTopDialog } from './dom.js';
 import { fmt, fmtDate, parseNum, todayISO } from '../util.js';
 import { LEVELS, STATUSES, levelInfo, studentLabel, newStudent } from '../data/schema.js';
@@ -71,7 +72,7 @@ registerView('eval', ({ id }) => {
 function topbar() {
   const ev = V.ev;
   // Options rarement utilisées : regroupées derrière un seul bouton « ⋮ » pour garder la page lisible
-  const more = iconBtn('more', 'Options de l\'évaluation', () => popMenu(more, [
+  const more = toolMenu({ label: 'Options de l\'évaluation', items: [
     { label: 'Nom de l\'évaluation…', onClick: titleDialog },
     { label: `Date : ${fmtDate(ev.date)}…`, onClick: dateDialog },
     { label: 'Équipes et groupes de niveau…', onClick: groupsDialog },
@@ -79,10 +80,9 @@ function topbar() {
     { label: 'Dupliquer…', onClick: () => duplicateDialog(ev) },
     { label: 'Imprimer / exporter en PDF', onClick: () => printEvaluation(ev) },
     '-',
-    { label: 'Auto-évaluation des élèves…', onClick: () => startSelfEval(ev) },
-    '-',
-    { label: 'Supprimer l\'évaluation…', danger: true, onClick: deleteThis },
-  ]), 'boxed');
+    { label: 'Auto-évaluation des élèves…', onClick: () => startSelfEval(ev) }],
+  danger: [{ label: 'Supprimer l\'évaluation…', danger: true, onClick: deleteThis }],
+  help: 'evaluation' });
   return h('div', { class: 'topbar' },
     iconBtn('back', 'Retour', () => { V.sel = null; const r = app.route; navBack(() => (r.from === 'classPage' && r.classId ? go('classPage', { id: r.classId }) : go('home'))); }, '', { 'data-back': '1' }),
     h('div', { class: 'grow evtitle' },

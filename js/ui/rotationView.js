@@ -136,7 +136,7 @@ function view(kind, r) {
     const g = groupOn(i, st.rot, nA, nG), L = atelierLook(kind, st, i, seen);
     return h('div', { class: `bxat ${small ? 'sm' : ''} ${L.icon ? 'withicon' : ''}`, style: { left: `${50 + 39 * Math.cos(ang)}%`, top: `${50 + 39 * Math.sin(ang)}%`, '--a': L.color, '--ai': L.ink } },
       g != null ? h('div', { class: `bxg ${groups[g].length > 2 ? 'long' : ''}`, style: { '--g': GCOLORS[g % GCOLORS.length] } }, groups[g]) : h('div', { class: 'bxg free' }, '—'),
-      L.icon ? icon(L.icon, 30) : null, h('div', { class: 'bxn' }, `Atelier ${i + 1}`), L.title ? h('em', null, L.title) : null);
+      L.icon ? icon(L.icon, 30) : null, h('div', { class: 'bxn' }, `Atelier ${i + 1}`), L.title ? h('em', { class: L.icon ? null : 'rtitle' }, L.title) : null);
   });
   const dial = h('div', { class: `bxdial ${over ? 'over' : running ? 'run' : ''}` }, h('div', { class: 'bxring' }), ringArrows(nA, small), ...ateliers,
     h('div', { class: 'bxcenter' },

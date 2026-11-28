@@ -133,6 +133,7 @@ export function render() {
   const dirty = [...root.querySelectorAll('[data-fid][data-dirty]')].map((e) => [e.dataset.fid, e.value]);
   const fn = app.views[app.route.name];
   app.tabs = null; // l'écran déclare ses onglets pendant le rendu (kit.tabOf)
+  app.beforeRender?.();
   let view;
   try {
     view = fn ? fn(app.route) : h('p', null, 'Écran inconnu.');
@@ -142,6 +143,7 @@ export function render() {
       h('button', { class: 'btn primary', onClick: () => go('home') }, 'Retour à l\'accueil'));
   }
   root.replaceChildren(view);
+  app.afterRender?.();
   try { app.decorate?.(view, app.route); } catch (e) { console.warn(e); }
   root.querySelectorAll('[data-keep]').forEach((el) => {
     const k = keep[el.dataset.keep];

@@ -86,9 +86,9 @@ registerView('mariokart', (r) => {
   return toolScreen(r, { cls: 'mk', title: `Mario Kart ${MK.MK_VERSIONS[ver].label}`, sub: act ? act.name : 'Compteur de course', menu,
     bar: [h('div', { class: `mkclock ${left <= 60000 ? 'warn' : ''} ${left <= 0 ? 'done' : ''}` }, h('b', null, clockText(Math.max(0, left), false)),
       btn(running ? 'Pause' : left <= 0 ? 'Terminé' : started ? 'Reprendre' : 'Départ', { icon: running ? 'pause' : 'play', cls: `mkgo ${running ? '' : 'primary'}`, disabled: left <= 0, onClick: () => apply(() => clk.toggle(st.clock), 'change') }),
-      started && !running ? iconBtn('reset', 'Remettre le chrono à zéro', () => apply(() => clk.reset(st.clock), 'undo')) : null),
-    stepper('Nombre de groupes', st.groups.length, (n) => apply(() => MK.setGroupCount(st, n)), { min: 1, max: 8, text: `${st.groups.length} gr.` }),
-    btn(V.fix ? 'Correction : −1' : 'Corriger', { icon: 'undo', cls: V.fix ? 'danger' : '', onClick: () => { V.fix = !V.fix; render(); } })],
+      started && !running ? iconBtn('reset', 'Remettre le chrono à zéro', () => apply(() => clk.reset(st.clock), 'undo')) : null)],
+    tools: [h('span', { class: 'muted small' }, 'Groupes'), stepper('Nombre de groupes', st.groups.length, (n) => apply(() => MK.setGroupCount(st, n)), { min: 1, max: 8 }),
+      btn(V.fix ? 'Correction : −1' : 'Corriger', { icon: 'undo', cls: V.fix ? 'danger' : '', onClick: () => { V.fix = !V.fix; render(); } })],
     body: [V.fix ? h('div', { class: 'ldhint warnbg' }, 'Mode correction : chaque toucher retire 1 (tours, pièces et bonus). Touchez « Correction » pour revenir.') : null,
       h('div', { class: `mkgrid scroll n${st.groups.length}`, 'data-keep': 'mkgrid' }, st.groups.map(card))] });
 });
