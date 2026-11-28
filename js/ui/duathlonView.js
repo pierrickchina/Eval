@@ -1,19 +1,15 @@
 // Fiches Duathlon : affichage des fiches élèves 4e / 3e importées (images), rien d'autre.
 // Les élèves remplissent les fiches papier ; la note se calcule dans l'évaluation.
-import { registerView, go, render, back as navBack } from '../app.js';
-import { h, iconBtn, popMenu } from './dom.js';
-import { helpItem } from './help.js';
-
-const V = { grade: '4e' };
+import { app, registerView } from '../app.js';
+import { h } from './dom.js';
+import { toolScreen, toolMenu } from './kit.js';
 
 registerView('duathlon', (r) => {
-  const back = () => navBack(() => (r.from === 'classPage' && r.classId ? go('classPage', { id: r.classId }) : go('home')));
-  const m = iconBtn('more', 'Options', () => popMenu(m, [helpItem('duathlon')]), 'boxed');
-  return h('div', { class: 'main duathlon' },
-    h('div', { class: 'topbar' }, iconBtn('back', 'Retour', back, '', { 'data-back': '1' }),
-      h('div', { class: 'grow evtitle' }, h('h1', null, 'Fiches Duathlon'), h('div', { class: 'sub' }, `Fiches élèves ${V.grade}`)),
-      h('div', { class: 'seg' }, ['4e', '3e'].map((g) => h('button', { type: 'button', class: V.grade === g ? 'on' : '', onClick: () => { V.grade = g; render(); } }, g))), m),
-    h('div', { class: 'scroll grow', 'data-keep': 'du' },
+  const cls = r.classId ? app.repo.get('classes', r.classId) : null;
+  const grades = cls?.level === '3e' ? ['3e', '4e'] : ['4e', '3e']; // l'onglet principal = le niveau de la classe
+  const grade = grades.includes(r.tab) ? r.tab : grades[0];
+  return toolScreen(r, { cls: 'duathlon', title: 'Fiches Duathlon', sub: `Fiches élèves ${grade}`, tabs: grades.map((g) => [g, g]), menu: toolMenu({ help: 'duathlon' }),
+    body: h('div', { class: 'scroll grow', 'data-keep': 'du' },
       h('div', { class: 'duimgs' }, [1, 2].map((p) => h('figure', null,
-        h('img', { src: `img/duathlon/fiche-${V.grade}-${p}.jpg`, alt: `Fiche duathlon ${V.grade}, page ${p}`, loading: 'lazy' }))))));
+        h('img', { src: `img/duathlon/fiche-${grade}-${p}.jpg`, alt: `Fiche duathlon ${grade}, page ${p}`, loading: 'lazy' }))))) });
 });

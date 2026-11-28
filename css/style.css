@@ -1183,8 +1183,9 @@ html[data-theme="dark"] .tooltile > svg:first-child, html[data-theme="dark"] .to
 .kbwin { font-size: 22px; font-weight: 700; }
 
 /* Boxe française : ateliers fixes (couleur + icône), seules les lettres tournent ; consignes à droite */
-.bxwrap { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); align-items: center; gap: 14px; padding: 6px 14px 14px; }
-.bxdial { position: relative; width: min(100%, calc(100vh - 120px)); aspect-ratio: 1; justify-self: center; }
+.bxwrap { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); grid-template-rows: minmax(0, 1fr); align-items: center; gap: 14px; padding: 6px 14px 14px; }
+.bxstage { container-type: size; width: 100%; height: 100%; display: grid; place-items: center; min-height: 0; }
+.bxdial { position: relative; width: calc(min(100cqw, 100cqh) * .94); aspect-ratio: 1; }
 .bxring { position: absolute; inset: 11%; border-radius: 50%; border: 10px solid var(--soft); }
 .bxdial.run .bxring { border-color: color-mix(in srgb, #9dcfe0 60%, var(--soft)); }
 .bxdial.over .bxring { border-color: #f2b796; }
@@ -1352,8 +1353,11 @@ html, body { overflow: hidden; }
 .topbar.actbar { background: color-mix(in srgb, var(--ac) 30%, var(--panel)); border-bottom: 3px solid var(--ac); }
 .barcls { display: inline-flex; flex: none; line-height: 0; }
 /* Rotation : flèches de sens, rotation générique */
-.rarrow { position: absolute; width: 0; height: 0; border-left: 16px solid color-mix(in srgb, var(--muted) 70%, transparent); border-top: 10px solid transparent; border-bottom: 10px solid transparent; z-index: 1; pointer-events: none; }
-.bxdial.run .rarrow { border-left-color: #3b8de0; }
+.rarrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; color: #9aa0ad; }
+.rarrows .rshaft { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+.rarrows .rhead { fill: currentColor; stroke: currentColor; stroke-width: .6; stroke-linejoin: round; }
+.bxdial.run .rarrows { color: #2f7fd6; }
+.bxdial.over .rarrows { color: #d9822b; }
 .bxwrap.solo { grid-template-columns: 1fr; }
 .bxat.sm { width: 21%; }
 .rotation .bxat { justify-content: center; }

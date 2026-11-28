@@ -1,23 +1,21 @@
 // Outil Test VMA « Léger navette 20 m » (1.12) : la tablette donne les bips, affiche le palier et la vitesse.
 // Un toucher sur le prénom (dans une classe) ou sur « Arrêt » (outil libre) note le palier atteint et la VMA.
 // Onglet Allures : distance à parcourir selon le % de VMA.
-import { app, registerView, go, render, back as navBack } from '../app.js';
-import { h, btn, icon, iconBtn, popMenu, toast, confirmDialog } from './dom.js';
+import { app, registerView, go, render } from '../app.js';
+import { h, btn, icon, popMenu, toast, confirmDialog } from './dom.js';
 import { collator } from '../util.js';
 import { studentLabel } from '../data/schema.js';
 import { activitiesOf, touchTool } from '../logic/activities.js';
-import { helpItem } from './help.js';
-import { tone } from './foundations.js';
-import { clockText } from './chronoView.js';
+import { buzz } from './foundations.js';
+import { clockText, setText, heartbeat, keepAwake, toolScreen, toolMenu, stepper, optRow } from './kit.js';
 import * as VM from '../logic/vma.js';
 import { practices } from '../logic/today.js';
 
 // Le test en cours vit en mémoire (un test dure < 20 min ; il ne se reprend pas après fermeture).
-const T = { startedAt: null, countdown: null, ticker: null, lastLeg: -1, lastStage: 0, lock: null, tab: 'test', vma: 12 };
+const T = { startedAt: null, countdown: null, lastLeg: -1, lastStage: 0, vma: 12 };
 const keyOf = (r) => (r.scope === 'act' ? null : 'vma:free');
 const elapsedS = () => (T.startedAt ? (Date.now() - T.startedAt) / 1000 : 0);
-async function keepAwake() { try { if (!T.lock && navigator.wakeLock) T.lock = await navigator.wakeLock.request('screen'); } catch { /* */ } }
-const release = () => { try { T.lock?.release?.(); } catch { /* */ } T.lock = null; };
+const running = () => !!T.startedAt || T.countdown != null;
 
 function ctxOf(r) {
   if (r.scope === 'act') {
@@ -32,54 +30,57 @@ function ctxOf(r) {
 }
 
 function tick() {
-  if (app.route.name !== 'vma') { stop(false); return; }
   if (T.countdown != null) {
     const left = Math.ceil((T.countdown - Date.now()) / 1000);
-    const el = document.querySelector('.vmbig'); if (el && left > 0) el.textContent = String(left);
-    if (left <= 0) { T.countdown = null; T.startedAt = Date.now(); T.lastLeg = 0; T.lastStage = 1; tone(1046, 350); render(); }
+    if (left > 0) setText(document.querySelector('.vmbig'), String(left));
+    else { T.countdown = null; T.startedAt = Date.now(); T.lastLeg = 0; T.lastStage = 1; buzz('go'); render(); }
     return;
   }
   if (!T.startedAt) return;
   const t = elapsedS(), s = VM.stateAt(t);
-  if (s.done) { tone(520, 900); stop(false); render(); return; }
+  if (s.done) { buzz('stop'); stop(); render(); return; }
   if (s.totalLegs !== T.lastLeg) { // fin d'un aller de 20 m : bip ; changement de palier : 3 bips
     T.lastLeg = s.totalLegs;
-    if (s.stage !== T.lastStage) { T.lastStage = s.stage; tone(988, 150); tone(988, 150, 200); tone(1318, 300, 400); render(); return; }
-    tone(880, 160);
+    if (s.stage !== T.lastStage) { T.lastStage = s.stage; buzz('stage'); render(); return; }
+    buzz('leg');
   }
   const bar = document.querySelector('.vmbar i'); if (bar) bar.style.width = `${Math.min(100, ((t - s.legStart) / (s.legEnd - s.legStart)) * 100)}%`;
-  const clk = document.querySelector('.vmclock'); if (clk) { const txt = clockText(t * 1000, false); if (clk.textContent !== txt) clk.textContent = txt; }
-  const lg = document.querySelector('.vmleg'); if (lg) { const txt = `Aller ${s.leg + 1} / ${s.legsInStage}`; if (lg.textContent !== txt) lg.textContent = txt; }
+  setText(document.querySelector('.vmclock'), clockText(t * 1000, false));
+  setText(document.querySelector('.vmleg'), `Aller ${s.leg + 1} / ${s.legsInStage}`);
 }
-function stop(clear = true) { clearInterval(T.ticker); T.ticker = null; release(); if (clear) { T.startedAt = null; T.countdown = null; } }
+function stop() { T.startedAt = null; T.countdown = null; }
 
 registerView('vma', (r) => {
   const c = ctxOf(r);
   if (!c) { queueMicrotask(() => go('home')); return h('div'); }
-  const running = !!T.startedAt || T.countdown != null;
-  if (running && !T.ticker) T.ticker = setInterval(tick, 50);
+  const run = running();
+  if (run) { heartbeat(tick, 50); keepAwake(); }
   const s = VM.stateAt(elapsedS());
-  const back = async () => { if (running && !(await confirmDialog('Le test est en cours. Quitter l\'arrête.', 'Quitter', { danger: true }))) return; stop(); navBack(() => (r.from === 'classPage' && r.classId ? go('classPage', { id: r.classId }) : go('home'))); };
-  const start = () => { tone(660, 120); T.countdown = Date.now() + 3000; T.lastLeg = -1; T.lastStage = 0; keepAwake(); render(); };
+  const onBack = async (leave) => { if (run && !(await confirmDialog('Le test est en cours. Quitter l\'arrête.', 'Quitter', { danger: true }))) return; stop(); leave(); };
+  const start = () => { buzz('ready'); T.countdown = Date.now() + 3000; T.lastLeg = -1; T.lastStage = 0; render(); };
   const finish = async () => { if (!(await confirmDialog('Arrêter le test pour tout le monde ?', 'Arrêter', { danger: true }))) return; stop(); render(); };
   const mark = (sid) => { // arrêt d'un élève : palier en cours
-    if (!T.startedAt) return toast('Le test n\'a pas commencé.');
-    const s = VM.stateAt(elapsedS());
-    const res = { stage: s.stage, vma: VM.vmaOf(s.stage), dist: s.totalLegs * VM.LEG_M, date: new Date().toISOString().slice(0, 10) };
+    if (!T.startedAt) { buzz('error'); return toast('Le test n\'a pas commencé.'); }
+    const st = VM.stateAt(elapsedS());
+    const res = { stage: st.stage, vma: VM.vmaOf(st.stage), dist: st.totalLegs * VM.LEG_M, date: new Date().toISOString().slice(0, 10) };
     if (c.free) c.st.list.push({ n: c.st.list.length + 1, ...res }); else c.results[sid] = res;
-    tone(440, 120); c.save(); render();
+    buzz('tap'); c.save(); render();
   };
-  const m = iconBtn('more', 'Options', () => popMenu(m, [
-    c.free ? { label: 'Effacer la liste des arrêts', danger: true, disabled: !c.st.list.length, onClick: () => { const snap = c.st.list.slice(); c.st.list = []; c.save(); render(); toast('Liste effacée.', { action: 'Annuler', ms: 8000, onAction: () => { c.st.list = snap; c.save(); render(); } }); } }
-      : { label: 'Effacer les résultats de la classe', danger: true, onClick: () => { const snap = { ...c.results }; for (const k of Object.keys(c.results)) delete c.results[k]; c.save(); render(); toast('Résultats effacés.', { action: 'Annuler', ms: 8000, onAction: () => { Object.assign(c.results, snap); c.save(); render(); } }); } },
-    c.free ? null : { label: 'Voir les résultats de la classe', onClick: () => { stop(); go('classPage', { id: c.cls.id, tab: 'results' }); } },
-    helpItem('vma'),
-  ].filter(Boolean)), 'boxed');
-  const tabs = h('div', { class: 'seg' }, [['test', 'Test'], ['allures', 'Allures']].map(([k, l]) => h('button', { class: T.tab === k ? 'on' : '', onClick: () => { T.tab = k; render(); } }, l)));
-  return h('div', { class: 'main vma' },
-    h('div', { class: 'topbar' }, iconBtn('back', 'Retour', back, '', { 'data-back': '1' }),
-      h('div', { class: 'grow evtitle' }, h('h1', null, 'Test VMA'), h('div', { class: 'sub' }, `Léger navette 20 m${c.act ? ` · ${c.act.name} · ${c.cls.name}` : ''}`)), tabs, m),
-    T.tab === 'allures' ? allures() : h('div', { class: 'vmlayout' }, testPanel(s, running, start, finish), c.free ? freeList(c, mark, running) : classList(c, mark, running)));
+  const clear = () => {
+    if (c.free) { const snap = c.st.list.slice(); c.st.list = []; c.save(); render(); toast('Liste effacée.', { action: 'Annuler', ms: 8000, onAction: () => { c.st.list = snap; c.save(); render(); } }); return; }
+    const snap = { ...c.results }; for (const k of Object.keys(c.results)) delete c.results[k]; c.save(); render();
+    toast('Résultats effacés.', { action: 'Annuler', ms: 8000, onAction: () => { Object.assign(c.results, snap); c.save(); render(); } });
+  };
+  const menu = toolMenu({
+    items: [c.free ? null : { label: 'Voir les résultats de la classe', onClick: () => { stop(); go('classPage', { id: c.cls.id, tab: 'results' }); } }],
+    danger: [{ label: c.free ? 'Effacer la liste des arrêts' : 'Effacer les résultats de la classe', danger: true, disabled: c.free ? !c.st.list.length : !Object.keys(c.results).length, onClick: clear }],
+    help: 'vma',
+  });
+  const tabs = [['test', 'Test'], ['allures', 'Allures']];
+  return toolScreen(r, {
+    cls: 'vma', title: 'Test VMA', sub: `Léger navette 20 m${c.act ? ` · ${c.act.name} · ${c.cls.name}` : ''}`, tabs, menu, onBack,
+    body: r.tab === 'allures' ? allures() : h('div', { class: 'vmlayout' }, testPanel(s, run, start, finish), c.free ? freeList(c, mark, run) : classList(c, mark, run)),
+  });
 });
 
 function testPanel(s, running, start, finish) {
@@ -117,9 +118,7 @@ function freeList(c, mark, running) {
 function allures() {
   const pcts = [60, 70, 80, 90, 100, 110], secs = [[30, '30 s'], [60, '1 min'], [120, '2 min'], [180, '3 min'], [360, '6 min']];
   return h('div', { class: 'scroll grow listpad vmall' },
-    h('div', { class: 'ctrow' }, h('span', { class: 'ctl' }, 'VMA'), h('div', { class: 'stepper' },
-      h('button', { type: 'button', 'aria-label': 'VMA : moins', disabled: T.vma <= 6, onClick: () => { T.vma -= 0.5; render(); } }, icon('minus', 18)), h('output', null, `${VM.fmtKmh(T.vma)} km/h`),
-      h('button', { type: 'button', 'aria-label': 'VMA : plus', disabled: T.vma >= 22, onClick: () => { T.vma += 0.5; render(); } }, icon('plus', 18))), h('span')),
+    optRow('VMA', stepper('VMA', T.vma, (v) => { T.vma = v; render(); }, { min: 6, max: 22, step: 0.5, text: `${VM.fmtKmh(T.vma)} km/h` })),
     h('table', { class: 'edit vmtab' }, h('thead', null, h('tr', null, h('th', null, '% VMA'), h('th', null, 'Vitesse'), secs.map(([, l]) => h('th', null, l)))),
       h('tbody', null, pcts.map((p) => h('tr', { class: p === 100 ? 'hl' : '' }, h('th', null, `${p} %`), h('td', null, `${VM.fmtKmh(Math.round(T.vma * p) / 100)} km/h`), secs.map(([sec]) => h('td', null, `${VM.allure(T.vma, p, sec)} m`)))))),
     h('p', { class: 'muted small' }, 'Distances arrondies à 5 m.'));

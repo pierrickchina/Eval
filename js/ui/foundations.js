@@ -46,13 +46,13 @@ export function displayPanel() {
     check('Réduire les animations', 'motion', d.motion === 'reduced', 'Pas de clignotement ni d\'effet de mouvement.', ['reduced', 'normal']),
     h('h3', { style: { marginTop: '14px' } }, 'Vibrations et sons'),
     check('Vibrations', 'vibrate', d.vibrate, 'Petite vibration à chaque point marqué, plus longue au changement et à la fin du temps.'),
-    check('Sons', 'sound', d.sound, 'Bip au moment du changement et à la fin du temps (tournoi, chronomètre).'));
+    check('Sons', 'sound', d.sound, 'Bip au moment du changement et à la fin du temps, dans tous les outils. Les bips du test VMA sonnent toujours.'));
 }
 
 // ---------- Vibrations et sons ----------
 
 let audio = null;
-export function tone(freq, ms, at = 0) {
+function tone(freq, ms, at = 0) {
   try {
     audio ||= new (window.AudioContext || window.webkitAudioContext)();
     if (audio.state === 'suspended') audio.resume();
@@ -63,14 +63,36 @@ export function tone(freq, ms, at = 0) {
     o.connect(g).connect(audio.destination); o.start(t0); o.stop(t0 + ms / 1000 + 0.05);
   } catch { /* pas de son disponible */ }
 }
-/** Retour tactile et sonore. kind : tap (point marqué), undo (point retiré), change (moment du changement), end (fin du temps). */
+/**
+ * Retour tactile et sonore, le même dans tous les outils (2.0).
+ *  tap    point marqué, élève touché            · vibration courte
+ *  undo   point retiré, correction             · double vibration légère
+ *  change moment du changement, départ, rotation · 2 bips
+ *  end    fin du temps                          · 3 bips descendants, longue vibration
+ *  error  action impossible                     · 2 bips graves
+ *  ready  « attention, ça part »                · 1 bip court
+ *  go     top départ (test VMA)                 · 1 bip aigu
+ *  leg    fin d'un aller de 20 m (test VMA)     · 1 bip
+ *  stage  changement de palier (test VMA)       · 3 bips montants
+ * Les signaux du test VMA sont indispensables au test : ils sonnent même si les sons sont coupés.
+ */
+const SIGNALS = {
+  tap: { vib: 15 },
+  undo: { vib: [10, 50, 10] },
+  change: { vib: [80, 90, 80], tones: [[880, 180], [880, 180, 260]] },
+  end: { vib: [300, 150, 300], tones: [[660, 400], [660, 400, 520], [520, 700, 1040]] },
+  error: { vib: [60, 40, 60], tones: [[220, 180], [220, 260, 230]] },
+  ready: { vib: 20, tones: [[660, 120]] },
+  go: { vib: 80, tones: [[1046, 350]], always: true },
+  leg: { tones: [[880, 160]], always: true },
+  stage: { vib: [80, 90, 80], tones: [[988, 150], [988, 150, 200], [1318, 300, 400]], always: true },
+  stop: { vib: [300, 150, 300], tones: [[520, 900]], always: true },
+};
 export function buzz(kind) {
-  const d = getDisplay();
-  const pattern = { tap: 15, undo: [10, 50, 10], change: [80, 90, 80], end: [300, 150, 300] }[kind];
-  if (d.vibrate && pattern && navigator.vibrate) { try { navigator.vibrate(pattern); } catch { /* ignore */ } }
-  if (!d.sound) return;
-  if (kind === 'change') { tone(880, 180); tone(880, 180, 260); }
-  if (kind === 'end') { tone(660, 400); tone(660, 400, 520); tone(520, 700, 1040); }
+  const d = getDisplay(), sg = SIGNALS[kind];
+  if (!sg) return;
+  if (d.vibrate && sg.vib && navigator.vibrate) { try { navigator.vibrate(sg.vib); } catch { /* ignore */ } }
+  if (sg.tones && (d.sound || sg.always)) for (const [f, ms, at] of sg.tones) tone(f, ms, at || 0);
 }
 
 // ---------- Reprendre où j'en étais ----------

@@ -1,18 +1,17 @@
 // Outil Tournoi : liste, création (libre ou dans une activité, 1 ou 2 tournois en parallèle), écran de jeu en paysage.
 // Un tournoi est un enregistrement autonome : équipes figées (nom, couleur, élèves), calendrier, scores, chronomètres.
-import { app, registerView, go, render , back as navBack } from '../app.js';
+import { app, registerView, go, render } from '../app.js';
 import { h, btn, icon, iconBtn, openDialog, popMenu, toast, confirmDialog } from './dom.js';
 import { fmtDate, todayISO, uid } from '../util.js';
 import { VEST_COLORS, vestOf, teamsOnly, teamColorId, teamLabel } from '../logic/teams.js';
 import { activitiesOf, touchTool } from '../logic/activities.js';
 import * as TN from '../logic/tournament.js';
-import { clockText } from './chronoView.js';
-import { helpItem } from './help.js';
 import { printNode } from './printView.js';
 import { buzz } from './foundations.js';
-import { presetFor, savePreset } from './presets.js';
+import { registerPreset, presetFor } from './presets.js';
+import { clockText, setText, heartbeat, keepAwake, toolScreen, toolMenu, stepper as kStepper, optRow, seg as kSeg } from './kit.js';
 
-const K = { ticker: null, lock: null, active: [], setup: null, lastCur: {}, chgSig: {} };
+const K = { active: [], setup: null, lastCur: {}, chgSig: {} };
 const saveClass = (cls) => app.repo.save('classes', cls);
 
 // ---------- Contexte : activité ou outil libre ----------
@@ -45,14 +44,13 @@ function ctxFor(r) {
   }
   const recs = () => repo.list('freetools').filter((x) => x.type === 'tournoi');
   return {
-    kind: 'free', title: 'Tournois',
+    kind: 'free', title: 'Outil libre, sans classe',
     list: () => recs().map((x) => x.t).sort((a, b) => b.createdAt - a.createdAt),
     add: (t) => repo.save('freetools', { id: uid(), type: 'tournoi', t }),
     remove: (id) => { const rec = recs().find((x) => x.t.id === id); repo.remove('freetools', rec.id); return () => repo.restore('freetools', rec.id); },
     save: (t) => repo.save('freetools', recs().find((x) => x.t.id === t.id)),
   };
 }
-const backTo = (r) => navBack(() => (r.from === 'classPage' && r.classId ? go('classPage', { id: r.classId }) : go('home')));
 const partnerOf = (ctx, t) => (t.pairId ? ctx.list().find((x) => x.pairId === t.pairId && x.id !== t.id) || null : null);
 const persist = (ctx, ...ts) => ts.filter(Boolean).forEach((t) => ctx.save(t));
 
@@ -84,7 +82,6 @@ registerView('tournoi', (r) => {
   if (!ctx) { queueMicrotask(() => go('home')); return h('div'); }
   if (r.setup && K.setup) return setupView(r, ctx);
   if (r.tid) { const t = ctx.list().find((x) => x.id === r.tid); if (t) return playView(r, ctx, t); }
-  stopTicker();
   const all = ctx.list();
   const groups = []; const seen = new Set();
   for (const t of all) { if (seen.has(t.id)) continue; seen.add(t.id); const p = partnerOf(ctx, t); if (p) seen.add(p.id); groups.push(p ? [t, p].sort((a, b) => (a.side || '').localeCompare(b.side || '')) : [t]); }
@@ -102,13 +99,10 @@ registerView('tournoi', (r) => {
       h('span', { class: 'shirts' }, g.flatMap((x) => x.teams.slice(0, 8).map((tm) => shirtIcon(tm.color)))), more);
   };
   const newBtn = () => btn('Nouveau tournoi', { icon: 'plus', cls: 'primary', onClick: () => { K.setup = initSetup(ctx); go('tournoi', { ...r, tid: undefined, setup: true }); } });
-  const m = iconBtn('more', 'Options', () => popMenu(m, [helpItem('tournoi')]), 'boxed');
-  return h('div', { class: 'main' },
-    h('div', { class: 'topbar' }, iconBtn('back', 'Retour', () => backTo(r), '', { 'data-back': '1' }),
-      h('div', { class: 'grow evtitle' }, h('h1', null, 'Tournois'), h('div', { class: 'sub' }, ctx.title)), groups.length ? newBtn() : null, m),
-    groups.length ? h('div', { class: 'scroll grow listpad', 'data-keep': 'tournois' }, groups.map(row))
+  return toolScreen(r, { title: 'Tournois', sub: ctx.title, menu: toolMenu({ help: 'tournoi' }), bar: groups.length ? newBtn() : null,
+    body: groups.length ? h('div', { class: 'scroll grow listpad', 'data-keep': 'tournois' }, groups.map(row))
       : h('div', { class: 'empty' }, h('h2', null, 'Aucun tournoi'),
-        h('p', null, 'Choisissez les équipes, le sport et la durée : l\'outil prépare un calendrier équilibré (matchs, arbitrages, repos) et tient la table de marque.'), newBtn()));
+        h('p', null, 'Choisissez les équipes, le sport et la durée : l\'outil prépare un calendrier équilibré (matchs, arbitrages, repos) et tient la table de marque.'), newBtn()) });
 });
 
 function deleteGroup(ctx, g) {
@@ -164,13 +158,7 @@ const teamsOfSide = (S, side, ctx) => (ctx.kind === 'act'
   ? S.rows.filter((x) => x.include && (!S.parallel || x.side === side)).map((x) => ({ id: uid(), name: x.name, color: x.color, teamId: x.teamId, clubId: x.clubId, members: x.members }))
   : (side === 'A' ? S.teamsA : S.teamsB));
 
-/** Compteur tactile [−] valeur [+] : plus sûr au doigt qu'un champ numérique. */
-function stepper(value, fn, { min = 1, max = 99, unit = '', label }) {
-  return h('div', { class: 'stepper', role: 'group', 'aria-label': label },
-    h('button', { type: 'button', 'aria-label': `${label} : moins`, disabled: value <= min, onClick: () => fn(Math.max(min, value - 1)) }, icon('minus', 18)),
-    h('output', null, `${value}${unit}`),
-    h('button', { type: 'button', 'aria-label': `${label} : plus`, disabled: value >= max, onClick: () => fn(Math.min(max, value + 1)) }, icon('plus', 18)));
-}
+const stepper = (value, fn, { min = 1, max = 99, unit = '', label }) => kStepper(label, value, fn, { min, max, unit });
 /** Nouvelle équipe : 1re couleur de chasuble pas encore prise, numéro suivant. */
 function nextTeam(list, offset = 0) {
   const used = new Set(list.map((x) => x.color));
@@ -193,7 +181,7 @@ function setupView(r, ctx) {
   const re = () => render();
   const set = (k, v) => { S[k] = v; S.plan = null; re(); };
   const num = (v, d) => { const x = parseInt(v, 10); return Number.isFinite(x) && x > 0 ? x : d; };
-  const seg = (items, cur, fn, extra = '') => h('div', { class: `seg ${extra}` }, items.map(([k, l]) => h('button', { type: 'button', class: cur === k ? 'on' : '', 'aria-pressed': String(cur === k), onClick: () => fn(k) }, l)));
+  const seg = kSeg;
   const field = (label, input) => h('label', { class: 'field' }, label, input);
   const opt = (label, control, note) => h('div', { class: 'opt' }, h('div', { class: 'optl' }, label, note ? h('small', null, note) : null), control);
   const sides = S.parallel ? ['A', 'B'] : ['A'];
@@ -298,15 +286,14 @@ function setupView(r, ctx) {
     h('label', { class: 'row switchrow' }, h('input', { type: 'checkbox', class: 'bigchk', checked: S.parallel, onChange: (e) => { S.parallel = e.target.checked; if (S.parallel && ctx.kind === 'free' && !S.teamsB.length) S.teamsB = defaultTeams(4, S.teamsA.length); if (S.parallel && ctx.kind === 'act' && !S.rows.some((x) => x.side === 'B')) S.rows.forEach((x, i) => { x.side = i % 2 ? 'B' : 'A'; }); S.courts = 1; S.plan = null; re(); } }),
       h('span', null, h('b', null, 'Deux tournois en parallèle'), h('small', { class: 'muted' }, ' — un terrain chacun, écran partagé'))));
 
-  return h('div', { class: 'main' },
-    h('div', { class: 'topbar' }, iconBtn('back', 'Retour', () => { K.setup = null; navBack(() => go('tournoi', { ...r, setup: undefined })); }, '', { 'data-back': '1' }),
-      h('div', { class: 'grow evtitle' }, h('h1', null, 'Nouveau tournoi'), h('div', { class: 'sub' }, `${ctx.title} · durée estimée ${Math.max(0, estimate)} min`)),
-      btn('Créer le tournoi', { icon: 'play', cls: 'primary', disabled: !valid, onClick: create })),
-    h('div', { class: 'scroll grow listpad setup', 'data-keep': 'tsetup' },
+  return toolScreen(r, { title: 'Nouveau tournoi', sub: `${ctx.title} · durée estimée ${Math.max(0, estimate)} min`,
+    onBack: (leave) => { K.setup = null; leave(); }, fallback: () => go('tournoi', { ...r, setup: undefined }),
+    bar: btn('Créer le tournoi', { icon: 'play', cls: 'primary', disabled: !valid, onClick: create }),
+    body: h('div', { class: 'scroll grow listpad setup', 'data-keep': 'tsetup' },
       h('div', { class: 'tn-setup' },
         h('div', { class: 'tn-col' }, head,
           ctx.kind === 'act' ? actTeams() : h('div', { class: S.parallel ? 'twocols' : '' }, freeList('teamsA', S.parallel ? 'Tournoi 1' : 'Équipes'), S.parallel ? freeList('teamsB', 'Tournoi 2') : null)),
-        h('div', { class: 'tn-col right' }, summary, game, more))));
+        h('div', { class: 'tn-col right' }, summary, game, more))) });
 }
 
 // ---------- Écran de jeu ----------
@@ -324,28 +311,26 @@ const remainingMin = (t) => { const left = new Set(t.matches.filter((m) => !m.do
 function playView(r, ctx, t) {
   const partner = partnerOf(ctx, t);
   const ts = partner ? [t, partner].sort((a, b) => (a.side || '').localeCompare(b.side || '')) : [t];
-  K.active = ts; K.ctx = ctx; startTicker(); keepAwake();
+  K.active = ts; K.ctx = ctx;
+  heartbeat(tick, 200); keepAwake();
   for (const x of ts) if (TN.resolveFinals(x)) persist(ctx, x);
-  const leave = async () => {
+  const onBack = (leave) => {
     for (const x of ts) for (const c of courtsOf(x)) if (TN.liveRunning(x.live?.[c])) x.live[c] = TN.livePause(x.live[c]);
-    persist(ctx, ...ts); stopTicker();
-    navBack(() => (r.scope === 'ic' ? go('interclasses', { icId: r.icId, from: r.from }) : go('tournoi', { ...r, tid: undefined })));
+    persist(ctx, ...ts); leave();
   };
-  const more = iconBtn('more', 'Options', () => popMenu(more, [
-    ...ts.map((x, i) => ({ label: ts.length > 1 ? `Classement du tournoi ${i + 1}…` : 'Classement détaillé…', onClick: () => rankDialog(x) })),
+  const more = toolMenu({ items: [
+    ...ts.map((x, i) => ({ label: ts.length > 1 ? `Classement ${x.label ? `« ${x.label} »` : `du tournoi ${i + 1}`}…` : 'Classement détaillé…', onClick: () => rankDialog(x) })),
     { label: 'Imprimer calendrier et classement', onClick: () => printTournoi(ts) },
-    { label: 'Renommer…', onClick: () => renameDialog(ctx, t) },
-    { label: 'Enregistrer comme préréglage de l\'équipe EPS', onClick: async () => { const { sport, ...p } = TN.settingsOf(t); await savePreset(null, 'tournoi', p); toast('Préréglage Tournoi enregistré (Réglages › Préréglages).'); } },
-    helpItem('tournoi'),
-  ].filter(Boolean)), 'boxed');
+    r.scope === 'ic' ? null : { label: 'Renommer…', onClick: () => renameDialog(ctx, t) }],
+    preset: r.scope === 'ic' ? null : { tool: 'tournoi', value: () => { const { sport, ...p } = TN.settingsOf(t); return p; } }, // eslint-disable-line no-unused-vars
+    help: r.scope === 'ic' ? 'interclasses' : 'tournoi' });
   const played = ts.map((x) => `${x.matches.filter((m) => m.done).length}/${x.matches.length}`).join(' + ');
   const left = Math.max(...ts.map(remainingMin));
-  return h('div', { class: `main tplay ${partner && !t.shared ? 'tn-split' : ''}` },
-    h('div', { class: 'topbar' }, iconBtn('back', 'Retour', leave, '', { 'data-back': '1' }),
-      h('div', { class: 'grow evtitle' }, h('h1', null, partner ? `${t.name.replace(/\s*·\s*Tournoi [12]$/, '')} · 2 tournois en parallèle` : t.name),
-        h('div', { class: 'sub' }, `${TN.SPORTS[t.sport]?.label} · ${played} matchs joués${left ? ` · reste ≈ ${left} min` : ''}`)),
-      more),
-    t.board === 'suivi' ? resultsPanel(ctx, ts) : t.shared && partner ? sharedPanel(ctx, ts) : h('div', { class: 'tn-body' }, ts.map((x) => tournamentPanel(ctx, x, !!partner))));
+  const baseName = r.scope === 'ic' ? ctx.rec.ic.name : partner ? `${t.name.replace(/\s*·\s*(Tournoi [12]|[^·]+)$/, '')} · 2 tournois en parallèle` : t.name;
+  return toolScreen(r, { cls: `tplay ${partner && !t.shared ? 'tn-split' : ''} ${r.scope === 'ic' ? 'is-ic' : ''}`, title: baseName, menu: more, onBack,
+    sub: `${TN.SPORTS[t.sport]?.label} · ${played} matchs joués${left ? ` · reste ≈ ${left} min` : ''}`,
+    fallback: () => (r.scope === 'ic' ? go('interclasses', { icId: r.icId, from: r.from }) : go('tournoi', { ...r, tid: undefined })),
+    body: t.board === 'suivi' ? resultsPanel(ctx, ts) : t.shared && partner ? sharedPanel(ctx, ts) : h('div', { class: 'tn-body' }, ts.map((x) => tournamentPanel(ctx, x, !!partner))) });
 }
 
 // ---------- Sans table de marque (1.12) : le tableau des matchs prend l'écran, classement en bas à droite ----------
@@ -466,7 +451,7 @@ function board(ctx, t, court, nextOverride = null) {
       h('div', { class: 'tn-mrow' }, minus.map((d) => b1(d, 'mini'))));
   };
   const goBtn = h('button', { type: 'button', class: `tn-go ${running ? 'run' : ''}`, disabled: over,
-    onClick: () => { t.live ||= {}; t.live[court] = running ? TN.livePause(lv) : TN.liveStart(lv, m.id); keepAwake(); save(); } },
+    onClick: () => { t.live ||= {}; t.live[court] = running ? TN.livePause(lv) : TN.liveStart(lv, m.id); buzz('change'); save(); } },
   icon(running ? 'pause' : 'play', 24), h('span', null, over ? 'Temps écoulé' : running ? 'Pause' : elapsed > 0 ? 'Reprendre' : 'Démarrer'));
   const validate = h('button', { type: 'button', class: `tn-validate ${over ? 'hot' : ''}`, onClick: async () => {
     if (!over && !(await confirmDialog('Le temps n\'est pas écoulé. Valider quand même ce match ?', 'Valider', { danger: false }))) return;
@@ -623,14 +608,10 @@ function printTournoi(ts) {
     h('table', { class: 'edit' }, h('tbody', null, matchRows(t)))))), { landscape: false });
 }
 
-// ---------- Ticker, écran allumé ----------
+// ---------- Battement : chronos des terrains ----------
 
-async function keepAwake() { try { if (!K.lock && navigator.wakeLock) { K.lock = await navigator.wakeLock.request('screen'); K.lock.addEventListener?.('release', () => { K.lock = null; }); } } catch { /* sans importance */ } }
-function stopTicker() { clearInterval(K.ticker); K.ticker = null; try { K.lock?.release?.(); } catch { /* */ } K.lock = null; }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && app.route.name === 'tournoi' && K.ticker) keepAwake(); });
-function startTicker() { if (!K.ticker) K.ticker = setInterval(tick, 200); }
 function tick() {
-  if (app.route.name !== 'tournoi' || !K.active.length) { if (app.route.name !== 'tournoi') stopTicker(); return; }
+  if (!K.active.length || !app.route.tid) return;
   let rerender = false;
   for (const t of K.active) for (const court of courtsOf(t)) {
     const m = currentOf(t, court);
@@ -640,13 +621,12 @@ function tick() {
     const lv = t.live?.[court]?.matchId === m.id ? t.live[court] : null;
     const total = TN.matchMinutes(t) * 60000, el = TN.liveElapsed(lv);
     if (TN.liveRunning(lv) && el >= total) { t.live[court] = { matchId: m.id, base: total, since: null }; persist(K.ctx, t); buzz('end'); rerender = true; continue; }
-    const txt = clockText(total - Math.min(el, total), false);
-    if (clk.textContent !== txt) clk.textContent = txt;
+    setText(clk, clockText(total - Math.min(el, total), false));
     const board = clk.closest('.tn-board');
     const state = el >= total ? 'over' : TN.liveRunning(lv) ? 'run' : 'idle';
     if (board.dataset.st !== state) board.dataset.st = state;
     const ph = document.querySelector(`[data-phase="${key}"]`);
-    if (ph) { const p = phaseLabel(t, el); if (ph.textContent !== p) ph.textContent = p; }
+    setText(ph, phaseLabel(t, el));
     const chg = document.querySelector(`[data-chg="${key}"]`);
     if (chg) {
       const cs = TN.changeState(t, el);
@@ -662,3 +642,23 @@ function tick() {
 }
 
 export { balanceNote };
+
+// ---------- Préréglage (Réglages › Préréglages) : réglages de départ d'un nouveau tournoi ----------
+function tournoiEdit(S, repaint) {
+  S.pts ??= { w: 3, d: 2, l: 1 };
+  const set = (k) => (v) => { S[k] = v; repaint(); };
+  return [
+    optRow('Mi-temps', kSeg([[1, 'Une'], [2, 'Deux']], S.halves || 1, set('halves'))),
+    optRow(S.halves === 2 ? 'Durée d\'une mi-temps' : 'Durée du match', kStepper('Durée', S.halfMin, set('halfMin'), { min: 1, max: 30, unit: ' min' })),
+    optRow('Changement entre matchs', kSeg([[1, '1 min'], [2, '2 min'], [3, '3 min']], S.changeover || 2, set('changeover'))),
+    optRow('Terrains', kSeg([[1, '1'], [2, '2']], S.courts || 1, set('courts'))),
+    optRow('Format', kSeg([['single', 'Chacun contre chacun'], ['double', 'Aller-retour']], S.format || 'single', set('format'), 'wrap')),
+    optRow('Finale', kSeg([['none', 'Aucune'], ['final', 'Finale'], ['both', '+ petite finale']], S.finals || 'none', set('finals'), 'wrap')),
+    optRow('Table de marque', kSeg([['table', 'Sur la tablette'], ['suivi', 'Sans']], S.board || 'table', set('board'))),
+    optRow('Points : victoire / nul / défaite', h('div', { class: 'row wrap' }, [['w', 'V'], ['d', 'N'], ['l', 'D']].map(([k, l]) => h('span', { class: 'row', style: { gap: '4px' } }, h('b', null, l),
+      kStepper(`Points ${l}`, S.pts[k], (v) => { S.pts[k] = v; repaint(); }, { min: 0, max: 10 }))))),
+    h('p', { class: 'muted small' }, 'Le sport se choisit d\'après le nom de l\'activité. Un nouveau tournoi reprend d\'abord les réglages du dernier tournoi de l\'activité.'),
+  ];
+}
+registerPreset('tournoi', { def: () => { const { sport, ...p } = JSON.parse(JSON.stringify(TN.DEFAULT_SETTINGS)); return p; }, edit: tournoiEdit, // eslint-disable-line no-unused-vars
+  summary: (p) => `${p.halves === 2 ? `2 × ${p.halfMin}` : p.halfMin} min · ${p.courts || 1} terrain(s) · ${p.format === 'double' ? 'aller-retour' : 'chacun contre chacun'} · ${p.board === 'suivi' ? 'sans table de marque' : 'table de marque'} · V ${p.pts?.w ?? 3} / N ${p.pts?.d ?? 2} / D ${p.pts?.l ?? 1}` });

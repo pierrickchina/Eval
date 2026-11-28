@@ -2,7 +2,7 @@
 // rôles, contraintes, affichage plein écran, PDF. Utilisable seul (outil libre) ou dans une activité.
 import { whistleBadge } from './badges.js';
 import { statusToday } from '../logic/today.js';
-import { app, registerView, go, render , back as navBack } from '../app.js';
+import { app, registerView, go, render } from '../app.js';
 import { h, btn, icon, iconBtn, openDialog, popMenu, toast, confirmDialog } from './dom.js';
 import { fmtDate, todayISO, collator, clone, uid, now } from '../util.js';
 import { studentLabel } from '../data/schema.js';
@@ -13,12 +13,13 @@ import {
   generate, levelScores, constraintText, copyIntoEvaluation, teamOfStudent, roleColor, setBasketClubs, BASKET_ROLES, teamsToClubs, clubsToTeams,
 } from '../logic/teams.js';
 import { printNode } from './printView.js';
-import { helpItem } from './help.js';
+import { toolScreen, toolMenu, seg as kSeg, stepper, optRow, settingsDialog } from './kit.js';
+import { registerPreset, presetOrDefault } from './presets.js';
 import { attachDrag } from './drag.js';
 import { latestSet } from '../logic/tournament.js';
 import { suiviPanel } from './suiviView.js';
 
-const T = { full: false, tab: 'comp', open: new Set() }; // open : zones « une ligne » dépliées (double-tap)
+const T = { full: false, open: new Set() }; // open : zones « une ligne » dépliées (double-tap)
 const roleDefs = (set = null) => (set?.flavor === 'nba' ? BASKET_ROLES : app.repo.getMeta('teamRoles', null) || DEFAULT_ROLES);
 const saveClass = (cls) => app.repo.save('classes', cls);
 
@@ -51,7 +52,6 @@ function ctxFor(r) {
   };
 }
 
-const backTo = (r) => navBack(() => (r.from === 'classPage' && r.classId ? go('classPage', { id: r.classId }) : go('home')));
 
 /** Annuler : instantané de la composition avant une action importante, restauré par le bouton du message. */
 function undoable(ctx, set, label, fn) {
@@ -95,23 +95,15 @@ registerView('equipes', (r) => {
         h('div', { class: 'muted small' }, [set.date ? fmtDate(set.date) : '', detail].filter(Boolean).join(' · '))),
       shirts(set), more);
   };
-  const listMore = iconBtn('more', 'Options', () => popMenu(listMore, [helpItem('equipes')]), 'boxed');
-  const tabs = ctx.kind === 'act' ? h('div', { class: 'toolbar' }, h('div', { class: 'seg' }, [['comp', 'Compositions'], ['suivi', 'Suivi des résultats']].map(([k, l]) => h('button', { type: 'button', class: T.tab === k ? 'on' : '', onClick: () => { T.tab = k; render(); } }, l)))) : null;
-  if (tabs && T.tab === 'suivi') {
-    return h('div', { class: 'main' }, h('div', { class: 'topbar' }, iconBtn('back', 'Retour', () => backTo(r), '', { 'data-back': '1' }), h('div', { class: 'grow evtitle' }, h('h1', null, 'Équipes'), h('div', { class: 'sub' }, ctx.title)), listMore), tabs, suiviPanel(ctx.cls, ctx.act));
-  }
-  return h('div', { class: 'main' },
-    h('div', { class: 'topbar' },
-      iconBtn('back', 'Retour', () => backTo(r), '', { 'data-back': '1' }),
-      h('div', { class: 'grow evtitle' }, h('h1', null, 'Équipes'), h('div', { class: 'sub' }, ctx.title)),
-      btn('Nouvelle composition', { icon: 'plus', cls: 'primary', onClick: () => newSetDialog(r, ctx) }),
-      listMore),
-    tabs,
-    sets.length
+  const tabs = ctx.kind === 'act' ? [['comp', 'Compositions'], ['suivi', 'Suivi des résultats']] : null;
+  const suivi = tabs && r.tab === 'suivi';
+  return toolScreen(r, { title: 'Équipes', sub: ctx.title, tabs, menu: toolMenu({ help: 'equipes' }),
+    tools: suivi ? null : btn('Nouvelle composition', { icon: 'plus', cls: 'primary', onClick: () => newSetDialog(r, ctx) }),
+    body: suivi ? suiviPanel(ctx.cls, ctx.act) : sets.length
       ? h('div', { class: 'scroll grow listpad', 'data-keep': 'teamsets' }, sets.map(row))
       : h('div', { class: 'empty' }, h('h2', null, 'Aucune composition'),
         h('p', null, 'Une composition = les équipes d\'une leçon. Vous pourrez la dupliquer pour la leçon suivante et garder l\'historique.'),
-        btn('Nouvelle composition', { icon: 'plus', cls: 'primary', onClick: () => newSetDialog(r, ctx) })));
+        btn('Nouvelle composition', { icon: 'plus', cls: 'primary', onClick: () => newSetDialog(r, ctx) })) });
 });
 
 function deleteSet(ctx, set) {
@@ -161,9 +153,11 @@ function newSetDialog(r, ctx) {
       if (ctx.kind === 'free') {
         const picked = classes.filter((c) => st.classes.has(c.id));
         set.classIds = picked.map((c) => c.id);
-        set.students = [...picked.flatMap((c) => c.students.filter((s) => s.active !== false).map((s) => ({ id: s.id, first: s.first, initial: s.initial || '', classId: c.id }))), ...parseNames(st.names)];
+        set.students = [...picked.flatMap((c) => c.students.filter((s) => s.active !== false).map((s) => ({ id: s.id, first: s.first, initial: s.initial || '', gender: s.gender || null, classId: c.id }))), ...parseNames(st.names)];
         if (!set.students.length) { toast('Choisissez une classe ou saisissez des prénoms.'); return false; }
       }
+      const P = presetOrDefault('equipes'); // préréglage : équipes vides prêtes, aux couleurs choisies
+      if (st.mode === 'teams' && P.teams) for (let i = 0; i < P.teams; i++) addTeam(set, P.colors);
       ctx.add(set); ctx.save(set); dlg.close(); go('equipes', { ...r, setId: set.id }); return false;
     } }],
   });
@@ -185,9 +179,8 @@ function editor(r, ctx, set) {
   const roles = roleDefs(set);
   const save = () => ctx.save(set);
   const apply = (fn) => { fn(); render(); save(); }; // affichage immédiat, enregistrement ensuite
-  const back = () => { if (T.full) { T.full = false; render(); } else if (r.direct) backTo(r); else navBack(() => go('equipes', { ...r, setId: undefined })); };
-
-  if (T.full) return fullScreen(set, nameOf, roles, back);
+  const onBack = (leave) => { if (T.full) { T.full = false; render(); } else leave(); };
+  if (T.full) return fullScreen(set, nameOf, roles, () => { T.full = false; render(); });
 
   const chip = (s, { zone }) => {
     const role = visibleRole(set, s.id, roles), st = statusOf(set, s.id), locked = !!set.locked[s.id];
@@ -249,10 +242,11 @@ function editor(r, ctx, set) {
       h('p', null, 'Ajoutez des équipes puis glissez les élèves dedans, ou ouvrez ⋮ › Générer.'),
       btn(set.mode === 'clubs' ? 'Ajouter un club' : 'Ajouter une équipe', { icon: 'plus', cls: 'primary', onClick: () => apply(() => (set.mode === 'clubs' ? addClub(set) : addTeam(set))) })));
 
-  const more = iconBtn('more', 'Options', () => popMenu(more, [
+  const palette = presetOrDefault('equipes').colors;
+  const more = toolMenu({ items: [
     { label: set.mode === 'clubs' ? 'Générer les clubs…' : 'Générer les équipes…', onClick: () => generateDialog(r, ctx, set, students, apply, undoable) },
     '-',
-    ctx.kind === 'act' ? { label: 'Suivi des résultats', onClick: () => { T.tab = 'suivi'; go('equipes', { ...r, setId: undefined, direct: undefined }); } } : null,
+    ctx.kind === 'act' ? { label: 'Suivi des résultats', onClick: () => go('equipes', { ...r, setId: undefined, direct: undefined, tab: 'suivi' }) } : null,
     { label: 'Renommer la composition…', onClick: () => renameSetDialog(set, apply) },
     set.mode === 'clubs' ? { label: set.flavor === 'nba' ? 'Club Basket (NBA / FIBA) : activé' : 'Club Basket (noms NBA, championnats FIBA et NBA)', active: set.flavor === 'nba', onClick: () => undoable(ctx, set, set.flavor === 'nba' ? 'Option Club Basket retirée.' : 'Clubs Basket : FIBA (équipe 1) et NBA (équipe 2).', () => setBasketClubs(set, set.flavor !== 'nba')) } : null,
     { label: 'Contraintes (ensemble / séparés)…', onClick: () => constraintsDialog(set, students, nameOf, apply) },
@@ -267,21 +261,17 @@ function editor(r, ctx, set) {
       const copy = duplicateSet(set, { name: `${set.name || 'Composition'} (${set.mode === 'clubs' ? 'équipes' : 'clubs'})`, date: todayISO() });
       if (set.mode === 'clubs') clubsToTeams(copy); else teamsToClubs(copy);
       ctx.add(copy); ctx.save(copy); go('equipes', { ...r, setId: copy.id }); toast('Copie transformée : l\'original est conservé.');
-    } },
-    helpItem('equipes'),
-    '-',
-    { label: 'Tout remettre en « non placés »', danger: true, onClick: () => undoable(ctx, set, 'Équipes vidées.', () => { for (const t of set.teams) t.members = []; }) },
-  ].filter(Boolean)), 'boxed');
+    } }],
+    preset: set.mode === 'clubs' ? null : { tool: 'equipes', value: () => ({ ...presetOrDefault('equipes'), teams: teamsOnly(set).length, colors: teamsOnly(set).map((t) => teamColorId(set, t)), ...(set.lastGen ? { mode: set.lastGen.mode, mix: set.lastGen.mix || 'none' } : {}) }) },
+    danger: [{ label: 'Tout remettre en « non placés »', danger: true, onClick: () => undoable(ctx, set, 'Équipes vidées.', () => { for (const t of set.teams) t.members = []; }) }],
+    help: 'equipes' });
 
-  const root = h('div', { class: 'main teams' },
-    h('div', { class: 'topbar' },
-      iconBtn('back', 'Retour', back, '', { 'data-back': '1' }),
-      h('div', { class: 'grow evtitle' }, titleMenu(r, ctx, set), h('div', { class: 'sub' }, `${ctx.title}${set.date ? ' · ' + fmtDate(set.date) : ''} · ${set.mode === 'clubs' ? 'clubs' : 'équipes'}`)),
-      btn('Mélanger', { icon: 'shuffle', onClick: () => reshuffle(ctx, set, students) }),
-      btn(set.mode === 'clubs' ? 'Club' : 'Équipe', { icon: 'plus', onClick: () => apply(() => (set.mode === 'clubs' ? addClub(set) : addTeam(set))) }),
-      iconBtn('expand', 'Affichage plein écran', () => { T.full = true; render(); }, 'boxed'),
-      more),
-    h('div', { class: 'tlayout' }, side, board));
+  const root = toolScreen(r, { cls: 'teams', title: titleMenu(r, ctx, set), sub: `${ctx.title}${set.date ? ' · ' + fmtDate(set.date) : ''} · ${set.mode === 'clubs' ? 'clubs' : 'équipes'}`, menu: more, onBack,
+    fallback: r.direct ? undefined : () => go('equipes', { ...r, setId: undefined }),
+    bar: [btn('Mélanger', { icon: 'shuffle', onClick: () => reshuffle(ctx, set, students) }),
+      btn(set.mode === 'clubs' ? 'Club' : 'Équipe', { icon: 'plus', onClick: () => apply(() => (set.mode === 'clubs' ? addClub(set) : addTeam(set, palette))) }),
+      iconBtn('expand', 'Affichage plein écran', () => { T.full = true; render(); }, 'boxed')],
+    body: h('div', { class: 'tlayout' }, side, board) });
 
   attachDrag(root, (sid, zoneId) => apply(() => {
     if (zoneId === 'unplaced') { moveStudent(set, sid, null); if (statusOf(set, sid) === 'absent') setStatus(set, sid, 'present'); }
@@ -301,15 +291,18 @@ function titleMenu(r, ctx, set) {
     popMenu(b, [
       ...others.map((x) => ({ label: `${x.name || 'Sans nom'}${x.date ? ' · ' + fmtDate(x.date) : ''}`, active: x.id === set.id, onClick: () => go('equipes', { ...r, setId: x.id }) })), // garde « direct » : Retour = d'où l'on vient
       '-',
-      { label: 'Toutes les compositions (et suivi des résultats)', onClick: () => { T.tab = 'comp'; go('equipes', { ...r, setId: undefined, direct: undefined }); } },
+      { label: 'Toutes les compositions (et suivi des résultats)', onClick: () => go('equipes', { ...r, setId: undefined, direct: undefined, tab: undefined }) },
       { label: 'Nouvelle composition…', onClick: () => newSetDialog({ ...r, setId: undefined }, ctx) },
     ]);
   });
   return b;
 }
 
+const genderMap = (students) => new Map(students.map((s) => [s.id, s.gender || null]));
+const hasGender = (students) => students.some((s) => s.gender === 'F') && students.some((s) => s.gender === 'G');
 function reshuffle(ctx, set, students) {
-  const opts = { ...(set.lastGen || { mode: 'random' }), seed: null };
+  const P = presetOrDefault('equipes');
+  const opts = { ...(set.lastGen || { mode: P.mode || 'random', mix: P.mix || 'none' }), seed: null, gender: genderMap(students) };
   if (opts.mode === 'tutor') opts.mode = 'random';
   opts.scores = scoresFor(ctx, set, opts.source);
   if (!teamsOnly(set).length && set.mode !== 'clubs') return toast('Ajoutez des équipes ou ouvrez ⋮ › Générer.');
@@ -363,7 +356,8 @@ function placeDialog(set, sid, nameOf, apply) {
 // ---------- Fenêtres : génération, contraintes, rôles, noms ----------
 
 function generateDialog(r, ctx, set, students, apply, undoableFn) {
-  const st = { mode: 'random', teams: 0, size: 0, source: 'mean', ...(set.lastGen || {}) };
+  const P = presetOrDefault('equipes');
+  const st = { mode: P.mode || 'random', teams: P.teams || 0, size: 0, source: 'mean', mix: P.mix || 'none', ...(set.lastGen || {}) };
   const clubs = set.mode === 'clubs';
   const evals = ctx.kind === 'act' ? activityEvals(app.repo.list('evaluations'), ctx.cls, ctx.act) : [];
   const modes = [['random', 'Au hasard'], ['balanced', 'Par niveau : équipes équilibrées'], ['levels', 'Par niveau : groupes de niveau'], ...(clubs ? [] : [['tutor', 'Duos de tutorat']])];
@@ -379,20 +373,41 @@ function generateDialog(r, ctx, set, students, apply, undoableFn) {
     st.mode === 'balanced' || st.mode === 'levels' || st.mode === 'tutor' ? h('label', { class: 'field' }, 'Niveau d\'après',
       h('select', { onChange: (e) => { st.source = e.target.value; } }, h('option', { value: 'mean', selected: st.source === 'mean' }, 'La moyenne des évaluations'),
         evals.map((ev) => h('option', { value: ev.id, selected: st.source === ev.id }, `Évaluation : ${ev.title || ev.model.name} (${fmtDate(ev.date)})`)))) : null,
+    st.mode !== 'tutor' && hasGender(students) ? h('div', { class: 'field' }, 'Mixité', kSeg(MIX, st.mix, (k) => { st.mix = k; paint(); }, 'wrap')) : null,
     h('p', { class: 'muted small' }, 'Les élèves absents ou dispensés ne sont pas placés ; les élèves verrouillés gardent leur place.')].flat(Infinity).filter(Boolean));
   paint();
   const dlg = openDialog({ title: clubs ? 'Générer les clubs' : 'Générer les équipes', body, actions: [{ label: 'Annuler' }, { label: 'Générer', primary: true, keepOpen: true, onClick: () => {
     dlg.close();
-    set.lastGen = { mode: st.mode, teams: st.teams, size: st.size, source: st.source };
+    set.lastGen = { mode: st.mode, teams: st.teams, size: st.size, source: st.source, mix: st.mix };
     const scores = scoresFor(ctx, set, st.source);
     undoableFn(ctx, set, 'Équipes générées.', () => {
-      const res = generate(set, students, { mode: st.mode, teams: st.teams, size: st.size, scores });
+      const res = generate(set, students, { mode: st.mode, teams: st.teams, size: st.size, scores, mix: st.mix, gender: genderMap(students) });
       if (res.violated.length) toast(`${res.violated.length} contrainte(s) n'ont pas pu être respectées.`);
       else if (res.note) toast(res.note);
     });
     return false;
   } }] });
 }
+
+const MIX = [['none', 'Indifférente'], ['mixed', 'Mixité équilibrée'], ['single', 'Non mixte']];
+
+// ---------- Préréglage : nombre d'équipes, chasubles, méthode et mixité de la génération ----------
+function equipesEdit(S, repaint) {
+  const used = new Set(S.colors);
+  return [
+    optRow('Équipes créées d\'office', stepper('Équipes', S.teams, (v) => { S.teams = v; repaint(); }, { min: 0, max: 12, text: S.teams ? String(S.teams) : 'aucune' })),
+    h('div', { class: 'field' }, 'Ordre des chasubles (touchez pour ajouter ou retirer)',
+      h('div', { class: 'row wrap' }, VEST_COLORS.filter((c) => c.id !== 'sans').map((c) => {
+        const i = S.colors.indexOf(c.id);
+        return h('button', { type: 'button', class: `vestpick ${used.has(c.id) ? 'on' : ''}`, style: { '--v': c.hex, '--vi': c.ink }, 'aria-pressed': String(used.has(c.id)), title: c.label,
+          onClick: () => { if (i >= 0) S.colors.splice(i, 1); else S.colors.push(c.id); repaint(); } }, i >= 0 ? String(i + 1) : '');
+      }))),
+    h('div', { class: 'field' }, 'Génération', kSeg([['random', 'Au hasard'], ['balanced', 'Équilibrées (niveau)'], ['levels', 'Groupes de niveau']], S.mode, (k) => { S.mode = k; repaint(); }, 'wrap')),
+    h('div', { class: 'field' }, 'Mixité (si le genre des élèves est renseigné)', kSeg(MIX, S.mix, (k) => { S.mix = k; repaint(); }, 'wrap')),
+  ];
+}
+registerPreset('equipes', { def: () => ({ teams: 0, colors: ['rouge', 'bleu-clair', 'jaune', 'vert', 'orange', 'violet'], mode: 'random', mix: 'none' }), edit: equipesEdit,
+  summary: (p) => `${p.teams ? `${p.teams} équipes d'office` : 'pas d\'équipe d\'office'} · chasubles : ${p.colors.map((id) => VEST_COLORS.find((c) => c.id === id)?.label.toLowerCase()).filter(Boolean).slice(0, 6).join(', ')} · ${({ random: 'au hasard', balanced: 'équilibrées', levels: 'groupes de niveau' })[p.mode] || 'au hasard'}${p.mix === 'mixed' ? ' · mixité équilibrée' : p.mix === 'single' ? ' · non mixte' : ''}` });
 
 function constraintsDialog(set, students, nameOf, apply) {
   const st = { a: students[0]?.id, b: students[1]?.id, type: 'together' };

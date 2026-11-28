@@ -44,10 +44,11 @@ export function newSet({ name = '', date = '', mode = 'teams', students = null }
 export const teamsOnly = (set) => set.teams.filter((t) => t.kind === 'team');
 export const poolOf = (set, clubId) => set.teams.find((t) => t.kind === 'pool' && t.clubId === clubId);
 
-/** Ajoute une équipe numérotée (couleur : la 1re non utilisée). */
-export function addTeam(set) {
+/** Ajoute une équipe numérotée (couleur : la 1re non utilisée, dans l'ordre des chasubles du préréglage s'il y en a un). */
+export function addTeam(set, palette = null) {
   const used = new Set(teamsOnly(set).map((t) => t.color));
-  const color = (VEST_COLORS.find((c) => !used.has(c.id) && c.id !== 'sans') || VEST_COLORS[0]).id;
+  const order = palette?.length ? [...palette.map((id) => VEST_COLORS.find((c) => c.id === id)).filter(Boolean), ...VEST_COLORS] : VEST_COLORS;
+  const color = (order.find((c) => !used.has(c.id) && c.id !== 'sans') || VEST_COLORS[0]).id;
   const t = newTeam({ name: '', color });
   t.name = `Équipe ${teamsOnly(set).length + 1}`;
   set.teams.push(t);
@@ -314,6 +315,51 @@ export function assign({ players, containers, sizes, mode = 'random', scores = n
   return out;
 }
 
+/** Répartit n places entre des groupes au prorata de leurs poids (plus forts restes). */
+export function quotas(n, weights) {
+  const tot = weights.reduce((a, b) => a + b, 0);
+  if (!tot) return weights.map(() => 0);
+  const raw = weights.map((w) => (n * w) / tot), out = raw.map(Math.floor);
+  let left = n - out.reduce((a, b) => a + b, 0);
+  raw.map((x, i) => [x - Math.floor(x), i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0 && out[i] < weights[i]) { out[i]++; left--; } });
+  return out;
+}
+
+/**
+ * Répartition avec le genre des élèves (2.0) — mix :
+ *  'mixed'  mixité équilibrée : filles et garçons répartis au prorata dans chaque équipe ;
+ *  'single' non mixte : des équipes de filles et des équipes de garçons (les autres complètent) ;
+ *  sinon    sans tenir compte du genre.
+ * gender : Map(id → 'F' | 'G' | 'A' | null). Le niveau (équilibré, groupes) s'applique dans chaque passe.
+ */
+export function mixAssign({ players, containers, sizes, mode, scores, rng, mix, gender }) {
+  const g = (id) => gender?.get(id) || null;
+  const F = players.filter((p) => g(p) === 'F'), G = players.filter((p) => g(p) === 'G');
+  if (!mix || mix === 'none' || !F.length || !G.length || containers.length < 2) return assign({ players, containers, sizes, mode, scores, rng });
+  const R = players.filter((p) => g(p) !== 'F' && g(p) !== 'G');
+  const out = new Map();
+  const cur = containers.map((c) => ({ id: c.id, fixed: c.fixed.slice() }));
+  const room = () => cur.map((c, i) => Math.max(0, (sizes[i] ?? 0) - c.fixed.length));
+  const pass = (list, caps) => {
+    if (!list.length) return;
+    const res = assign({ players: list, containers: cur, sizes: cur.map((c, i) => c.fixed.length + caps[i]), mode, scores, rng });
+    for (const [p, id] of res) { out.set(p, id); cur.find((c) => c.id === id).fixed.push(p); }
+  };
+  if (mix === 'mixed') {
+    pass(F, quotas(F.length, room()));
+    pass(G, quotas(G.length, room()));
+  } else { // non mixte : des équipes de filles, des équipes de garçons, au prorata
+    const k = cur.length;
+    const kF = Math.max(1, Math.min(k - 1, Math.round((k * F.length) / (F.length + G.length))));
+    const capsF = room().map((x, i) => (i < kF ? x : 0)), capsG = room().map((x, i) => (i >= kF ? x : 0));
+    const fit = (n, caps) => { const q = quotas(n, caps.map((c) => (c ? c + 50 : 0))); return q; }; // remplit même au-delà de la taille visée
+    pass(F, fit(F.length, capsF));
+    pass(G, fit(G.length, capsG));
+  }
+  pass(R, quotas(R.length, room().map((x) => x + 1)));
+  return out;
+}
+
 /**
  * Duos de tutorat : le 1er du classement est associé à l'élève du milieu, etc. (fort ↔ plus fragile).
  * Nombre impair : le dernier élève rejoint un duo, qui devient un trio. Retourne des tableaux d'identifiants.
@@ -419,7 +465,7 @@ export function generate(set, students, opts = {}) {
   const zs = zones().slice(0, Math.max(k, 1));
   const containers = zs.map((z) => ({ id: z.id, fixed: z.members.filter((s) => lockedIds.has(s)) }));
   const sz = zs.map((_, i) => sizes[i] ?? 0);
-  let asg = assign({ players: pool, containers, sizes: sz, mode, scores, rng });
+  let asg = mixAssign({ players: pool, containers, sizes: sz, mode, scores, rng, mix: opts.mix, gender: opts.gender });
   const fullMap = new Map(asg);
   for (const z of zs) for (const s of z.members) fullMap.set(s, z.id); // verrouillés, pour les contraintes
   const res = applyConstraints(fullMap, set.constraints, { fixed: lockedIds, scores, mode: mode === 'random' ? 'random' : mode, rng });

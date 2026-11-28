@@ -1,18 +1,17 @@
 // Outil Circuit training : Chrono (cadenas, préréglages, circuit affiché) · Exercices (fiches, tri, hasard, matériel) · Circuits (créés et nommés).
-import { app, registerView, go, render , back as navBack } from '../app.js';
+import { app, registerView, go, render } from '../app.js';
 import { h, btn, icon, iconBtn, openDialog, popMenu, toast, confirmDialog } from './dom.js';
 import { uid } from '../util.js';
-import { clockText } from './chronoView.js';
 import { buzz } from './foundations.js';
-import { helpItem } from './help.js';
-import { presetFor, savePreset } from './presets.js';
+import { presetFor, registerPreset } from './presets.js';
+import { clockText, setText, heartbeat, keepAwake, toolScreen, toolMenu, stepper, optRow } from './kit.js';
 import { activitiesOf } from '../logic/activities.js';
 import { CT_PRESETS, CT_DEFAULT, CT_LIMITS, totalOf, setParam, toggleLock, intervalAt } from '../logic/intervals.js';
 import { EXERCISES, EX_TYPES, MATERIAL, PICTS, exById, usable, randomExercise } from '../data/exercises.js';
 
 const CFG_KEY = 'eps-circuit2';
 const loadCfg = () => { try { return { ...CT_DEFAULT, ...(JSON.parse(localStorage.getItem(CFG_KEY) || 'null') || {}) }; } catch { return { ...CT_DEFAULT }; } };
-const C = { cfg: loadCfg(), base: 0, startedAt: null, ticker: null, lastKey: null, lock: null, tab: 'chrono', type: null, lastRandom: null, routeKey: null };
+const C = { cfg: loadCfg(), base: 0, startedAt: null, lastKey: null, type: null, lastRandom: null, routeKey: null };
 const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(C.cfg)); } catch { /* sans importance */ } };
 const elapsed = (t = Date.now()) => C.base + (C.startedAt ? t - C.startedAt : 0);
 const running = () => !!C.startedAt;
@@ -23,8 +22,6 @@ const material = () => app.repo.getMeta('ctMaterial', null) || {};
 const circuitOf = (id) => circuits().find((x) => x.id === id) || null;
 const fmtDur = (s) => (s % 60 ? `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s` : `${s / 60} min`);
 
-async function keepAwake() { try { if (!C.lock && navigator.wakeLock) C.lock = await navigator.wakeLock.request('screen'); } catch { /* */ } }
-function release() { try { C.lock?.release?.(); } catch { /* */ } C.lock = null; }
 
 /** Image d'un exercice : la photo de la fiche, ou le pictogramme dessiné. */
 export function exPicture(e, cls = 'exapic') {
@@ -36,46 +33,40 @@ const typeDots = (e) => h('span', { class: 'extypes' }, e.types.map((t) => h('i'
 // ---------- Battement ----------
 
 function tick() {
-  if (app.route.name !== 'circuit') { clearInterval(C.ticker); C.ticker = null; return; }
   const st = intervalAt(C.cfg, elapsed());
   const key = `${st.phase}-${st.round}-${st.station}-${st.slot || 0}`;
   if (key !== C.lastKey) {
     if (C.lastKey && running()) buzz(st.phase === 'done' ? 'end' : 'change');
     C.lastKey = key;
     if (st.phase === 'done') { C.base = elapsed(); C.startedAt = null; }
-    if (C.tab === 'chrono') render();
+    if (!app.route.tab) render();
     return;
   }
-  const d = document.querySelector('.ctdigits'); if (d) { const txt = clockText(st.left, false); if (d.textContent !== txt) d.textContent = txt; }
-  const tl = document.querySelector('.cttotal'); if (tl) { const tt = `Reste ${clockText(st.totalLeft, false)}`; if (tl.textContent !== tt) tl.textContent = tt; }
-}
-
-function leave() {
-  clearInterval(C.ticker); C.ticker = null; release();
-  C.base = 0; C.startedAt = null; C.lastKey = null;
-  const r = app.route;
-  navBack(() => (r.from === 'classPage' && r.classId ? go('classPage', { id: r.classId }) : go('home')));
+  setText(document.querySelector('.ctdigits'), clockText(st.left, false));
+  setText(document.querySelector('.cttotal'), `Reste ${clockText(st.totalLeft, false)}`);
 }
 
 // ---------- Écran ----------
 
 registerView('circuit', (r) => {
-  if (!C.ticker) C.ticker = setInterval(tick, 200);
+  heartbeat(tick, 200);
+  if (running()) keepAwake();
   const act = r.scope === 'act' ? activitiesOf(app.repo.get('classes', r.classId) || { activities: [] }).find((a) => a.id === r.actId) : null;
-  // préréglage de l'équipe EPS pour cette activité, appliqué à l'ouverture (si le chrono ne tourne pas)
+  // préréglage de l'équipe EPS, appliqué à l'ouverture de l'outil (si le chrono ne tourne pas)
   const rk = `${r.classId || ''}/${r.actId || ''}`;
   if (rk !== C.routeKey) { C.routeKey = rk; const p = presetFor(null, 'circuit'); if (p && !elapsed()) { C.cfg = { ...C.cfg, ...p, locks: {} }; saveCfg(); } }
-  const tabs = h('div', { class: 'seg' }, [['chrono', 'Chrono'], ['exos', 'Exercices'], ['circuits', 'Circuits']].map(([k, l]) => h('button', { type: 'button', class: C.tab === k ? 'on' : '', onClick: () => { C.tab = k; render(); } }, l)));
-  const m = iconBtn('more', 'Options', () => popMenu(m, [
-    { label: 'Enregistrer comme préréglage de l\'équipe EPS', onClick: async () => { const { locks, circuit, ...p } = C.cfg; await savePreset(null, 'circuit', p); toast('Préréglage Circuit training enregistré (Réglages › Préréglages).'); } },
-    helpItem('circuit'),
-  ].filter(Boolean)), 'boxed');
-  const back = async () => { if (running() && !(await confirmDialog('Le minuteur tourne encore. Quitter l\'arrête.', 'Quitter', { danger: true }))) return; leave(); };
-  const top = h('div', { class: 'topbar' }, iconBtn('back', 'Retour', back, '', { 'data-back': '1' }),
-    h('div', { class: 'grow evtitle' }, h('h1', null, 'Circuit training'), h('div', { class: 'sub' }, act ? act.name : `${C.cfg.work} s / ${C.cfg.rest} s · ${C.cfg.stations} exercices × ${C.cfg.rounds} tour${C.cfg.rounds > 1 ? 's' : ''}`)),
-    tabs, m);
-  const body = C.tab === 'exos' ? exercisesTab() : C.tab === 'circuits' ? circuitsTab() : chronoTab();
-  return h('div', { class: `main circuit tab-${C.tab}` }, top, body);
+  const onBack = async (leave) => {
+    if (running() && !(await confirmDialog('Le minuteur tourne encore. Quitter l\'arrête.', 'Quitter', { danger: true }))) return;
+    C.base = 0; C.startedAt = null; C.lastKey = null; C.routeKey = null; leave();
+  };
+  const menu = toolMenu({ preset: { tool: 'circuit', value: () => { const { locks, circuit, ...p } = C.cfg; return p; } }, help: 'circuit' }); // eslint-disable-line no-unused-vars
+  const tab = r.tab || 'chrono';
+  return toolScreen(r, {
+    cls: `circuit tab-${tab}`, title: 'Circuit training', onBack, menu,
+    sub: act ? act.name : `${C.cfg.work} s / ${C.cfg.rest} s · ${C.cfg.stations} exercices × ${C.cfg.rounds} tour${C.cfg.rounds > 1 ? 's' : ''}`,
+    tabs: [['chrono', 'Chrono'], ['exos', 'Exercices'], ['circuits', 'Circuits']],
+    body: tab === 'exos' ? exercisesTab() : tab === 'circuits' ? circuitsTab() : chronoTab(),
+  });
 });
 
 // ---------- Onglet Chrono ----------
@@ -95,12 +86,10 @@ function chronoTab() {
   const row = (k, label, unit, val = cfg[k]) => {
     const [lo, hi, stp] = CT_LIMITS[k];
     const locked = !!cfg.locks?.[k] || (k === 'stations' && circ);
-    return h('div', { class: `ctrow ${locked ? 'locked' : ''}` }, h('span', { class: 'ctl' }, label),
-      h('div', { class: 'stepper' },
-        h('button', { type: 'button', 'aria-label': `${label} : moins`, disabled: running() || locked || val <= lo, onClick: () => set(k, val - stp) }, icon('minus', 18)),
-        h('output', null, k === 'total' ? fmtDur(val) : `${val}${unit}`),
-        h('button', { type: 'button', 'aria-label': `${label} : plus`, disabled: running() || locked || val >= hi, onClick: () => set(k, val + stp) }, icon('plus', 18))),
+    const row = optRow(label, stepper(label, val, (v) => set(k, v), { min: lo, max: hi, step: stp, text: k === 'total' ? fmtDur(val) : `${val}${unit}`, disabled: running() || locked }),
       k === 'stations' && circ ? h('span', { class: 'muted small' }, 'circuit') : lockBtn(k));
+    row.classList.toggle('locked', locked);
+    return row;
   };
   const total = totalOf(cfg);
   const target = cfg.locks?.total;
@@ -115,25 +104,19 @@ function chronoTab() {
       h('div', { class: 'cttotal' }, `Reste ${clockText(st.totalLeft, false)}`),
       h('div', { class: 'cctrl' },
         btn(running() ? 'Pause' : started && st.phase !== 'done' ? 'Reprendre' : 'Démarrer', { icon: running() ? 'pause' : 'play', cls: 'primary bigbtn', disabled: st.phase === 'done',
-          onClick: () => { if (running()) { C.base = elapsed(); C.startedAt = null; } else { C.startedAt = Date.now(); keepAwake(); } render(); } }),
+          onClick: () => { if (running()) { C.base = elapsed(); C.startedAt = null; } else C.startedAt = Date.now(); buzz('change'); render(); } }),
         btn('Zéro', { icon: 'reset', cls: 'bigbtn', disabled: !started, onClick: () => { C.base = 0; C.startedAt = null; C.lastKey = null; render(); } }))),
     h('aside', { class: 'ctset panel' },
       h('div', { class: 'field' }, 'Préréglages', h('div', { class: 'seg wrap' }, CT_PRESETS.map((p) => h('button', { type: 'button', class: preset?.id === p.id ? 'on' : '', disabled: running(),
         onClick: () => { C.cfg = { ...C.cfg, ...p.cfg, locks: {} }; if (circuitOf(C.cfg.circuit)) C.cfg.stations = circuitOf(C.cfg.circuit).ids.length; saveCfg(); render(); } }, p.label)))),
       h('div', { class: 'field' }, 'Circuit affiché', h('select', { 'aria-label': 'Circuit', disabled: running(), onChange: (e) => { C.cfg.circuit = e.target.value || null; const c2 = circuitOf(C.cfg.circuit); if (c2) C.cfg = setParam(C.cfg, 'stations', c2.ids.length); saveCfg(); render(); } },
         h('option', { value: '' }, 'Aucun (chrono seul)'), circuits().map((x) => h('option', { value: x.id, selected: x.id === cfg.circuit }, `${x.name} (${x.ids.length})`)))),
-      h('div', { class: 'ctrow' }, h('span', { class: 'ctl' }, 'Relais (élèves)'), h('div', { class: 'stepper' },
-        h('button', { type: 'button', 'aria-label': 'Relais : moins', disabled: running() || !(cfg.relay > 1), onClick: () => { C.cfg = { ...C.cfg, relay: cfg.relay > 2 ? cfg.relay - 1 : 0, locks: {} }; saveCfg(); render(); } }, icon('minus', 18)),
-        h('output', null, cfg.relay > 1 ? `${cfg.relay}` : 'non'),
-        h('button', { type: 'button', 'aria-label': 'Relais : plus', disabled: running() || cfg.relay >= 8, onClick: () => { C.cfg = { ...C.cfg, relay: cfg.relay > 1 ? cfg.relay + 1 : 2, locks: {} }; saveCfg(); render(); } }, icon('plus', 18))), h('span')),
+      optRow('Relais (élèves)', stepper('Relais', cfg.relay > 1 ? cfg.relay : 1, (v) => { C.cfg = { ...C.cfg, relay: v > 1 ? v : 0, locks: {} }; saveCfg(); render(); }, { min: 1, max: 8, text: cfg.relay > 1 ? `${cfg.relay}` : 'non', disabled: running() })),
       row('work', cfg.relay > 1 ? 'Travail (par élève)' : 'Travail', ' s'), row('rest', cfg.relay > 1 ? 'Transition' : 'Récupération', ' s'), row('stations', 'Exercices', ''), row('rounds', cfg.relay > 1 ? 'Blocs' : 'Tours', ''),
       cfg.rounds > 1 ? row('roundRest', cfg.relay > 1 ? 'Pause entre blocs' : 'Récup. entre tours', ' s') : null,
       row('total', 'Durée totale', '', target || total),
       target && Math.abs(target - total) > 0 ? h('p', { class: 'muted small' }, `Durée réelle : ${fmtDur(total)}`) : h('p', { class: 'muted small' }, 'Cadenas : le réglage ne bouge plus ; les autres s\'ajustent pour tenir la durée.'),
-      h('div', { class: 'ctrow' }, h('span', { class: 'ctl' }, 'Préparation'), h('div', { class: 'stepper' },
-        h('button', { type: 'button', 'aria-label': 'Préparation : moins', disabled: running() || cfg.prep <= 0, onClick: () => { C.cfg.prep = Math.max(0, cfg.prep - 5); saveCfg(); render(); } }, icon('minus', 18)),
-        h('output', null, `${cfg.prep} s`),
-        h('button', { type: 'button', 'aria-label': 'Préparation : plus', disabled: running() || cfg.prep >= 30, onClick: () => { C.cfg.prep = Math.min(30, cfg.prep + 5); saveCfg(); render(); } }, icon('plus', 18))))));
+      optRow('Préparation', stepper('Préparation', cfg.prep, (v) => { C.cfg.prep = v; saveCfg(); render(); }, { min: 0, max: 30, step: 5, unit: ' s', disabled: running() }))));
 }
 
 // ---------- Onglet Exercices ----------
@@ -172,7 +155,7 @@ function circuitsTab() {
   const list = circuits();
   const row = (x) => {
     const more = iconBtn('more', 'Actions', (ev) => { ev.stopPropagation(); popMenu(more, [
-      { label: 'Afficher dans le chrono', onClick: () => { C.cfg.circuit = x.id; C.cfg = setParam(C.cfg, 'stations', x.ids.length); saveCfg(); C.tab = 'chrono'; render(); } },
+      { label: 'Afficher dans le chrono', onClick: () => { C.cfg.circuit = x.id; C.cfg = setParam(C.cfg, 'stations', x.ids.length); saveCfg(); const { name, tab, ...p } = app.route; go(name, p); } }, // eslint-disable-line no-unused-vars
       { label: 'Modifier…', onClick: () => circuitDialog(x) },
       { label: 'Dupliquer', onClick: async () => { await saveCircuits([...circuits(), { ...x, id: uid(), name: `${x.name} (copie)` }]); render(); } },
       { label: 'Supprimer', danger: true, onClick: async () => { const all = circuits(); await saveCircuits(all.filter((y) => y.id !== x.id)); if (C.cfg.circuit === x.id) { C.cfg.circuit = null; saveCfg(); } render(); toast(`Circuit « ${x.name} » supprimé.`, { action: 'Annuler', ms: 8000, onAction: async () => { await saveCircuits(all); render(); } }); } },
@@ -216,3 +199,18 @@ function circuitDialog(x) {
     render();
   } }] });
 }
+
+// ---------- Préréglage (Réglages › Préréglages) ----------
+function circuitEdit(S, repaint) {
+  return [
+    optRow('Partir de', h('div', { class: 'seg wrap' }, CT_PRESETS.map((p) => h('button', { type: 'button', onClick: () => { Object.assign(S, p.cfg); repaint(); } }, p.label)))),
+    ...[['work', 'Travail', ' s'], ['rest', 'Récupération', ' s'], ['stations', 'Exercices', ''], ['rounds', 'Tours', ''], ['roundRest', 'Récup. entre tours', ' s']].map(([k, lab, u]) => {
+      const [lo, hi, st] = CT_LIMITS[k]; S[k] ??= 0;
+      return optRow(lab, stepper(lab, S[k], (v) => { S[k] = v; repaint(); }, { min: lo, max: hi, step: st, unit: u }));
+    }),
+    optRow('Préparation', stepper('Préparation', S.prep ?? 5, (v) => { S.prep = v; repaint(); }, { min: 0, max: 30, step: 5, unit: ' s' })),
+    h('p', { class: 'muted small' }, `Durée : ${fmtDur(totalOf(S))}`),
+  ];
+}
+registerPreset('circuit', { def: () => { const { locks, circuit, ...p } = CT_DEFAULT; return p; }, edit: circuitEdit, // eslint-disable-line no-unused-vars
+  summary: (p) => `${p.work} s / ${p.rest} s · ${p.stations} exercices × ${p.rounds} tour(s)${p.relay > 1 ? ` · relais ${p.relay}` : ''}` });

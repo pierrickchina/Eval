@@ -4,7 +4,8 @@ import { h, hasDialog, closeTopDialog, closeAllOverlays, toast } from './ui/dom.
 export const app = {
   repo: null,
   route: { name: 'home' },
-  stack: [], // v1.12 : historique unique des écrans (Retour = écran précédent, partout)
+  stack: [], // historique unique des écrans (Retour = écran précédent, partout)
+  tabs: null, // onglets de l'écran affiché : { first } (Retour ramène d'abord à l'onglet principal)
   views: {},
   sync: null, // contrôleur de synchronisation (voir sync/controller.js)
   syncState: 'local',
@@ -111,8 +112,10 @@ export function savedRoute() {
   } catch { return null; }
 }
 
-/** Retour : écran précédent de l'historique ; sinon fallback (ou l'accueil). */
+/** Retour : depuis un onglet secondaire, l'onglet principal du même écran (2.0) ;
+ *  sinon l'écran précédent de l'historique ; sinon fallback (ou l'accueil). */
 export function back(fallback) {
+  if (app.tabs && app.route.tab && app.route.tab !== app.tabs.first) { const { name, tab, ...p } = app.route; go(name, p); return; } // eslint-disable-line no-unused-vars
   const prev = app.stack.pop();
   if (prev) { const { name, ...p } = prev; go(name, p, { isBack: true }); }
   else { app.backing = true; try { fallback ? fallback() : go('home'); } finally { app.backing = false; } }
@@ -128,6 +131,7 @@ export function render() {
   const typed = fid ? { value: ae.value, from: ae.selectionStart, to: ae.selectionEnd } : null;
   const dirty = [...root.querySelectorAll('[data-fid][data-dirty]')].map((e) => [e.dataset.fid, e.value]);
   const fn = app.views[app.route.name];
+  app.tabs = null; // l'écran déclare ses onglets pendant le rendu (kit.tabOf)
   let view;
   try {
     view = fn ? fn(app.route) : h('p', null, 'Écran inconnu.');

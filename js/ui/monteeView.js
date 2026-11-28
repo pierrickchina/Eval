@@ -1,10 +1,10 @@
 // Outil Montée de niveau (tennis de table) : glisser-déposer des prénoms sur 10 niveaux ; toute l'échelle tient sur l'écran.
-import { app, registerView, go, render , back as navBack } from '../app.js';
+import { app, registerView, go, render } from '../app.js';
 import { h, btn, iconBtn, openDialog, popMenu, toast } from './dom.js';
 import { collator, clone } from '../util.js';
 import { studentLabel } from '../data/schema.js';
 import { activitiesOf, touchTool } from '../logic/activities.js';
-import { helpItem } from './help.js';
+import { toolScreen, toolMenu } from './kit.js';
 import { attachDrag } from './drag.js';
 import { whistleBadge } from './badges.js';
 import { practices } from '../logic/today.js';
@@ -33,20 +33,18 @@ registerView('montee', (r) => {
       h('div', { class: 'mtcrit' }, crit[lv - 1] || h('span', { class: 'muted' }, '—')),
       h('div', { class: 'mtkids' }, here.map(chip))));
   }
-  const m = iconBtn('more', 'Options', () => popMenu(m, [
+  const menu = toolMenu({ items: [
     ...MT.MONTEE_SHEETS.map((x) => ({ label: x.name, active: M.sheet === x.id, onClick: () => apply(() => { M.sheet = x.id; }) })),
     '-',
-    { label: 'Modifier les défis de cette fiche…', onClick: () => critDialog(M, () => { render(); save(); }) },
     { label: 'Tout le monde au niveau 1', onClick: () => { const snap = clone(place); apply(() => { M.place[M.sheet] = {}; }); toast('Tous au niveau 1.', { action: 'Annuler', ms: 8000, onAction: () => apply(() => { M.place[M.sheet] = snap; }) }); } },
-    { label: 'Tout retirer de l\'échelle', danger: true, onClick: () => { const snap = clone(place); apply(() => { M.place[M.sheet] = Object.fromEntries(students.map((s) => [s.id, 0])); }); toast('Échelle vidée.', { action: 'Annuler', ms: 8000, onAction: () => apply(() => { M.place[M.sheet] = snap; }) }); } },
-    helpItem('montee'),
-  ]), 'boxed');
+    ],
+    settings: () => critDialog(M, () => { render(); save(); }),
+    danger: [{ label: 'Tout retirer de l\'échelle', danger: true, onClick: () => { const snap = clone(place); apply(() => { M.place[M.sheet] = Object.fromEntries(students.map((s) => [s.id, 0])); }); toast('Échelle vidée.', { action: 'Annuler', ms: 8000, onAction: () => apply(() => { M.place[M.sheet] = snap; }) }); } }],
+    help: 'montee' });
   const sheet = MT.MONTEE_SHEETS.find((x) => x.id === M.sheet);
-  const root = h('div', { class: 'main montee' },
-    h('div', { class: 'topbar' }, iconBtn('back', 'Retour', () => navBack(() => (r.from === 'classPage' ? go('classPage', { id: cls.id }) : go('home'))), '', { 'data-back': '1' }),
-      h('div', { class: 'grow evtitle' }, h('h1', null, 'Montée de niveau'), h('div', { class: 'sub' }, `${act.name} · ${cls.name} · ${sheet?.name || ''}`)), m),
+  const root = toolScreen(r, { cls: 'montee', title: 'Montée de niveau', sub: `${act.name} · ${cls.name} · ${sheet?.name || ''}`, menu, body: [
     unplaced.length ? h('div', { class: 'mtpool', 'data-zone': '0' }, h('b', null, `Hors échelle (${unplaced.length})`), unplaced.map(chip)) : h('div', { class: 'mtpool slim', 'data-zone': '0' }, h('span', { class: 'muted small' }, 'Glissez un élève ici pour le retirer de l\'échelle')),
-    h('div', { class: 'mtladder' }, rows));
+    h('div', { class: 'mtladder' }, rows)] });
   attachDrag(root, (sid, zone) => apply(() => MT.setLevel(M, sid, Number(zone))), (sid, el) => {
     const lv = lvOf(sid);
     popMenu(el, [

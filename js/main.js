@@ -20,23 +20,22 @@ import './ui/circuitView.js';
 import './ui/kivaouView.js';
 import './ui/duathlonView.js';
 import './ui/kabaddiView.js';
-import './ui/boxeView.js';
 import './ui/monteeView.js';
 import './ui/interclassesView.js';
 import './ui/arbitreView.js';
 import './ui/vmaView.js';
 import './ui/rotationView.js';
 import { noteRoute, applyDisplay, maybeTour, decorateTopbar } from './ui/foundations.js';
+import { screenChanged } from './ui/kit.js';
 import { resumeRoute } from './ui/selfEval.js';
 import { SyncController } from './sync/controller.js';
-import { applyLevelRule } from './logic/model.js';
 import { makeSafetyCopy } from './ui/backup.js';
 import { ensureActivities } from './logic/activities.js';
 import { installLibrary, upgradeLibrary, originalOf } from './data/library.js';
 import { defaultLevels } from './data/schema.js';
 import { uid } from './util.js';
 
-window.__APP_VERSION = '1.13.0';
+window.__APP_VERSION = '2.0.0';
 applyDisplay(); // taille du texte / contraste choisis dans les réglages
 const rootEl = document.getElementById('app');
 mount(rootEl);
@@ -55,22 +54,6 @@ async function boot() {
   window.__app = app; // utile pour le dépannage et les tests
 
   navigator.storage?.persist?.().catch(() => {});
-
-  // v1.1 : nouvelle règle des niveaux (en cours = moitié du barème, 30–50 / 55–90 / 90–100 %).
-  // Appliquée une seule fois aux MODÈLES existants (les évaluations déjà créées ne changent pas : copie figée).
-  try {
-    if (repo.getMeta('levelRule', 1) < 2) {
-      const step = (repo.getMeta('settings', {}) || {}).step || 0.5;
-      let n = 0;
-      for (const m of repo.list('models')) {
-        for (const lv of Object.values(m.levels || {})) for (const c of lv.competences) applyLevelRule(c, step);
-        await repo.save('models', m);
-        n++;
-      }
-      await repo.setMeta('levelRule', 2);
-      if (n) toast('Mise à jour 1.1 : les plages de niveaux de vos modèles suivent la nouvelle règle (« en cours » = moitié du barème).', { ms: 9000 });
-    }
-  } catch (e) { console.warn('Migration des niveaux impossible :', e); }
 
   // v1.9 : bibliothèque « Projet EPS » (grilles de l'équipe), installée une seule fois, modifiable ensuite.
   try {
@@ -99,17 +82,15 @@ async function boot() {
     for (const e of r.evals) await repo.save('evaluations', e);
   } catch (e) { console.warn('Rangement des activités impossible :', e); }
 
-  // v1.12 : l'outil « Boxe française · rotation » rejoint les activités de boxe existantes (une seule fois)
+  // Préréglages d'avant la 1.12 (« par activité ») : repris une seule fois, s'il n'y en a pas encore de nouveaux.
   try {
-    if (!repo.getMeta('mig112')) {
-      for (const c of repo.list('classes')) {
-        let dirty = false;
-        for (const a of c.activities || []) if (/boxe|\bbf\b/i.test(a.name) && !a.tools.some((t) => t.type === 'boxefps')) { a.tools.push({ type: 'boxefps', addedAt: Date.now(), lastUsed: Date.now() }); dirty = true; }
-        if (dirty) await repo.save('classes', c);
-      }
-      await repo.setMeta('mig112', 1);
+    const old = repo.getMeta('teamPresets', null);
+    if (old && !repo.getMeta('toolPresets', null)) {
+      const out = {};
+      for (const k of Object.keys(old)) for (const [t, v] of Object.entries(old[k] || {})) if (t !== 'label' && !out[t]) out[t] = v;
+      await repo.setMeta('toolPresets', out);
     }
-  } catch (e) { console.warn('Migration 1.12 impossible :', e); }
+  } catch (e) { console.warn('Reprise des préréglages impossible :', e); }
 
   // Reprise de l'évaluation en cours après un rechargement
   let first = { name: 'home' };
@@ -118,7 +99,7 @@ async function boot() {
     if (last?.name === 'eval' && repo.get('evaluations', last.id) && !repo.get('evaluations', last.id).deleted) first = last;
   } catch { /* ignore */ }
   initBack();
-  app.onRoute = noteRoute;
+  app.onRoute = (r) => { screenChanged(r); noteRoute(r); };
   app.decorate = decorateTopbar;
   // 1.13 : après une actualisation, on revient sur le même écran (et son historique pour Retour)
   // (seulement pour une actualisation ; ouvrir l'appli depuis l'écran d'accueil de la tablette part de l'accueil)

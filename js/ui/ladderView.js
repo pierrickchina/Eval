@@ -1,18 +1,19 @@
 // Outils Tables (tennis de table) et Rings (boxe, combat) : séances, répartition, inaptes, classement final, tableau général.
 // Pas de feuilles de poule ni de points sur la tablette : seul le classement final de chaque table est rangé.
-import { app, registerView, go, render , back as navBack } from '../app.js';
+import { app, registerView, go, render, back as navBack } from '../app.js';
 import { h, btn, icon, iconBtn, openDialog, popMenu, toast } from './dom.js';
+import { toolScreen, toolMenu, stepper, optRow, seg as kSeg } from './kit.js';
+import { registerPreset, presetOrDefault } from './presets.js';
 import { fmtDate, todayISO, collator, uid } from '../util.js';
 import { studentLabel } from '../data/schema.js';
 import { activitiesOf, touchTool } from '../logic/activities.js';
 import * as LD from '../logic/ladder.js';
-import { helpItem } from './help.js';
 import { attachDrag } from './drag.js';
 import { whistleBadge } from './badges.js';
 import { practices } from '../logic/today.js';
 
 const saveClass = (cls) => app.repo.save('classes', cls);
-const V = { rank: false, tab: 'sessions' };
+const V = { rank: false };
 
 function ctxFor(r, kind) {
   const cls = app.repo.get('classes', r.classId);
@@ -31,7 +32,6 @@ function ctxFor(r, kind) {
     save: () => { touchTool(act, kind); return saveClass(cls); },
   };
 }
-const backTo = (r) => navBack(() => (r.from === 'classPage' && r.classId ? go('classPage', { id: r.classId }) : go('home')));
 
 for (const kind of Object.keys(LD.KINDS)) registerView(kind, (r) => view(r, kind));
 
@@ -48,10 +48,7 @@ function view(r, kind) {
 function listView(r, c) {
   const sessions = LD.sortedSessions(c.L).reverse();
   const newBtn = () => btn('Nouvelle séance', { icon: 'plus', cls: 'primary', onClick: () => setupDialog(r, c) });
-  const m = iconBtn('more', 'Options', () => popMenu(m, [
-    c.K.duos ? { label: 'Duos…', onClick: () => duosDialog(c) } : null,
-    helpItem(c.kind),
-  ].filter(Boolean)), 'boxed');
+  const menu = toolMenu({ items: [c.K.duos ? { label: 'Duos…', onClick: () => duosDialog(c) } : null], help: c.kind });
   const row = (s) => {
     const ranked = s.tables.filter((t) => t.units.length > 1 && (s.ranking[t.n] || []).length === t.units.length).length, k = s.tables.filter((t) => t.units.length).length;
     const more = iconBtn('more', 'Actions', (e) => { e.stopPropagation(); popMenu(more, [{ label: 'Supprimer la séance', danger: true, onClick: () => deleteSession(c, s) }]); }, 'sm');
@@ -61,15 +58,12 @@ function listView(r, c) {
         h('div', { class: 'muted small' }, [LD.FORMATS[s.format]?.label, `${k} ${c.K.ones}`, LD.PLACES[s.place]?.split(' (')[0], ranked ? `classement : ${ranked}/${k}` : 'classement à ranger', s.inapte.length ? `${s.inapte.length} inapte(s)` : ''].filter(Boolean).join(' · '))),
       more);
   };
-  const tabs = h('div', { class: 'seg' }, [['sessions', 'Séances'], ['overview', 'Tableau général']].map(([k, l]) => h('button', { type: 'button', class: V.tab === k ? 'on' : '', onClick: () => { V.tab = k; render(); } }, l)));
-  return h('div', { class: 'main' },
-    h('div', { class: 'topbar' }, iconBtn('back', 'Retour', () => backTo(r), '', { 'data-back': '1' }),
-      h('div', { class: 'grow evtitle' }, h('h1', null, c.K.label), h('div', { class: 'sub' }, `${c.act.name} · ${c.cls.name}`)), sessions.length ? newBtn() : null, m),
-    sessions.length ? h('div', { class: 'toolbar' }, tabs) : null,
-    !sessions.length ? h('div', { class: 'empty' }, h('h2', null, 'Aucune séance'),
+  return toolScreen(r, { title: c.K.label, sub: `${c.act.name} · ${c.cls.name}`, menu,
+    tabs: sessions.length ? [['sessions', 'Séances'], ['overview', 'Tableau général']] : null, tools: sessions.length ? newBtn() : null,
+    body: !sessions.length ? h('div', { class: 'empty' }, h('h2', null, 'Aucune séance'),
       h('p', null, `Répartissez les élèves sur ${c.kind === 'rings' ? 'les rings' : 'les tables'} (8 au plus). Pendant la séance, rangez le classement final de chaque ${c.K.one.toLowerCase()} : à la séance suivante, le 1er monte et le dernier descend.`), newBtn())
-      : V.tab === 'overview' ? h('div', { class: 'scroll grow listpad', 'data-keep': 'ld-over' }, overviewNode(c))
-        : h('div', { class: 'scroll grow listpad', 'data-keep': 'ld-list' }, sessions.map(row)));
+      : r.tab === 'overview' ? h('div', { class: 'scroll grow listpad', 'data-keep': 'ld-over' }, overviewNode(c))
+        : h('div', { class: 'scroll grow listpad', 'data-keep': 'ld-list' }, sessions.map(row)) });
 }
 
 function deleteSession(c, s) {
@@ -82,10 +76,11 @@ function deleteSession(c, s) {
 
 function setupDialog(r, c) {
   const last = LD.lastSession(c.L);
+  const P = presetOrDefault(c.kind); // préréglage de l'équipe EPS (1re séance)
   const st = {
-    date: todayISO(), format: last?.format && (c.K.duos || last.format === 'simple') ? last.format : 'simple',
+    date: todayISO(), format: last?.format && (c.K.duos || last.format === 'simple') ? last.format : c.K.duos && P.format ? P.format : 'simple',
     place: last ? 'resultats' : 'niveau', duoMode: c.L.duos.length ? 'keep' : 'mixte',
-    count: last ? last.tables.filter((t) => t.units.length).length : 0, absent: new Set(c.students.filter((x) => !practices(c.cls, x.id)).map((x) => x.id)), // 1.13 : Séance du jour
+    count: last ? last.tables.filter((t) => t.units.length).length : P.count || 0, absent: new Set(c.students.filter((x) => !practices(c.cls, x.id)).map((x) => x.id)), // 1.13 : Séance du jour
   };
   const body = h('div', { class: 'dlg-body ld-setup' });
   const seg = (k, opts, dis = () => false) => h('div', { class: 'seg wrap' }, opts.map(([v, l]) => h('button', { type: 'button', class: st[k] === v ? 'on' : '', disabled: dis(v), onClick: () => { st[k] = v; paint(); } }, l)));
@@ -107,10 +102,7 @@ function setupDialog(r, c) {
         h('input', { type: 'radio', name: 'place', checked: st.place === k2, disabled: k2 === 'resultats' && !comparable, onChange: () => { st.place = k2; paint(); } }), ' ', w(l),
         k2 === 'resultats' && !comparable ? h('span', { class: 'muted small' }, last ? ' — pas de séance précédente de cette forme' : ' — pas encore de séance') : null)))),
       h('div', { class: 'field' }, `Nombre de ${c.K.ones}`, h('div', { class: 'row' },
-        h('div', { class: 'stepper' },
-          h('button', { type: 'button', 'aria-label': 'Moins', disabled: k <= 1, onClick: () => { st.count = Math.max(1, k - 1); paint(); } }, icon('minus', 18)),
-          h('output', null, String(k)),
-          h('button', { type: 'button', 'aria-label': 'Plus', disabled: k >= LD.MAX_TABLES, onClick: () => { st.count = Math.min(LD.MAX_TABLES, k + 1); paint(); } }, icon('plus', 18))),
+        stepper(`Nombre de ${c.K.ones}`, k, (v) => { st.count = v; paint(); }, { min: 1, max: LD.MAX_TABLES }),
         st.count ? btn('Auto', { cls: 'small soft', onClick: () => { st.count = 0; paint(); } }) : h('span', { class: 'muted small' }, `proposé : ${auto}`),
         h('span', { class: 'muted small' }, `${present.length} élèves présents · ${units ? Math.round(units / k * 10) / 10 : 0} ${f.unit === 'duo' ? 'duos' : 'joueurs'} par ${c.K.one.toLowerCase()}`))),
       h('details', { class: 'ld-abs' }, h('summary', null, `Absents à cette séance (${st.absent.size})`),
@@ -167,31 +159,27 @@ function sessionView(r, c, s) {
   const allRanked = ranked.length && ranked.every((t) => (s.ranking[t.n] || []).length === t.units.length);
   const anyRanked = ranked.some((t) => (s.ranking[t.n] || []).length);
   const isLast = LD.lastSession(c.L)?.id === s.id;
-  const m = iconBtn('more', 'Options', () => popMenu(m, [
+  const menu = toolMenu({ items: [
     c.K.duos && s.unit === 'duo' ? { label: 'Duos…', onClick: () => duosDialog(c) } : null,
     { label: `Ajouter ${c.kind === 'rings' ? 'un ring' : 'une table'}`, disabled: tables.length >= LD.MAX_TABLES, onClick: () => apply(() => { s.tables.push({ n: (Math.max(0, ...s.tables.map((t) => t.n)) + 1), units: [] }); }) },
     { label: `Retirer les ${c.K.ones} vides`, onClick: () => apply(() => { s.tables = s.tables.filter((t) => t.units.length); s.tables.forEach((t, i) => { if (t.n !== i + 1) { if (s.ranking[t.n]) { s.ranking[i + 1] = s.ranking[t.n]; delete s.ranking[t.n]; } t.n = i + 1; } }); }) },
     c.kind === 'tables' ? { label: plan ? 'Affichage : grille' : 'Affichage : plan de salle', onClick: () => apply(() => { c.L.view = plan ? 'grid' : 'plan'; }) } : null,
     { label: 'Date de la séance…', onClick: () => dateDialog(s, apply) },
-    { label: 'Toutes les séances et tableau général', onClick: () => go(c.kind, { ...r, sid: undefined, direct: undefined }) },
-    helpItem(c.kind),
-    '-',
-    { label: 'Supprimer la séance', danger: true, onClick: () => { deleteSession(c, s); go(c.kind, { ...r, sid: undefined }); } },
-  ].filter(Boolean)), 'boxed');
+    { label: 'Toutes les séances et tableau général', onClick: () => go(c.kind, { ...r, sid: undefined, direct: undefined }) }],
+    danger: [{ label: 'Supprimer la séance', danger: true, onClick: () => { deleteSession(c, s); go(c.kind, { ...r, sid: undefined }); } }],
+    help: c.kind });
   // plan de salle (tennis de table) : tables 1 à 3 à droite (de haut en bas), 4 à 8 à gauche (de bas en haut)
   const board = plan
     ? h('div', { class: 'ldplan scroll', 'data-keep': 'ldgrid' },
       h('div', { class: 'ldcol left' }, tables.filter((t) => t.n >= 4).sort((a, b) => b.n - a.n).map(card)),
       h('div', { class: 'ldcol right' }, tables.filter((t) => t.n < 4).sort((a, b) => a.n - b.n).map(card)))
     : h('div', { class: 'ldgrid scroll', 'data-keep': 'ldgrid' }, tables.map(card));
-  const root = h('div', { class: `main ladder ${plan ? 'plan' : ''}` },
-    h('div', { class: 'topbar' }, iconBtn('back', 'Retour', () => (r.direct ? backTo(r) : navBack(() => go(c.kind, { ...r, sid: undefined }))), '', { 'data-back': '1' }),
-      h('div', { class: 'grow evtitle' }, h('h1', null, `${c.K.label} · ${fmtDate(s.date)}`), h('div', { class: 'sub' }, `${c.act.name} · ${c.cls.name} · ${LD.FORMATS[s.format].label}`)),
-      btn(V.rank ? 'Terminé' : 'Classement final', { icon: V.rank ? 'check' : 'trophy', cls: V.rank && !allRanked ? 'primary' : '', onClick: () => { V.rank = !V.rank; render(); } }),
-      isLast && anyRanked ? btn('Séance suivante', { icon: 'next', cls: allRanked ? 'primary' : '', onClick: () => { V.rank = false; setupDialog({ ...r, sid: undefined }, c); } }) : null,
-      m),
-    V.rank ? h('div', { class: 'ldhint' }, `Touchez les joueurs de chaque ${c.K.one.toLowerCase()} dans l'ordre du classement final (1er, 2e…) ; le dernier se range tout seul. Rien ne bouge aujourd'hui : à la séance suivante, ↑ le 1er monte, ↓ le dernier descend.`) : null,
-    h('div', { class: 'ldlayout' }, board, side));
+  const root = toolScreen(r, { cls: `ladder ${plan ? 'plan' : ''}`, title: `${c.K.label} · ${fmtDate(s.date)}`, sub: `${c.act.name} · ${c.cls.name} · ${LD.FORMATS[s.format].label}`, menu,
+    fallback: r.direct ? undefined : () => go(c.kind, { ...r, sid: undefined }),
+    bar: [btn(V.rank ? 'Terminé' : 'Classement final', { icon: V.rank ? 'check' : 'trophy', cls: V.rank && !allRanked ? 'primary' : '', onClick: () => { V.rank = !V.rank; render(); } }),
+      isLast && anyRanked ? btn('Séance suivante', { icon: 'next', cls: allRanked ? 'primary' : '', onClick: () => { V.rank = false; setupDialog({ ...r, sid: undefined }, c); } }) : null],
+    body: [V.rank ? h('div', { class: 'ldhint' }, `Touchez les joueurs de chaque ${c.K.one.toLowerCase()} dans l'ordre du classement final (1er, 2e…) ; le dernier se range tout seul. Rien ne bouge aujourd'hui : à la séance suivante, ↑ le 1er monte, ↓ le dernier descend.`) : null,
+      h('div', { class: 'ldlayout' }, board, side)] });
   attachDrag(root, (u, zone) => apply(() => {
     if (u.startsWith('x:')) { const sid = u.slice(2); if (zone !== 'inapte') { LD.setInapte(c.L, s, sid, false); if (zone !== 'pool') { const back = LD.unitOfStudent(c.L, s, sid); if (back) LD.moveUnit(s, back, Number(zone)); } } return; }
     if (zone === 'inapte') { for (const sid of LD.membersOf(c.L, u)) LD.setInapte(c.L, s, sid, true); return; }
@@ -266,5 +254,20 @@ export function ladderResults(cls, act) {
   return Object.keys(LD.KINDS).filter((k) => act.ladders?.[k]?.sessions?.length).map((k) => {
     const c = ctxFor({ classId: cls.id, actId: act.id }, k);
     return h('div', { class: 'ldres' }, h('h3', null, `${act.name} · ${c.K.label}`), overviewNode(c));
+  });
+}
+
+// ---------- Préréglages : nombre de tables / rings (0 = automatique), forme de la 1re séance ----------
+for (const kind of Object.keys(LD.KINDS)) {
+  const K = LD.KINDS[kind];
+  registerPreset(kind, {
+    def: () => ({ count: 0, format: 'simple' }),
+    edit: (S, repaint) => [
+      optRow(`Nombre de ${K.ones}`, stepper(`Nombre de ${K.ones}`, S.count || 0, (v) => { S.count = v; repaint(); }, { min: 0, max: LD.MAX_TABLES, text: S.count ? String(S.count) : 'auto' }),
+        h('span', { class: 'muted small' }, 'auto : selon le nombre d\'élèves présents')),
+      K.duos ? optRow('Forme de la 1re séance', kSeg(Object.entries(LD.FORMATS).map(([k, x]) => [k, x.label]), S.format || 'simple', (k) => { S.format = k; repaint(); }, 'wrap')) : null,
+      h('p', { class: 'muted small' }, 'Ensuite, chaque séance reprend la précédente (même nombre, même forme).'),
+    ],
+    summary: (p) => `${p.count ? `${p.count} ${K.ones}` : `nombre de ${K.ones} automatique`}${K.duos ? ` · ${LD.FORMATS[p.format || 'simple']?.label}` : ''}`,
   });
 }

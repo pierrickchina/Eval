@@ -1,17 +1,17 @@
 // Outil Kivaou (course d'orientation) : qui va où, minuteurs par groupe, retours, résultats et bilan.
 // Écran de sécurité : en un coup d'œil, qui n'est pas rentré. Aucune saisie au clavier pendant la séance.
-import { app, registerView, go, render , back as navBack } from '../app.js';
+import { app, registerView, go, render } from '../app.js';
 import { h, btn, icon, iconBtn, openDialog, popMenu, toast, confirmDialog } from './dom.js';
 import { fmtDate, todayISO, collator, uid } from '../util.js';
 import { studentLabel } from '../data/schema.js';
 import { activitiesOf, touchTool } from '../logic/activities.js';
 import { buzz } from './foundations.js';
-import { helpItem } from './help.js';
 import { practices } from '../logic/today.js';
-import { presetFor, savePreset } from './presets.js';
+import { registerPreset, presetOrDefault } from './presets.js';
 import * as KV from '../logic/kivaou.js';
+import { heartbeat, keepAwake, setText, toolScreen, toolMenu, stepper as kStepper, checkRow, settingsDialog } from './kit.js';
 
-const V = { tab: 'course', showBack: false, sessionId: null, sortBy: 'rank', ticker: null, alarmed: new Set() };
+const V = { showBack: false, sessionId: null, sortBy: 'rank', alarmed: new Set() };
 const saveClass = (cls) => app.repo.save('classes', cls);
 const pad = (n) => String(n).padStart(2, '0');
 const mmss = (ms) => { const s = Math.round(Math.abs(ms) / 1000); return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`; };
@@ -22,7 +22,7 @@ function ctxFor(r) {
   const cls = app.repo.get('classes', r.classId);
   const act = cls && !cls.deleted ? activitiesOf(cls).find((a) => a.id === r.actId) : null;
   if (!act) return null;
-  const K = KV.kivaouOf(act, presetFor(null, 'kivaou') || KV.KV_DEFAULT);
+  const K = KV.kivaouOf(act, presetOrDefault('kivaou'));
   const students = cls.students.filter((s) => s.active !== false).sort((a, b) => collator.compare(studentLabel(a), studentLabel(b)));
   const byId = new Map(cls.students.map((s) => [s.id, s]));
   return { cls, act, K, students, name: (sid) => (byId.get(sid) ? studentLabel(byId.get(sid)) : '?'), save: () => { touchTool(act, 'kivaou'); return saveClass(cls); } };
@@ -31,7 +31,6 @@ function ctxFor(r) {
 // ---------- Battement : chiffres, couleurs, alarme de dépassement ----------
 
 function tick() {
-  if (app.route.name !== 'kivaou') { clearInterval(V.ticker); V.ticker = null; return; }
   const c = ctxFor(app.route); if (!c) return;
   const s = c.K.sessions.find((x) => x.id === V.sessionId); if (!s) return;
   const t = Date.now();
@@ -42,7 +41,7 @@ function tick() {
     if (st === 'over' && !V.alarmed.has(g.id)) { V.alarmed.add(g.id); buzz('end'); changed = true; }
     if (!el) continue;
     if (el.dataset.st !== st) changed = true;
-    const d = el.querySelector('.kvdigits'); if (d) { const txt = LEFT_TXT(c.K, g, t); if (d.textContent !== txt) d.textContent = txt; }
+    setText(el.querySelector('.kvdigits'), LEFT_TXT(c.K, g, t));
   }
   if (changed) render();
 }
@@ -56,20 +55,20 @@ registerView('kivaou', (r) => {
   // séance en cours (« ⋮ › Nouvelle séance » en ouvre une autre, la précédente reste dans le bilan)
   let s = c.K.sessions.find((x) => x.id === c.K.currentId);
   if (!s || s.date !== today) { s = KV.todaySession(c.K, today); c.K.currentId = s.id; }
-  if (V.tab === 'course' || !c.K.sessions.some((x) => x.id === V.sessionId)) V.sessionId = s.id;
+  const tab = r.tab === 'bilan' ? 'bilan' : 'course';
+  if (tab === 'course' || !c.K.sessions.some((x) => x.id === V.sessionId)) V.sessionId = s.id;
   const shown = c.K.sessions.find((x) => x.id === V.sessionId) || s;
-  if (!V.ticker) V.ticker = setInterval(tick, 500);
+  heartbeat(tick, 500);
   const apply = (fn) => { fn(); render(); c.save(); };
   const t = Date.now();
   const out = KV.outGroups(s);
-  const back = async () => {
+  if (out.length) keepAwake(); // des groupes sont dehors : l'écran de sécurité reste allumé
+  const onBack = async (leave) => {
     if (out.length && !(await confirmDialog(`${out.length} groupe${out.length > 1 ? 's ne sont pas rentrés' : ' n\'est pas rentré'}. Tout le monde est rentré ?`, 'Quitter quand même', { danger: true }))) return;
-    clearInterval(V.ticker); V.ticker = null;
-    navBack(() => (r.from === 'classPage' && r.classId ? go('classPage', { id: r.classId }) : go('home')));
+    leave();
   };
   const ready = s.groups.filter((g) => !g.start);
-  const m = iconBtn('more', 'Options', () => popMenu(m, [
-    { label: 'Réglages (temps, malus, parcours)…', onClick: () => settingsDialog(c) },
+  const menu = toolMenu({ items: [
     { label: c.K.settings.grouped ? 'Départ groupé : activé' : 'Départ groupé : désactivé', active: c.K.settings.grouped, onClick: () => apply(() => { c.K.settings.grouped = !c.K.settings.grouped; }) },
     { label: 'Nouvelle séance (tout repart à zéro)', disabled: !s.groups.length, onClick: async () => {
       if (out.length && !(await confirmDialog(`${out.length} groupe(s) ne sont pas rentrés. Ouvrir quand même une nouvelle séance ?`, 'Nouvelle séance', { danger: true }))) return;
@@ -77,17 +76,17 @@ registerView('kivaou', (r) => {
       const ns = { id: uid(), date: today, groups: [], createdAt: Date.now() };
       apply(() => { c.K.sessions.push(ns); c.K.currentId = ns.id; V.sessionId = ns.id; });
       toast('Nouvelle séance : la précédente est gardée dans le bilan.', { action: 'Annuler', ms: 9000, onAction: () => apply(() => { c.K.sessions = c.K.sessions.filter((x) => x !== ns || x.groups.length); c.K.currentId = prevId; V.sessionId = prevId; }) });
-    } },
-    helpItem('kivaou'),
-  ]), 'boxed');
-  const tabs = h('div', { class: 'seg' }, [['course', 'Course'], ['bilan', 'Bilan']].map(([k, l]) => h('button', { type: 'button', class: V.tab === k ? 'on' : '', onClick: () => { V.tab = k; render(); } }, l)));
-  const top = h('div', { class: 'topbar' }, iconBtn('back', 'Retour', back, '', { 'data-back': '1' }),
-    h('div', { class: 'grow evtitle' }, h('h1', null, 'Kivaou'), h('div', { class: 'sub' }, `${c.act.name} · ${c.cls.name} · ${fmtDate(s.date)} · ${c.K.settings.maxMin} min max`)),
-    tabs,
-    V.tab === 'course' && c.K.settings.grouped && ready.length ? btn(`GO pour tous (${ready.length})`, { icon: 'play', cls: 'primary kvgoall', onClick: () => apply(() => { const t0 = Date.now(); for (const g of ready) KV.go(g, t0); buzz('change'); }) }) : null,
-    V.tab === 'course' ? btn('Nouveau groupe', { icon: 'plus', cls: c.K.settings.grouped && ready.length ? '' : 'primary', onClick: () => groupDialog(c, s, apply) }) : null,
-    m);
-  if (V.tab === 'bilan') return h('div', { class: 'main kivaou' }, top, h('div', { class: 'scroll grow listpad', 'data-keep': 'kv-bilan' }, bilanNode(c, shown, true)));
+    } }],
+    settings: () => settingsDialog({ title: 'Réglages · Kivaou', value: c.K.settings, edit: kivaouEdit, preset: 'kivaou', toPreset: ({ lastCourse, ...P }) => P, // eslint-disable-line no-unused-vars
+      onSave: (S) => { c.K.settings = S; c.save(); } }),
+    help: 'kivaou' });
+  const screen = (body) => toolScreen(r, { cls: 'kivaou', title: 'Kivaou', sub: `${c.act.name} · ${c.cls.name} · ${fmtDate(s.date)} · ${c.K.settings.maxMin} min max`, onBack, menu,
+    tabs: [['course', 'Course'], ['bilan', 'Bilan']],
+    tools: tab === 'course' ? [
+      c.K.settings.grouped && ready.length ? btn(`GO pour tous (${ready.length})`, { icon: 'play', cls: 'primary kvgoall', onClick: () => apply(() => { const t0 = Date.now(); for (const g of ready) KV.go(g, t0); buzz('change'); }) }) : null,
+      btn('Nouveau groupe', { icon: 'plus', cls: c.K.settings.grouped && ready.length ? '' : 'primary', onClick: () => groupDialog(c, s, apply) })] : [],
+    body });
+  if (tab === 'bilan') return screen(h('div', { class: 'scroll grow listpad', 'data-keep': 'kv-bilan' }, bilanNode(c, shown, true)));
 
   // bandeau de sécurité, toujours en haut
   const late = out.filter((g) => KV.stateOf(c.K, g, t) === 'over');
@@ -126,14 +125,14 @@ registerView('kivaou', (r) => {
       h('span', null, `${mmss(res.time)}${res.late ? ' (hors temps)' : ''}`),
       h('span', { class: g.found == null ? 'todo' : '' }, g.found == null ? 'balises à saisir' : `${g.found}/${g.sought} balises`));
   };
-  return h('div', { class: 'main kivaou' }, top, banner,
+  return screen([banner,
     h('div', { class: 'scroll grow kvbody', 'data-keep': 'kv' },
       // beaucoup de groupes : cartes resserrées pour tout voir sur un écran
       active.length ? h('div', { class: `kvgrid ${active.length > 9 ? 'd3' : active.length > 6 ? 'd2' : ''}` }, active.map(card))
         : h('div', { class: 'empty' }, h('h2', null, s.groups.length ? 'Aucun groupe dehors' : 'Aucun groupe'), h('p', null, 'Touchez « Nouveau groupe » : les élèves, le parcours, « Prêt », puis GO sur la carte.'), btn('Nouveau groupe', { icon: 'plus', cls: 'primary', onClick: () => groupDialog(c, s, apply) })),
       backs.length ? h('div', { class: 'kvbacks' },
         h('button', { type: 'button', class: 'kvbackhead', onClick: () => { V.showBack = !V.showBack; render(); } }, icon(V.showBack ? 'up' : 'plus', 18), `Rentrés (${backs.length})`, backs.some((g) => g.found == null) ? h('span', { class: 'muted small' }, ' · touchez un groupe pour saisir ses balises') : null),
-        V.showBack ? h('div', { class: 'kvsmalls' }, backs.map(small)) : null) : null));
+        V.showBack ? h('div', { class: 'kvsmalls' }, backs.map(small)) : null) : null)]);
 });
 
 // ---------- Fenêtres (sans clavier) ----------
@@ -160,10 +159,7 @@ function groupDialog(c, s, apply, g = null) {
     : [{ label: 'Annuler' }, { label: 'Prêt', primary: true, onClick: save(false) }] }); // le départ se fait par le GO de la carte
 }
 
-const stepper = (val, set, { min = 0, max = 99, unit = '' } = {}) => h('div', { class: 'stepper big' },
-  h('button', { type: 'button', 'aria-label': 'Moins', disabled: val <= min, onClick: () => set(Math.max(min, val - 1)) }, icon('minus', 20)),
-  h('output', null, `${val}${unit}`),
-  h('button', { type: 'button', 'aria-label': 'Plus', disabled: val >= max, onClick: () => set(Math.min(max, val + 1)) }, icon('plus', 20)));
+const stepper = (val, set, { min = 0, max = 99, unit = '', label = 'Valeur' } = {}) => kStepper(label, val, set, { min, max, unit, big: true });
 
 function resultDialog(c, g, apply) {
   const st = { found: g.found ?? g.sought ?? 0, sought: g.sought ?? KV.courseOf(c.K, g.course).balises ?? 0 };
@@ -179,32 +175,22 @@ function resultDialog(c, g, apply) {
     { label: 'Enregistrer', primary: true, onClick: () => apply(() => { g.found = st.found; g.sought = st.sought; }) }] });
 }
 
-function settingsDialog(c) {
-  kivaouSettingsDialog(c.K.settings, (S) => { c.K.settings = S; render(); c.save(); }, c.act.name);
-}
-/** Réglages Kivaou (utilisés aussi par Réglages › Préréglages de l'équipe EPS). */
-export function kivaouSettingsDialog(initial, onSave, activityName = null, { presetOnly = false } = {}) {
-  const S = JSON.parse(JSON.stringify(initial));
-  let asPreset = presetOnly;
-  const body = h('div', { class: 'dlg-body kvdlg' });
-  const paint = () => body.replaceChildren(
-    h('div', { class: 'field' }, 'Temps maximum', stepper(S.maxMin, (v) => { S.maxMin = v; paint(); }, { min: 1, max: 120, unit: ' min' })),
-    h('div', { class: 'field' }, 'Malus par balise manquée', stepper(S.malusMin, (v) => { S.malusMin = v; paint(); }, { min: 0, max: 30, unit: ' min' })),
-    h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: S.grouped, style: { width: '22px', height: '22px' }, onChange: (e) => { S.grouped = e.target.checked; } }), h('span', null, 'Départ groupé : un seul GO lance le chrono de toute la classe')),
+/** Réglages Kivaou (fenêtre de l'outil et Réglages › Préréglages : même éditeur). */
+function kivaouEdit(S, repaint) {
+  return [
+    h('div', { class: 'field' }, 'Temps maximum', stepper(S.maxMin, (v) => { S.maxMin = v; repaint(); }, { min: 1, max: 120, unit: ' min', label: 'Temps maximum' })),
+    h('div', { class: 'field' }, 'Malus par balise manquée', stepper(S.malusMin, (v) => { S.malusMin = v; repaint(); }, { min: 0, max: 30, unit: ' min', label: 'Malus' })),
+    checkRow('Départ groupé : un seul GO lance le chrono de toute la classe', !!S.grouped, (v) => { S.grouped = v; }),
     h('div', { class: 'field' }, 'Parcours et nombre de balises',
       ...S.courses.map((x, i) => h('div', { class: 'listrow' },
         h('input', { type: 'text', value: x.name, 'aria-label': 'Nom du parcours', style: { flex: 1 }, onChange: (e) => { x.name = e.target.value.trim() || x.name; } }),
-        stepper(x.balises, (v) => { x.balises = v; paint(); }, { min: 1, max: 40, unit: ' bal.' }),
-        iconBtn('trash', 'Retirer', () => { S.courses.splice(i, 1); paint(); }, 'sm', { disabled: S.courses.length <= 1 }))),
-      btn('Ajouter un parcours', { icon: 'plus', cls: 'small soft', onClick: () => { S.courses.push({ id: uid(), name: `Boucle ${String.fromCharCode(65 + S.courses.length - 1)}`, balises: 6 }); paint(); } })),
-    activityName && !presetOnly ? h('label', { class: 'row presetcheck' }, h('input', { type: 'checkbox', checked: asPreset, style: { width: '22px', height: '22px' }, onChange: (e) => { asPreset = e.target.checked; } }),
-      h('span', null, 'Enregistrer aussi comme préréglage Kivaou de l\'équipe EPS (toutes les activités)')) : '');
-  paint();
-  openDialog({ title: presetOnly ? `Préréglage Kivaou · ${activityName}` : 'Réglages Kivaou', body, wide: true, actions: [{ label: 'Annuler' }, { label: 'Enregistrer', primary: true, onClick: async () => {
-    if (asPreset && activityName) { const P = JSON.parse(JSON.stringify(S)); delete P.lastCourse; await savePreset(activityName, 'kivaou', P); }
-    onSave(S);
-  } }] });
+        stepper(x.balises, (v) => { x.balises = v; repaint(); }, { min: 1, max: 40, unit: ' bal.', label: 'Balises' }),
+        iconBtn('trash', 'Retirer', () => { S.courses.splice(i, 1); repaint(); }, 'sm', { disabled: S.courses.length <= 1 }))),
+      btn('Ajouter un parcours', { icon: 'plus', cls: 'small soft', onClick: () => { S.courses.push({ id: uid(), name: `Boucle ${String.fromCharCode(65 + S.courses.length - 1)}`, balises: 6 }); repaint(); } })),
+  ];
 }
+registerPreset('kivaou', { def: () => JSON.parse(JSON.stringify(KV.KV_DEFAULT)), edit: kivaouEdit,
+  summary: (p) => `${p.maxMin} min max · malus ${p.malusMin} min · ${p.courses.map((c) => `${c.name} (${c.balises})`).join(', ')}${p.grouped ? ' · départ groupé' : ''}` });
 
 // ---------- Bilan ----------
 

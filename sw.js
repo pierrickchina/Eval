@@ -61,7 +61,6 @@ const ASSETS = [
   'js/ui/mkView.js',
   'js/ui/circuitView.js',
   'js/ui/kabaddiView.js',
-  'js/ui/boxeView.js',
   'js/ui/monteeView.js',
   'js/ui/interclassesView.js',
   'js/ui/arbitreView.js',

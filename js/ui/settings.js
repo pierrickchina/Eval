@@ -5,15 +5,9 @@ import { h, btn, icon, iconBtn, openDialog, popMenu, toast, confirmDialog, downl
 import { collator, uid, clone, fmtDate, now, nextSchoolYear } from '../util.js';
 import { SCHOOL_LEVELS, defaultLevels } from '../data/schema.js';
 import { installLibrary, originalOf } from '../data/library.js';
-import { toolPresets, savePreset, resetPreset } from './presets.js';
-import { BX_ATELIERS } from './boxeView.js';
-import { defaultRotation, settingsDialog as rotationSettingsDialog } from './rotationView.js';
-import { kivaouSettingsDialog } from './kivaouView.js';
-import { mkSettingsDialog } from './mkView.js';
-import { KV_DEFAULT } from '../logic/kivaou.js';
-import { newMK } from '../logic/mariokart.js';
-import { CT_PRESETS, CT_DEFAULT, CT_LIMITS, totalOf as ctTotal } from '../logic/intervals.js';
-import { SPORTS, DEFAULT_SETTINGS as TN_DEFAULT } from '../logic/tournament.js';
+import { toolPresets, savePreset, resetPreset, PRESETS, presetOrDefault } from './presets.js';
+import { toolScreen, inlineEditor } from './kit.js';
+import { TOOLS } from '../logic/activities.js';
 import { shareBackup, downloadBackup, backupText, changesSinceBackup, makeSafetyCopy, safetyInfo, restoreSafetyCopy } from './backup.js';
 import { DEFAULT_CODE } from './selfEval.js';
 import { getTrimesters, defaultTrimesters } from '../logic/classes.js';
@@ -22,16 +16,11 @@ import { validateModel } from '../logic/model.js';
 
 const TABS = [['models', 'Modèles'], ['classes', 'Classes'], ['presets', 'Préréglages équipe EPS'], ['general', 'Général'], ['data', 'Sauvegarde']];
 
-registerView('settings', ({ tab = 'models' }) => {
+registerView('settings', (r) => {
+  const tab = TABS.some(([k]) => k === r.tab) ? r.tab : 'models';
   const body = tab === 'models' ? modelsTab() : tab === 'classes' ? classesTab() : tab === 'presets' ? presetsTab() : dataTab(tab);
-  return h('div', { class: 'main' },
-    h('div', { class: 'topbar' },
-      iconBtn('back', 'Retour', () => navBack(), '', { 'data-back': '1' }),
-      h('h1', { class: 'grow' }, 'Réglages'),
-      syncChip()),
-    h('div', { class: 'toolbar' }, h('div', { class: 'seg' }, TABS.map(([k, l]) =>
-      h('button', { class: tab === k ? 'on' : '', onClick: () => go('settings', { tab: k }) }, l)))),
-    h('div', { class: `settings scroll ${tab === 'general' || tab === 'data' ? 'cols' : ''}`, 'data-keep': 'settings-' + tab }, body));
+  return toolScreen(r, { title: 'Réglages', tabs: TABS, bar: syncChip(), fallback: () => go('home'),
+    body: h('div', { class: `settings scroll ${tab === 'general' || tab === 'data' ? 'cols' : ''}`, 'data-keep': 'settings-' + tab }, body) });
 });
 
 async function softDelete(store, rec, label) {
@@ -40,71 +29,29 @@ async function softDelete(store, rec, label) {
   toast(`${label} supprimé(e).`, { action: 'Annuler', ms: 9000, onAction: async () => { await app.repo.restore(store, rec.id); render(); } });
 }
 
-// ---------- Préréglages de l'équipe EPS (1.12 : un par outil, pour toutes les activités) ----------
+// ---------- Préréglages de l'équipe EPS (un par outil, pour toutes les activités) ----------
+// 2.0 : chaque outil déclare son préréglage (presets.js) ; on le modifie ici avec le même éditeur que dans l'outil.
 
-const PRESET_TOOLS = [['tournoi', 'Tournoi', 'trophy'], ['circuit', 'Circuit training', 'bolt'], ['kivaou', 'Kivaou', 'compass'], ['mariokart', 'Mario Kart', 'flag'], ['kabaddi', 'Kabaddi', 'hand'], ['boxefps', 'Boxe française · rotation', 'glovespin'], ['rotation', 'Rotation d\'ateliers', 'cycle']];
+const PRESET_ORDER = ['chrono', 'equipes', 'tournoi', 'interclasses', 'rotation', 'circuit', 'tables', 'rings', 'kivaou', 'mariokart', 'kabaddi', 'boxefps'];
 const P_OPEN = new Set();
-const KB_DEFAULT = { teams: 3, attackMin: 2 };
-const BX_DEFAULT = () => ({ durationMin: 6, ateliers: BX_ATELIERS.slice() });
-function presetSummary(tool, p) {
-  if (tool === 'kivaou') return `${p.maxMin} min max · malus ${p.malusMin} min · ${p.courses.map((c) => `${c.name} (${c.balises})`).join(', ')}${p.grouped ? ' · départ groupé' : ''}`;
-  if (tool === 'mariokart') { const filled = Object.values(p.objectives || {}).flatMap((x) => Object.values(x)).filter((x) => x != null).length; return `${(p.version || 'v1').toUpperCase()} · ${p.durationMin} min · ${p.bonus?.length || 0} bonus · ${filled ? `${filled} objectif(s) rempli(s)` : 'objectifs à remplir'}`; }
-  if (tool === 'circuit') return `${p.work} s / ${p.rest} s · ${p.stations} exercices × ${p.rounds} tour(s)`;
-  if (tool === 'tournoi') return `${p.halves === 2 ? `2 × ${p.halfMin}` : p.halfMin} min · ${p.courts || 1} terrain(s) · ${p.format === 'double' ? 'aller-retour' : 'tous contre tous'} · ${p.board === 'suivi' ? 'sans table de marque' : 'table de marque'} · V ${p.pts?.w ?? 3} / N ${p.pts?.d ?? 2} / D ${p.pts?.l ?? 1}`;
-  if (tool === 'kabaddi') return `${p.teams} équipes · attaques de ${p.attackMin} min`;
-  if (tool === 'boxefps') return `${p.ateliers.length} ateliers · ${p.durationMin} min par rotation`;
-  if (tool === 'rotation') return `${p.ateliers.length} ateliers (${p.ateliers.map((a) => a.title).join(', ')}) · ${p.groups.length} groupes · ${p.durationMin} min`;
-  return '';
-}
-const defaultOf = (tool) => ({ kivaou: KV_DEFAULT, mariokart: newMK(), circuit: CT_DEFAULT, tournoi: TN_DEFAULT, kabaddi: KB_DEFAULT, boxefps: BX_DEFAULT(), rotation: (({ rot, clock, ...x }) => x)(defaultRotation()) })[tool];
-/** Petits réglages modifiables sur place (sans fenêtre) : tournoi, circuit, kabaddi, boxe. */
-function inlineEditor(tool, cur) {
-  const S = JSON.parse(JSON.stringify(cur));
-  const commit = async () => { await savePreset(null, tool, S); render(); };
-  const step = (lab, get, setv, lo, hi, unit = '', st = 1) => h('div', { class: 'ctrow' }, h('span', { class: 'ctl' }, lab), h('div', { class: 'stepper' },
-    h('button', { type: 'button', 'aria-label': `${lab} : moins`, disabled: get() <= lo, onClick: () => { setv(Math.max(lo, get() - st)); commit(); } }, icon('minus', 18)), h('output', null, `${get()}${unit}`),
-    h('button', { type: 'button', 'aria-label': `${lab} : plus`, disabled: get() >= hi, onClick: () => { setv(Math.min(hi, get() + st)); commit(); } }, icon('plus', 18))), h('span'));
-  const seg = (lab, items, get, setv) => h('div', { class: 'ctrow' }, h('span', { class: 'ctl' }, lab), h('div', { class: 'seg wrap' }, items.map(([v, l]) => h('button', { type: 'button', class: get() === v ? 'on' : '', onClick: () => { setv(v); commit(); } }, l))), h('span'));
-  if (tool === 'tournoi') {
-    S.pts ??= { w: 3, d: 2, l: 1 };
-    return [seg('Mi-temps', [[1, '1'], [2, '2']], () => S.halves || 1, (v) => { S.halves = v; }), step('Durée', () => S.halfMin, (v) => { S.halfMin = v; }, 2, 30, ' min'),
-      seg('Terrains', [[1, '1'], [2, '2']], () => S.courts || 1, (v) => { S.courts = v; }), seg('Format', [['single', 'Chacun contre chacun'], ['double', 'Aller-retour']], () => S.format || 'single', (v) => { S.format = v; }),
-      seg('Finale', [['none', 'Aucune'], ['final', 'Finale'], ['both', '+ petite finale']], () => S.finals || 'none', (v) => { S.finals = v; }),
-      seg('Table de marque', [['table', 'Sur la tablette'], ['suivi', 'Sans']], () => S.board || 'table', (v) => { S.board = v; }),
-      step('Victoire', () => S.pts.w, (v) => { S.pts.w = v; }, 0, 10, ' pts'), step('Nul', () => S.pts.d, (v) => { S.pts.d = v; }, 0, 10, ' pts'), step('Défaite', () => S.pts.l, (v) => { S.pts.l = v; }, 0, 10, ' pts'),
-      h('p', { class: 'muted small' }, 'Le sport se choisit d\'après le nom de l\'activité.')];
-  }
-  if (tool === 'circuit') return [h('div', { class: 'ctrow' }, h('span', { class: 'ctl' }, 'Partir de'), h('div', { class: 'seg wrap' }, CT_PRESETS.map((p) => h('button', { type: 'button', onClick: () => { Object.assign(S, p.cfg); commit(); } }, p.label))), h('span')),
-    ...[['work', 'Travail', ' s'], ['rest', 'Récupération', ' s'], ['stations', 'Exercices', ''], ['rounds', 'Tours', ''], ['roundRest', 'Récup. entre tours', ' s']].map(([k, lab, u]) => { const [lo, hi, st] = CT_LIMITS[k]; S[k] ??= 0; return step(lab, () => S[k], (v) => { S[k] = v; }, lo, hi, u, st); }),
-    h('p', { class: 'muted small' }, `Durée : ${Math.floor(ctTotal(S) / 60)} min ${String(ctTotal(S) % 60).padStart(2, '0')} s`)];
-  if (tool === 'kabaddi') return [step('Équipes', () => S.teams, (v) => { S.teams = v; }, 2, 6), step('Attaque', () => S.attackMin, (v) => { S.attackMin = v; }, 1, 5, ' min')];
-  if (tool === 'boxefps') return [step('Rotation', () => S.durationMin, (v) => { S.durationMin = v; }, 1, 15, ' min'),
-    h('div', { class: 'field' }, 'Ateliers', ...S.ateliers.map((a, i) => h('div', { class: 'listrow' }, h('b', { style: { width: '6em' } }, `Atelier ${i + 1}`),
-      h('input', { type: 'text', value: a, style: { flex: 1 }, onChange: (e) => { S.ateliers[i] = e.target.value.trim() || a; commit(); } }))))];
-  return null;
-}
 function presetsTab() {
   const all = toolPresets();
+  const tools = [...PRESET_ORDER.filter((t) => PRESETS[t]), ...Object.keys(PRESETS).filter((t) => !PRESET_ORDER.includes(t))];
   return [
-    h('p', { class: 'muted small', style: { margin: '0 0 10px' } }, 'Les réglages de départ de chaque outil, pour toute l\'équipe EPS et toutes les activités. Ils partent dans la sauvegarde et la synchronisation. Dans un outil : ⋮ › « Enregistrer comme préréglage ».'),
-    ...PRESET_TOOLS.map(([tool, label, ic]) => {
+    h('p', { class: 'muted small', style: { margin: '0 0 10px' } }, 'Les réglages de départ de chaque outil, pour toute l\'équipe EPS et toutes les activités. Ils partent dans la sauvegarde et la synchronisation. Dans un outil : ⋮ › « Enregistrer comme préréglage », ou la case de la fenêtre Réglages.'),
+    ...tools.map((tool) => {
+      const P = PRESETS[tool], T = TOOLS[tool] || { label: tool, icon: 'gear' };
       const custom = !!all[tool];
-      const cur = all[tool] || defaultOf(tool);
+      const cur = presetOrDefault(tool);
       const open = P_OPEN.has(tool);
-      const inline = open ? inlineEditor(tool, cur) : null;
       return h('section', { class: `panel pracc ${open ? 'open' : ''}` },
-        h('button', { type: 'button', class: 'prhead', 'aria-expanded': open, onClick: () => { open ? P_OPEN.delete(tool) : P_OPEN.add(tool); render(); } },
-          icon(ic, 26), h('div', { class: 'grow' }, h('b', null, label), h('div', { class: 'muted small' }, presetSummary(tool, cur))),
+        h('button', { type: 'button', class: 'prhead', 'aria-expanded': String(open), onClick: () => { open ? P_OPEN.delete(tool) : P_OPEN.add(tool); render(); } },
+          icon(T.icon, 26), h('div', { class: 'grow' }, h('b', null, T.label), h('div', { class: 'muted small' }, P.summary(cur))),
           h('span', { class: `prtag ${custom ? 'on' : ''}` }, custom ? 'Personnalisé' : 'D\'origine'), icon(open ? 'up' : 'down', 20)),
         open ? h('div', { class: 'prbody' },
-          inline || h('div', { class: 'row wrap' }, btn('Modifier les réglages…', { icon: 'edit', cls: 'primary', onClick: () => {
-            const done = async (S) => { await savePreset(null, tool, S); render(); };
-            if (tool === 'kivaou') kivaouSettingsDialog(cur, done, 'Kivaou', { presetOnly: true });
-            else if (tool === 'rotation') { const st = JSON.parse(JSON.stringify(cur)); st.rot = 0; rotationSettingsDialog(st, () => done({ durationMin: st.durationMin, ateliers: st.ateliers, groups: st.groups })); }
-            else mkSettingsDialog(cur, (S) => done({ version: S.version, durationMin: S.durationMin, bonus: S.bonus, objectives: S.objectives }), 'Mario Kart', { presetOnly: true });
-          } })),
+          inlineEditor(cur, P.edit, async (v) => { await savePreset(null, tool, v); render(); }),
           h('div', { class: 'row', style: { justifyContent: 'flex-end', marginTop: '8px' } },
-            btn('Restaurer', { icon: 'reset', disabled: !custom, onClick: async () => { const snap = all[tool]; await resetPreset(tool); render(); toast(`${label} : réglages d'origine.`, { action: 'Annuler', ms: 8000, onAction: async () => { await savePreset(null, tool, snap); render(); } }); } }))) : null);
+            btn('Restaurer', { icon: 'reset', disabled: !custom, onClick: async () => { const snap = all[tool]; await resetPreset(tool); render(); toast(`${T.label} : réglages d'origine.`, { action: 'Annuler', ms: 8000, onAction: async () => { await savePreset(null, tool, snap); render(); } }); } }))) : null);
     }),
   ];
 }
