@@ -25,6 +25,21 @@ L'installation en PWA, le mode hors connexion et la connexion Google exigent une
 
 Netlify, Cloudflare Pages ou tout hébergement statique HTTPS conviennent aussi.
 
+### Nouveautés de la version 2.0
+
+- **Une base commune pour tous les outils** (`js/ui/kit.js`) : même en-tête, onglets toujours sous le bandeau, menu ⋮ avec les mêmes entrées dans le même ordre (actions de l'outil · Réglages… · Enregistrer comme préréglage · remise à zéro · Aide), même fenêtre de réglages avec la case « Enregistrer aussi comme préréglage ».
+- **Retour** : depuis un onglet secondaire, Retour (et le bouton Précédent de la tablette) ramène d'abord à l'onglet principal, puis à l'écran précédent. L'onglet ouvert est gardé dans l'historique.
+- **Un seul chrono, un seul battement, un seul « écran allumé »** pour toute l'appli (`js/logic/clock.js`, `heartbeat`, `keepAwake`) ; l'écran reste allumé seulement tant qu'un temps tourne (ou sur le chronomètre / la table de marque).
+- **Sons et vibrations identiques partout** (`buzz` : tap, undo, change, end, error, ready ; bips du test VMA compris, qui sonnent toujours).
+- **Préréglages** : un éditeur par outil, le même dans l'outil et dans Réglages › Préréglages ; nouveaux préréglages Chronomètre (durées rapides), Équipes (équipes d'office, ordre des chasubles, génération, mixité), Interclasses, Tables et Rings.
+- **Genre des élèves** (facultatif, « non renseigné » par défaut) : pastille G / F / A dans la fiche classe, colonnes de tableur collées, tri dans la Séance du jour, génération d'équipes « mixité équilibrée » ou « non mixte », barème filles / garçons du Duathlon présélectionné.
+- **Tournoi et Interclasses** : arbitre bien visible (sifflet, maillot à sa couleur) sur la table de marque et dans la liste des matchs ; tournoi 1 en orange pastel, tournoi 2 en violet pastel (bandeau « En jeu », listes, classements, cartes de l'interclasse) ; bonus sponsor d'un toucher ; portrait corrigé pour deux tournois sur un terrain.
+- **Rotations d'ateliers** : la rotation générique et la rotation Boxe française partagent le même code ; vraies flèches (arcs fléchés) entre les ateliers.
+- **Accueil › Outils** : « Pour toutes les activités » puis une seule grille « Spécifiques à une activité » (l'activité est écrite sur la tuile).
+- **Séance du jour** : le panneau du tirage au sort se replie avec une flèche.
+- **Thème « Sombre gymnase »**, très contrasté.
+- **Nettoyage** : code et styles des anciennes versions retirés (projection, migrations 1.1 et 1.12, préréglages par activité), CSS rangé par écran.
+
 ### Nouveautés de la version 1.13
 
 - **Navigation** : en-tête toujours fixe, écrans ajustés pour tenir sur la tablette sans défiler (grand texte compris) ; actualiser la page ramène au même écran (avec l'historique de Retour) ; carnet de bord : seule l'activité utilisée en dernier est dépliée, les autres sont des bandeaux.
@@ -213,7 +228,7 @@ Le cahier des charges demandait de ne pas trancher en silence. Voici ce qui a é
 ## 5. Tests
 
 ```bash
-node --test tests/*.test.mjs                               # 144 tests : calculs, synchro, import, équipes, tournois, bibliothèque, tables…
+node --test tests/*.test.mjs                               # 153 tests : calculs, synchro, import, équipes (mixité), tournois, bibliothèque, tables, temps…
 python3 -m http.server 8765 &                              # puis, avec Playwright installé :
 node tests/e2e.mjs        # parcours complet dans Chromium, y compris rechargement HORS CONNEXION
 node tests/e2e2.mjs       # import xlsx/csv, élèves arrivés/partis, conflit Drive, restauration JSON
@@ -229,7 +244,9 @@ node tests/e2e12.mjs      # v1.11 : Kabaddi, Boxe rotation, Montée de niveau, I
 node tests/e2e11.mjs      # v1.10 : Kivaou, exercices et circuits, Mario Kart V2, préréglages, sans note, séance suivante
 node tests/e2e14.mjs      # v1.13 : carnet replié, outils par activité, séance du jour, rotation, clubs, kabaddi, défi, rôles, résultats, export, actualiser
 node tests/e2e13.mjs      # v1.12 : accueil, outils, Retour unique, arbitrage, test VMA, boxe, oublis, sauvegarde, accueil d'un outil
+node tests/e2e15.mjs      # 2.0 : onglets et Retour, menu ⋮ commun, réglages + préréglage, genre et mixité, tirage repliable, interclasses, une page par écran
 ```
+(Si Playwright est installé globalement : `NODE_PATH=<dossier node_modules global> node tests/e2eN.mjs`.)
 
 ## 6. Organisation du code
 
@@ -238,10 +255,11 @@ index.html · manifest.webmanifest · sw.js          PWA, cache hors connexion
 css/style.css                                       thème pastel, tablette
 js/main.js · app.js                                 démarrage, routeur, rendu
 js/data/   schema.js  db.js  repo.js                modèle de données, IndexedDB, dépôt (autosauvegarde, export/import JSON)
-js/logic/  model.js scoring.js evaluation.js history.js activities.js classes.js   règles métier (sans DOM, testées)
+js/logic/  model.js scoring.js evaluation.js history.js activities.js classes.js clock.js teams.js tournament.js…   règles métier (sans DOM, testées)
 js/sync/   engine.js drive.js controller.js         moteur de synchro (plan, conflits, fusion) · Google · état et dialogues
 js/import/ csv.js xlsx.js mapper.js                 lecture de fichiers et correspondance des colonnes
-js/ui/     home carnet classesView evalView selfEval historyView summaryView printView backup settings modelEditor classEditor importWizard dom
+js/ui/     kit.js (base commune des outils) · presets.js (préréglages) · foundations.js (sons, affichage) · dom.js
+           home carnet classesView todayView evalView … un fichier par outil (chronoView, teamsView, tournoiView, rotationView…)
 tests/                                              tests Node + parcours Chromium
 ```
 Chaque enregistrement porte `id` (UUID), `updatedAt`, `deviceId`. Une évaluation embarque une **copie figée** du modèle, de la classe et de la liste d'élèves : modifier un modèle ou une classe ne change jamais une évaluation existante.
