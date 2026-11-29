@@ -1702,3 +1702,38 @@ html[data-theme="dark"] .bdcourt { background: linear-gradient(180deg, #22382b, 
 .vmgd b { font-size: 24px; } .vmgd span { font-size: 12px; font-weight: 700; color: var(--muted); }
 .vmgn { display: flex; flex-wrap: wrap; gap: 4px 10px; font-weight: 650; }
 .vmgn small { color: var(--muted); font-weight: 600; }
+/* Association sportive (2.1) */
+.ascard { border: 2px solid #f0c3a6; background: linear-gradient(135deg, color-mix(in srgb, #f6a04d 12%, var(--panel)), color-mix(in srgb, #6a5ae0 10%, var(--panel))); }
+.ascard.new { border-style: dashed; opacity: .8; }
+.astitle { display: flex; align-items: center; gap: 10px; }
+.astitle h1 { margin: 0; }
+.asappelbar { margin-bottom: 10px; align-items: center; }
+.asappelbar select { min-height: 44px; max-width: 520px; }
+.asappel { display: flex; flex-direction: column; gap: 10px; }
+.asappel .tdst.present { border-color: #9fd0a6; background: #eef8ef; }
+.asappel .tdst span small { font-weight: 600; }
+.asothers { border: 1px dashed var(--line); border-radius: 12px; padding: 4px 12px; }
+.ascat { font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 6px; background: #e3e7fb; color: #3949a8; }
+.ascat.c-b { background: #fde9d2; color: #8a4b00; } .ascat.c-m { background: #dcefff; color: #164f8a; } .ascat.c-a { background: #eee; color: #555; }
+.asnoimg { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 800; color: #a52a2a; background: #fde3e3; border-radius: 99px; padding: 1px 8px; text-decoration: line-through; }
+.aslist .asrow { display: grid; grid-template-columns: 170px 60px 170px minmax(0, 1fr) auto 56px; align-items: center; gap: 8px; cursor: pointer; }
+.asname { display: flex; flex-direction: column; }
+.assport { font-size: 13px; font-weight: 650; }
+.ascerts { display: flex; flex-wrap: wrap; gap: 4px; }
+.ascert { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 99px; background: #fbefc5; color: #6a4f00; }
+.ascert.t { background: var(--soft); color: var(--muted); }
+.aspres { font-weight: 800; text-align: right; }
+.chipbtn { min-height: 36px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.chipbtn.on { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }
+.astm { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.aschip { display: inline-flex; gap: 3px; align-items: center; font-size: 13px; font-weight: 650; background: var(--soft); border-radius: 99px; padding: 2px 8px; }
+.asrole { font-style: normal; font-size: 10px; font-weight: 900; padding: 0 4px; border-radius: 4px; background: #e3e7fb; color: #3949a8; }
+.asrole.r-cap { background: #fbefc5; color: #6a4f00; } .asrole.r-coach { background: #d8f0df; color: #1f6b3a; }
+.astmpick { display: flex; flex-direction: column; gap: 4px; max-height: 42vh; overflow: auto; }
+.astmrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 2px 4px; border-radius: 10px; }
+.astmrow.on { background: var(--accent-soft); }
+.astmname { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; border: 0; background: transparent; font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; }
+.astext { width: 100%; box-sizing: border-box; font: inherit; font-size: 15px; line-height: 1.4; border-radius: 10px; border: 1px solid var(--line); padding: 8px 10px; background: var(--soft); color: var(--ink); }
+@media (orientation: portrait) { .aslist .asrow { grid-template-columns: 150px 56px minmax(0, 1fr) 48px; } .aslist .ascerts, .aslist .asnoimg { grid-column: 1 / -1; } }
+.aslist .asrow > .ascat { justify-self: start; }
+@media (orientation: portrait) { .aslist .asrow { display: flex; flex-wrap: wrap; gap: 4px 10px; } .aslist .asname { flex-direction: row; gap: 6px; align-items: baseline; min-width: 140px; } .aslist .aspres { margin-left: auto; } .aslist .ascerts:empty { display: none; } }

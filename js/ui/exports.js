@@ -91,3 +91,17 @@ export function interclassesSheets(rec) {
     ...rec.ts.map((t, i) => ({ name: `Matchs ${t.name || i + 1}`, rows: [['Équipe A', 'Score A', 'Score B', 'Équipe B'], ...t.matches.filter((m) => m.done).map((m) => [name(t, m.a), m.sa ?? '', m.sb ?? '', name(t, m.b)])] })),
   ];
 }
+
+/** AS : inscrits (sans données personnelles sensibles) et appels. */
+export function asSheets(cls) {
+  const list = students(cls);
+  const A = (cls.asAppels || []).slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.slot - b.slot));
+  const cat = (s) => { const c = s.cat || (/adulte/i.test(s.classe || '') ? 'A' : (() => { const m = String(s.classe || '').match(/([3-6])/); return m ? (Number(m[1]) >= 5 ? 'B' : 'M') : ''; })()); return c === 'A' ? 'Adulte' : c ? `${c}${s.gender === 'F' ? 'F' : s.gender === 'G' ? 'G' : ''}` : ''; };
+  const cert = (s) => { const X = s.certifs || {}; return [X.arbitre?.hand && `JA hand ${X.arbitre.hand}`, X.arbitre?.futsal && `JA futsal ${X.arbitre.futsal}`, X.reporter && `Reporter ${X.reporter}`, ...Object.entries(X.coach || {}).filter(([, v]) => v).map(([k, v]) => `Coach ${k} ${v}`)].filter(Boolean).join(', '); };
+  return [
+    { name: 'Inscrits', rows: [['Élève', 'Classe', 'Catégorie', 'Activité principale', 'Autres activités', 'Droit image', 'Certifications', 'Test futsal', 'Test hand', 'Cross', 'Présences'],
+      ...list.map((s) => { const L = A.filter((a) => a.present.includes(s.id)).length; return [studentLabel(s), s.classe || '', cat(s), s.main || '', (s.sec || []).join(', '), s.image === false ? 'non' : 'oui', cert(s), s.tests?.futsal ?? '', s.tests?.hand ?? '', s.cross || '', A.length ? `${L}/${A.length}` : '']; })] },
+    { name: 'Appels', rows: [['Élève', ...A.map((a) => `${fmtDate(a.date)}${a.slot > 1 ? ` (${a.slot})` : ''} ${a.sport}`)], ...list.map((s) => [studentLabel(s), ...A.map((a) => (a.present.includes(s.id) ? 'P' : ''))])] },
+    { name: 'Compétitions', rows: [['Équipe', 'Sport', 'Date', 'Lieu', 'Élève', 'Rôles'], ...(cls.asTeams || []).flatMap((t) => t.members.map((m) => [t.name, t.sport, t.date ? fmtDate(t.date) : '', t.lieu || '', studentLabel(list.find((x) => x.id === m.sid) || { first: '?' }), (m.roles || []).join(', ')]))] },
+  ];
+}

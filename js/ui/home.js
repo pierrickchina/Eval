@@ -3,6 +3,7 @@ import { app, registerView, go, render, syncChip } from '../app.js';
 import { pinnedTools, togglePin, openFreeTool, resumeChip, createDemo, lastTask } from './foundations.js';
 import { tabOf, seg } from './kit.js';
 import { h, btn, icon, openDialog, popMenu, toast, tintVars } from './dom.js';
+import { asLogo, openAS } from './asView.js';
 import { classIconSvg, classIconOf } from './classIcon.js';
 import { fmtDate, todayISO, collator } from '../util.js';
 import { duplicateEvaluation } from '../logic/evaluation.js';
@@ -51,7 +52,12 @@ function classesTab(list, classes, evals) {
         btn('Ouvrir les réglages', { icon: 'gear', cls: 'primary', onClick: () => go('settings') }),
         btn('Essayer avec une classe de démonstration', { onClick: createDemo })));
   }
-  return h('div', { class: 'home-grid scroll grow', 'data-keep': 'home' }, list.map((c) => {
+  const asCls = classes.find((c) => c.as);
+  // 2.1 : la classe AS, toujours en bas, avec son logo
+  const asCard = h('div', { class: `card big clscard ascard ${asCls ? '' : 'new'}`, role: 'button', tabindex: 0, onClick: () => openAS(), onKeydown: (e) => { if (e.key === 'Enter') openAS(); } },
+    h('div', { class: 'clshead' }, asLogo(64), h('div', { class: 'body' }, h('div', { class: 't' }, 'Association sportive'),
+      h('div', { class: 'd' }, asCls ? `${asCls.students.filter((x) => x.active !== false).length} inscrits · appel, inscrits, compétitions` : 'Toucher pour créer la classe AS'))));
+  return h('div', { class: 'home-grid scroll grow', 'data-keep': 'home' }, list.filter((c) => !c.as).map((c) => {
     const nEl = c.students.filter((x) => x.active !== false).length;
     const open = () => go('classPage', { id: c.id });
     const lt = lastTask(c);
@@ -62,7 +68,7 @@ function classesTab(list, classes, evals) {
           h('div', { class: 'd' }, [c.level, `${nEl} élève${nEl > 1 ? 's' : ''}`, acts.length ? `${acts.length} activité${acts.length > 1 ? 's' : ''}` : null].filter(Boolean).join(' · ')))),
       acts.length ? h('div', { class: 'clsacts' }, acts.slice(0, 4).map((a) => h('span', { class: 'clsact', style: { '--ac': activityColor(a) } }, a.name)), acts.length > 4 ? h('span', { class: 'clsact more' }, `+${acts.length - 4}`) : null) : h('div', { class: 'clsacts muted small' }, 'Aucune activité pour l\'instant'),
       lt ? h('button', { type: 'button', class: 'lasttask', onClick: (e) => { e.stopPropagation(); go(lt.route.name, lt.route); } }, icon('resume', 16), h('span', null, lt.label)) : null);
-  }));
+  }), asCard);
 }
 const last = (a) => Math.max(a.createdAt || 0, ...a.tools.map((t) => t.lastUsed || 0));
 

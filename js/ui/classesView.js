@@ -6,7 +6,8 @@ import { h, btn, iconBtn, toast, download } from './dom.js';
 import { studentTotals } from '../logic/scoring.js';
 import { hubTab, repairActivities, newActivityDialog } from './carnet.js';
 import { todayTab } from './todayView.js';
-import { classSheets, shareXlsx } from './exports.js';
+import { classSheets, shareXlsx, asSheets } from './exports.js';
+import { asLogo, asAppelTab, asListTab, asTeamsTab } from './asView.js';
 import { evTitle } from '../logic/activities.js';
 import { fmt, fmtDate, collator, todayISO, schoolYear } from '../util.js';
 import { studentLabel } from '../data/schema.js';
@@ -33,6 +34,14 @@ registerView('classPage', (r) => {
     { label: 'Exporter les notes (CSV)', onClick: () => exportNotes(cls) },
   ] });
   repairActivities(cls);
+  if (cls.as) { // 2.1 : classe AS
+    const T2 = [['appel', 'Appel'], ['hub', 'Activités'], ['inscrits', 'Inscrits'], ['competitions', 'Compétitions']];
+    const t2 = T2.some(([k]) => k === r.tab) ? r.tab : 'appel';
+    return toolScreen(r, { cls: 'classpage asclass', title: h('div', { class: 'astitle' }, asLogo(36), h('h1', null, 'Association sportive')), sub: `${activeStudents(cls).length} inscrits`, tabs: T2, fallback: () => go('home'),
+      menu: toolMenu({ items: [{ label: 'Exporter (tableur) : inscrits, appels', onClick: () => shareXlsx('PEPS AS', asSheets(cls)) }] }),
+      tools: t2 === 'hub' ? btn('Nouvelle activité', { icon: 'plus', cls: 'primary', onClick: () => newActivityDialog(cls) }) : null,
+      body: t2 === 'hub' ? hubTab(cls) : t2 === 'inscrits' ? asListTab(cls) : t2 === 'competitions' ? asTeamsTab(cls) : asAppelTab(cls) });
+  }
   const tabs = [['hub', 'Carnet de bord'], ['today', 'Séance du jour'], ['forgets', 'Oublis'], ['notes', 'Notes'], ['results', 'Résultats']];
   const tab = tabs.some(([k]) => k === r.tab) ? r.tab : 'hub';
   return toolScreen(r, { cls: 'classpage', title: cls.name, sub: `${cls.level}${cls.year ? ' · ' + cls.year : ''} — ${activeStudents(cls).length} élèves`, menu, tabs, fallback: () => go('home'),

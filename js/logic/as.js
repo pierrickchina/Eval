@@ -1,0 +1,151 @@
+// 2.1 — Association sportive (AS) : une classe spéciale (cls.as = true), en bas de l'accueil.
+// Élève AS : { id, first, initial, gender, classe: '4A', cat?: 'B'|'M'|'A' (forcée), main: 'Sport collectif', sec: ['Futsal'],
+//              image: false (pas de droit à l'image), certifs: { arbitre: {hand, futsal}, reporter, coach: {activité: niveau} },
+//              tests: { futsal: note, hand: note }, cross: '' }
+// Catégorie : déduite de la classe (6e, 5e : benjamins ; 4e, 3e : minimes ; « Adulte »), corrigeable à la main.
+// Appels : cls.asAppels = [{ id, date, slot, sport, cat, present: [sid], at }] ; l'appel choisi devient la Séance du jour
+// (les autres élèves passent « absents »), donc Équipes, Tournoi, Tables… n'utilisent que les présents.
+// Équipes de compétition : cls.asTeams = [{ id, name, sport, cat, date, lieu, rdv, retour, materiel, piquenique, meteo, members: [{ sid, roles }] }]
+import { uid, todayISO, now, collator } from '../util.js';
+import { newActivity } from './activities.js';
+import { todayOf } from './today.js';
+
+export const AS_ACTIVITIES = [
+  ['Handball', ['equipes', 'tournoi', 'chrono', 'rotation']],
+  ['Futsal', ['equipes', 'tournoi', 'chrono', 'rotation']],
+  ['Tennis de table', ['tables', 'montee', 'chrono', 'rotation']],
+  ['Boxe', ['rings', 'boxefps', 'kabaddi', 'chrono', 'rotation']],
+  ['Yoga', ['chrono', 'rotation']],
+  ['Multi-sport', ['equipes', 'tournoi', 'chrono', 'rotation']],
+];
+/** Activités de prédilection proposées à l'inscription. Futsal et handball : principale « Sport collectif ». */
+export const AS_MAIN = ['Sport collectif', 'Tennis de table', 'Boxe', 'Yoga', 'Multi-sport'];
+export const AS_SPORTS = ['Futsal', 'Handball', 'Tennis de table', 'Boxe', 'Yoga', 'Multi-sport'];
+export const CATS = { B: 'Benjamins', M: 'Minimes', A: 'Adultes' };
+export const ARB_LEVELS = ['District', 'Départemental', 'Académique', 'National'];
+export const REP_LEVELS = ['Établissement', 'District', 'Départemental', 'Académique', 'National'];
+export const COACH_LEVELS = ['Établissement', 'District', 'Départemental', 'Académique', 'National'];
+export const ROLES = { cap: 'Capitaine', jo: 'Jeune officiel', coach: 'Jeune coach' };
+export const AS_COLOR = '#f2b796';
+
+export const isAS = (cls) => !!cls?.as;
+export function newASClass(t = now()) {
+  return { id: uid(), name: 'AS', as: true, level: 'Autres', color: AS_COLOR, year: '', students: [], createdAt: t,
+    activities: AS_ACTIVITIES.map(([n, tools], i) => ({ ...newActivity(n, tools, t - i), color: ['#9dcfe0', '#a9d3b0', '#ead27a', '#efb0bc', '#c2b4ec', '#9fd9c8'][i] })),
+    asAppels: [], asTeams: [] };
+}
+
+const norm = (s) => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+/** Niveau (6, 5, 4, 3) d'une classe écrite « 4A », « 4e B », « 3ème »… ; null si adulte / inconnu. */
+export const gradeOf = (classe) => { const m = String(classe || '').match(/([3-6])/); return m ? Number(m[1]) : null; };
+export function catOf(s) {
+  if (s.cat) return s.cat;
+  if (/adulte|prof/i.test(s.classe || '')) return 'A';
+  const g = gradeOf(s.classe);
+  return g == null ? null : g >= 5 ? 'B' : 'M';
+}
+/** Code UNSS court : BG, BF, MG, MF (ou « Adulte »). */
+export const catCode = (s) => { const c = catOf(s); return c === 'A' ? 'Adulte' : c ? `${c}${s.gender === 'F' ? 'F' : s.gender === 'G' ? 'G' : ''}` : ''; };
+export const sportsOf = (s) => [s.main, ...(s.sec || [])].filter(Boolean);
+/** L'élève fait-il ce sport ? (« Sport collectif » couvre futsal et handball ; « Tous » = tout le monde). */
+export function doesSport(s, sport) {
+  if (!sport || sport === 'Tous') return true;
+  const L = sportsOf(s).map(norm);
+  const x = norm(sport);
+  if (L.includes(x)) return true;
+  if ((x === 'futsal' || x === 'handball') && L.includes('sport collectif') && !(s.sec || []).length) return true;
+  if (x === 'sport collectif') return L.some((y) => y === 'futsal' || y === 'handball' || y === 'sport collectif');
+  return false;
+}
+export const inCat = (s, cat) => !cat || cat === 'all' || catOf(s) === cat;
+export const expected = (s, appel) => doesSport(s, appel.sport) && inCat(s, appel.cat);
+
+// ---------- Appels ----------
+export const appelsOf = (cls) => (Array.isArray(cls.asAppels) ? cls.asAppels : (cls.asAppels = []));
+export function newAppel(cls, { sport = 'Tous', cat = 'all', date = todayISO() } = {}) {
+  const same = appelsOf(cls).filter((a) => a.date === date);
+  const a = { id: uid(), date, slot: same.length + 1, sport, cat, present: cls.students.filter((s) => s.active !== false && expected(s, { sport, cat })).map((s) => s.id), at: now() };
+  appelsOf(cls).push(a);
+  return a;
+}
+/** L'appel choisi devient la Séance du jour : les non-présents sont « absents » pour tous les outils. */
+export function applyAppel(cls, a) {
+  const T = todayOf(cls);
+  T.status = {};
+  if (a.date !== T.date) return;
+  for (const s of cls.students) if (s.active !== false && !a.present.includes(s.id)) T.status[s.id] = 'absent';
+  T.appelId = a.id;
+}
+/** Taux de présence : présent / appels où l'élève était attendu (ou présent). */
+export function asPresence(cls, sid) {
+  const s = cls.students.find((x) => x.id === sid);
+  const L = appelsOf(cls).filter((a) => a.present.includes(sid) || (s && expected(s, a)));
+  if (!L.length) return null;
+  return { here: L.filter((a) => a.present.includes(sid)).length, of: L.length, pct: Math.round((L.filter((a) => a.present.includes(sid)).length / L.length) * 100) };
+}
+
+// ---------- Import du tableau des inscriptions (export .xlsx / .csv du tableur) ----------
+const yes = (v) => /^(true|vrai|oui|x|1|✓)$/i.test(String(v || '').trim());
+/** rows : lignes du tableur (1re = titres). Garde prénom + initiale, classe, catégorie, activité, droit à l'image, diplômes.
+ *  Ignore téléphone, date de naissance, paiement, liste de diffusion, maillots. */
+export function parseInscriptions(rows) {
+  const hi = rows.findIndex((r) => r.some((c) => /^pr[ée]nom/i.test(String(c).trim())) && r.some((c) => /^nom$/i.test(String(c).trim())));
+  if (hi < 0) throw new Error('Colonnes « Nom » et « Prénom » introuvables : choisissez l\'onglet des inscriptions.');
+  const H = rows[hi].map((c) => norm(c));
+  const col = (re) => H.findIndex((x) => re.test(x));
+  const iN = col(/^nom$/), iP = col(/^prenom/), iC = col(/^classe/), iCat = col(/^categorie/), iA = col(/^activite/), iImg = col(/droit.*image/), iD = col(/diplome|qualification|role/);
+  const out = [];
+  for (const r of rows.slice(hi + 1)) {
+    const first = String(r[iP] || '').trim(), nom = String(r[iN] || '').trim();
+    if (!first || !nom) continue;
+    const cat = String(r[iCat] || '').trim().toUpperCase();
+    const gender = /^[BM]F$/.test(cat) ? 'F' : /^[BM]G$/.test(cat) ? 'G' : undefined;
+    const act = String(r[iA] || '').trim();
+    const coll = /futsal|hand/i.test(act);
+    const classe = String(r[iC] || '').trim() || (/adulte/i.test(cat) ? 'Adulte' : '');
+    const st = { first, initial: nom[0].toUpperCase(), classe, ...(gender ? { gender } : {}),
+      main: coll ? 'Sport collectif' : act || '', sec: coll ? [/futsal/i.test(act) ? 'Futsal' : 'Handball'] : [],
+      image: iImg >= 0 ? yes(r[iImg]) : true, diplomes: iD >= 0 ? String(r[iD] || '').trim() : '' };
+    // catégorie écrite dans le tableau, gardée seulement si elle contredit la classe
+    const c0 = /^B/.test(cat) ? 'B' : /^M/.test(cat) ? 'M' : /ADULTE/.test(cat) ? 'A' : null;
+    if (c0 && c0 !== catOf(st)) st.cat = c0;
+    out.push(st);
+  }
+  if (!out.length) throw new Error('Aucun inscrit trouvé.');
+  return out;
+}
+/** Ajoute les nouveaux, met à jour les existants (même prénom + initiale). Retourne { added, updated }. */
+export function mergeInscriptions(cls, list) {
+  const key = (x) => `${norm(x.first)}|${norm(x.initial)}`;
+  const have = new Map(cls.students.filter((s) => s.active !== false).map((s) => [key(s), s]));
+  let added = 0, updated = 0;
+  for (const x of list) {
+    const s = have.get(key(x));
+    if (s) { Object.assign(s, { classe: x.classe || s.classe, gender: x.gender || s.gender, main: x.main || s.main, image: x.image, diplomes: x.diplomes || s.diplomes });
+      if (!(s.sec || []).length) s.sec = x.sec; if (x.cat) s.cat = x.cat; updated++; }
+    else { cls.students.push({ id: uid(), active: true, ...x }); added++; }
+  }
+  cls.students.sort((a, b) => collator.compare(a.first, b.first));
+  return { added, updated };
+}
+
+// ---------- Équipes de compétition ----------
+export const teamsOf = (cls) => (Array.isArray(cls.asTeams) ? cls.asTeams : (cls.asTeams = []));
+export const newTeam = (sport = 'Futsal', cat = 'M') => ({ id: uid(), name: `${sport} ${CATS[cat] || ''}`.trim(), sport, cat, date: '', lieu: '', rdv: '', retour: '', materiel: 'Tenue de sport, baskets, gourde', piquenique: false, meteo: true, members: [], createdAt: now() });
+/** Texte à copier-coller (mail aux familles) : phrases courtes et simples. */
+export function teamText(t, nameOf, fmt = (d) => d) {
+  const L = [];
+  L.push('Bonjour,', '');
+  L.push(`Votre enfant participe à la compétition UNSS de ${t.sport}${t.cat && CATS[t.cat] ? ` (${CATS[t.cat].toLowerCase()})` : ''}.`);
+  if (t.date) L.push(`Date : ${fmt(t.date)}.`);
+  if (t.lieu) L.push(`Lieu : ${t.lieu}.`);
+  if (t.rdv) L.push(`Rendez-vous : ${t.rdv}.`);
+  if (t.retour) L.push(`Retour prévu vers : ${t.retour}.`);
+  if (t.materiel) L.push(`Matériel : ${t.materiel}.`);
+  if (t.piquenique) L.push('Prévoir un pique-nique.');
+  if (t.meteo) L.push('Prévoir une tenue adaptée à la météo.');
+  L.push('', `Équipe (${t.members.length}) :`);
+  for (const m of t.members) L.push(`- ${nameOf(m.sid)}${m.roles?.length ? ` (${m.roles.map((r) => ROLES[r].toLowerCase()).join(', ')})` : ''}`);
+  L.push('', 'Merci.', 'L\'équipe EPS de l\'AS');
+  return L.join('\n');
+}
