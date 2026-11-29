@@ -156,7 +156,7 @@ await page.waitForFunction(() => /D'origine/.test([...document.querySelectorAll(
 log('1.12 : préréglages par outil (volets), modification sur place, Restaurer');
 
 // 8. Grille sans note
-await page.click('.seg >> text=Modèles'); await page.click('text=Nouveau modèle');
+await page.click('.seg >> text=Modèles'); await page.click("text=Nouvelle grille d'évaluation");
 await page.fill('input[data-fid="m-name"]', 'Niveaux seuls'); await page.fill('input[data-fid="m-act"]', 'Gym');
 await page.click('.chip >> text=6e');
 await page.click('text=Sans note en 6e');

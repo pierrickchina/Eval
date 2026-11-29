@@ -131,7 +131,7 @@ export function mergeInscriptions(cls, list) {
 
 // ---------- Équipes de compétition ----------
 export const teamsOf = (cls) => (Array.isArray(cls.asTeams) ? cls.asTeams : (cls.asTeams = []));
-export const newTeam = (sport = 'Futsal', cat = 'M') => ({ id: uid(), name: `${sport} ${CATS[cat] || ''}`.trim(), sport, cat, date: '', lieu: '', rdv: '', retour: '', materiel: 'Tenue de sport, baskets, gourde', piquenique: false, meteo: true, members: [], createdAt: now() });
+export const newTeam = (sport = 'Futsal', cat = 'all') => ({ id: uid(), name: `${sport} ${CATS[cat] || ''}`.trim(), sport, cat, date: '', lieu: '', rdv: '', retour: '', materiel: 'Tenue de sport, baskets, gourde', piquenique: false, meteo: true, members: [], createdAt: now() });
 /** Texte à copier-coller (mail aux familles) : phrases courtes et simples. */
 export function teamText(t, nameOf, fmt = (d) => d) {
   const L = [];

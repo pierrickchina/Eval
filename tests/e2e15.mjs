@@ -79,7 +79,7 @@ for (let i = 0; i < 8; i++) { await page.locator('.gbtn').nth(i).click(); if (i 
 await page.waitForFunction((id) => window.__app.repo.get('classes', id).students.filter((s) => s.gender === 'F').length === 4, ids.c);
 log('fiche classe : genre facultatif (– / G / F / A), un toucher pour changer');
 await go('classPage', { id: ids.c, tab: 'today' }); await page.waitForSelector('.tdgrid');
-await page.click('.tdcounts .seg >> text=Par genre');
+await page.click('.tdlist .seg >> text=Par genre');
 const order = await page.locator('.tdst b').allTextContents();
 assert.deepEqual(order.slice(0, 4).sort(), ['Bea', 'Dan', 'Fay', 'Hoa'], 'les filles d\'abord');
 log('Séance du jour : tri par genre');

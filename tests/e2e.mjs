@@ -47,7 +47,7 @@ await page.click('text=Terminer');
 
 // ---------- Modèle ----------
 await page.click('.seg >> text=Modèles');
-await page.click('text=Nouveau modèle');
+await page.click("text=Nouvelle grille d'évaluation");
 await page.fill('input[placeholder^="ex. Badminton – "]', 'Badminton cycle 3');
 await page.fill('input[placeholder="ex. Badminton"]', 'Badminton');
 await page.click('.chip >> text=6e');

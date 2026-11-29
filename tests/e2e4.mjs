@@ -63,10 +63,12 @@ await page.goBack();
 await page.waitForSelector('.hub');
 assert.equal(await route(), 'classPage');
 log('Précédent : tableau → carnet de bord de la classe');
-await page.goBack();
+await page.goBack(); await page.waitForTimeout(200);
+assert.equal(await route(), 'classPage', '2.1 : Précédent sur la page d\'une classe ne quitte pas l\'écran (fermeture seulement à l\'accueil / classe)');
+await page.click('[data-back]');
 await page.waitForSelector('.home-grid .card');
 assert.equal(await route(), 'home');
-log('Précédent : carnet de bord → accueil');
+log('Précédent : carnet de bord → reste (2.1) ; bouton Retour → accueil');
 await page.click('text=Réglages');
 await page.waitForSelector('.seg');
 await page.goBack();
@@ -80,7 +82,7 @@ await page.waitForSelector('.dlg');
 await page.goBack();
 await page.waitForFunction(() => !document.querySelector('.dlg'));
 assert.equal(await route(), 'classPage');
-await page.goBack();
+await page.click('[data-back]');
 await page.waitForSelector('.home-grid .card');
 assert.equal(await route(), 'home');
 log('Précédent : ferme d\'abord la fenêtre ouverte');
@@ -206,7 +208,7 @@ log('(menu ⋮ de la fiche : statut, remarque, rouvrir)');
 log('l\'enseignant peut rouvrir une auto-évaluation');
 
 // ---------- Partage : repli ----------
-await page.goBack(); await page.waitForSelector('table.grid'); await page.goBack(); await page.waitForSelector('.hub'); await page.goBack(); await page.waitForSelector('.backupchip'); // Retour : éval → classe → accueil
+await page.goBack(); await page.waitForSelector('table.grid'); await page.goBack(); await page.waitForSelector('.hub'); await page.click('[data-back]'); await page.waitForSelector('.backupchip'); // Retour : éval → classe → accueil
 await page.evaluate(() => { window.__shared = null; navigator.canShare = (d) => d.files[0].type === 'application/json'; navigator.share = async (d) => { window.__shared = d.files[0].name; }; });
 await page.click('.backupchip >> text=Sauvegarder');
 await page.waitForFunction(() => window.__shared);

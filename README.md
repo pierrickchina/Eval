@@ -25,6 +25,17 @@ L'installation en PWA, le mode hors connexion et la connexion Google exigent une
 
 Netlify, Cloudflare Pages ou tout hébergement statique HTTPS conviennent aussi.
 
+### Nouveautés de la version 2.1
+- **Séance du jour** : la fiche de la séance du jour en premier (cases remplies seulement), appel repliable (présent → absent → inapte), « inapte jusqu'au… », brouillon, **Fin de séance** (appel enregistré = taux de présence, bilan, « à ajuster » rappelé la fois suivante). « Dispensé » et « inapte » ne font plus qu'un.
+- **Séquence** (nouvel outil d'activité, sur le modèle de la Trame EPS) : fil rouge, plan S1…, fiches séance (but, critère, déroulé, bilan), sécurité et FPS du Parcours de formation, import / export d'un fichier de séquence.
+- **Caractéristiques de la classe** (points d'appui, vigilances, élèves à suivre) et pastilles **PAP / PAI / PPS** ; **import Pronote** (CSV : prénom + initiale, genre, PAP / PAI / PPS).
+- **Modèles par activité** (Réglages › Modèles) : un onglet par niveau ; évaluations, rôles, équipes, sécurité, FPS ; repris à la création de l'activité dans une classe.
+- **Circuit training** : 5 min Workout 1 à 4, 8 min Workout 1 et 2.0, type de travail affiché ou masqué, **Créer une séance** (projet × axe, 12 ou 8 min), **mode élève**, conseils d'entraînement et diététiques ; nouvel outil **Défi de classe**.
+- **Badminton** : Terrains, Raquettes (numéro par élève, état au prêt, matériel à réparer), Zones de chute (carte de chaleur).
+- **AS** : classe spéciale en bas de l'accueil — appel par sport et catégorie, inscrits (catégorie selon la classe, certifications, tests, présence), import du tableau d'inscriptions, équipes de compétition et texte pour les familles.
+- **Exports tableur** (.xlsx, un onglet par tableau) ; distances VMA individuelles (tour de 180 m) ; fiches Disciplinaire et Blessures EPS (accueil › Fiches).
+- Pincement à deux doigts : taille du contenu de l'écran (retenue par écran) ; une seule flèche de rotation ; équipes et clubs qui remplissent l'écran ; T1 / R2 dans les résultats ; Fiches Duathlon recto / verso ; Précédent ne ferme l'appli que depuis l'accueil ou la page d'une classe.
+
 ### Nouveautés de la version 2.0
 
 - **Une base commune pour tous les outils** (`js/ui/kit.js`) : même en-tête, onglets toujours sous le bandeau, menu ⋮ avec les mêmes entrées dans le même ordre (actions de l'outil · Réglages… · Enregistrer comme préréglage · remise à zéro · Aide), même fenêtre de réglages avec la case « Enregistrer aussi comme préréglage ».

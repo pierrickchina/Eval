@@ -51,10 +51,10 @@ log('« + » : seulement les outils de la boxe (+ généraux), « Autres » mont
 // 3. Séance du jour : statuts, tirage au sort, dernières équipes
 await page.click('.toolbar .seg >> text=Séance du jour'); await page.waitForSelector('.tdgrid');
 await page.click(`.tdst[data-sid="${ids.s[0]}"]`); // absent
-await page.click(`.tdst[data-sid="${ids.s[1]}"]`); await page.click(`.tdst[data-sid="${ids.s[1]}"]`); // dispensé
+await page.click(`.tdst[data-sid="${ids.s[1]}"]`); await page.click(`.tdst[data-sid="${ids.s[1]}"]`); // inapte (2.1 : dispensé = inapte)
 assert.match(await page.textContent(`.tdst[data-sid="${ids.s[0]}"]`), /Absent/);
-assert.match(await page.textContent(`.tdst[data-sid="${ids.s[1]}"]`), /Dispensé/);
-assert.match(await page.textContent('.tdcounts'), /6 Présents.*1 Absent.*1 Dispensé/);
+assert.match(await page.textContent(`.tdst[data-sid="${ids.s[1]}"]`), /Inapte/);
+assert.match(await page.textContent('.tdcounts'), /6 Présents.*1 Absent.*1 Inapte/);
 for (let i = 0; i < 6; i++) { await page.click('.tddraw .btn'); const nm = await page.textContent('.tdname'); assert.ok(!/^(Ali|Bea)$/.test(nm.trim()), 'jamais un absent ou un dispensé'); }
 assert.match(await page.textContent('.tdteams'), /Équipe 1/);
 log('séance du jour : présent → absent → dispensé, compteurs, tirage parmi ceux qui pratiquent, dernières équipes');
@@ -124,7 +124,7 @@ log('Résultats : Test VMA (palier, VMA, distance), tri par colonne (2e toucher 
 
 // 10. Export des notes (CSV)
 await page.evaluate(async (ids) => { const r = window.__app.repo; await r.save('evaluations', { id: 'ev1', classId: ids.c, activityId: ids.du, title: 'Duathlon', date: '2026-11-20', model: { activity: 'Duathlon', competences: [{ id: 'k', name: 'K', max: 20, levels: [] }] }, cells: {}, statuses: {}, createdAt: Date.now(), updatedAt: Date.now() }); }, ids);
-const [dl] = await Promise.all([page.waitForEvent('download'), (async () => { await page.click('[aria-label="Options de la classe"]'); await page.click('.popmenu >> text=Exporter les notes (tableur CSV)'); })()]);
+const [dl] = await Promise.all([page.waitForEvent('download'), (async () => { await page.click('[aria-label="Options de la classe"]'); await page.click('.popmenu >> text=Exporter les notes (CSV)'); })()]);
 assert.match(dl.suggestedFilename(), /notes-4e-A\.csv/);
 log('export des notes : fichier CSV de la classe');
 

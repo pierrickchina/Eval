@@ -1,4 +1,4 @@
-# PEPS — fiche de reprise (état : version 2.0, 28/11/2026)
+# PEPS — fiche de reprise (état : version 2.1, 29/11/2026)
 
 À lire en premier dans une nouvelle conversation. Elle remplace l'historique.
 
@@ -10,8 +10,8 @@
   - Pour que Claude publie lui-même, l'application Claude doit être installée sur le compte GitHub avec accès au dépôt Eval ; sinon livraison par zip.
 - **Technique** : JS vanilla (modules ES), sans framework ni build. Stockage IndexedDB, service worker `sw.js`.
 - **Tests** :
-  - `node --test tests/*.test.mjs` (153 tests) ;
-  - e2e Playwright `node tests/e2eN.mjs` (N = vide, 2 à 15), après `python3 -m http.server 8765` à la racine ;
+  - `node --test tests/*.test.mjs` (160 tests) ;
+  - e2e Playwright `node tests/e2eN.mjs` (N = vide, 2 à 16), après `python3 -m http.server 8765` à la racine ;
   - si Playwright est installé globalement : `NODE_PATH=<node_modules global> node tests/e2e15.mjs`.
 
 ## 2. Façon de travailler (préférences de l'enseignant)
@@ -56,6 +56,19 @@
 - **États des outils (meta)** : `mk:`, `kab:`, `bx:`, `rot:` + `<actId|free>` ; `toolPresets`, `ctCircuits`, `ctMaterial`, `pinnedTools`, `seenTools`, `settings` ; localStorage `eps-circuit2`, `eps-display`, `eps-draw-fold`.
 - **Styles** : `css/style.css` rangé par écran ; la base commune 2.0 (couleurs des deux tournois `.side-A` orange / `.side-B` violet, `.refpill` arbitre, réglages) est en fin de fichier.
 
+
+## 3 bis. Ajouts de la 2.1
+- **Séance du jour** (`ui/todayView.js`, `logic/today.js`) : statuts présent / absent / inapte (l'ancien `dispense` est lu comme inapte ; la clé `dispense` reste dans les évaluations et les équipes mais s'affiche « Inapte »). Inaptitude longue `cls.inaptes = { sid: 'AAAA-MM-JJ' }`. Panneaux repliables (localStorage `eps-*-fold`), brouillon `cls.today.draft`, activité du jour `cls.today.actId`.
+- **Séquence** (`logic/sequence.js`, `ui/sequenceView.js`, outil `sequence`) : `act.sequence = { on, title, filRouge, securite, evaluation, fps, seances[{ n, objectif, situation, role, evalPts, fiche{ but, critere, deroule[], enAction, aReprendre, aAjuster }, doneAt }] }`. Fin de séance → `cls.journal[]` (appel + bilan), séance marquée terminée. Fichier d'import `{ type: 'peps-sequence', activity, level, sequence }`.
+- **Classe** : `cls.profile = { appui, vigilances, suivre }` (jamais affiché dans la Séance du jour) ; élève `plans: ['PAP','PAI','PPS']` ; import Pronote `import/pronote.js` (prénom + initiale seulement).
+- **Modèles d'activité** (`logic/actmodels.js`, `ui/actModelView.js`, route `actModel` param `act`) : meta `actModels[clé] = { name, levels: { '6e'|'5e'|'4e'|'3e'|'np': { roles, teams, secu, fps } } }`. À la création d'une activité : `applyActModel` (rôles → `act.arbitre.roles`, équipes → `act.presets.equipes`, lu avant le préréglage de l'outil).
+- **Parcours de formation** : diapositives sécurité / FPS en images `img/pf/pN.jpg`, table `data/parcours.js` (activité, niveau).
+- **Circuit training** : `data/ctplus.js` (circuits de l'équipe, projets 12 / 8 min, conseils) ; onglets Créer une séance, Conseils ; mode élève (`C.student`, sortie par appui long). **Défi de classe** : `ui/defiView.js`, préréglage `defi`, `act.defi` ou meta `defi:free`.
+- **Badminton** (`ui/badmintonView.js`) : `act.terrains`, `act.raquettes = { total, num{sid:n}, log[] }`, meta `volant:<actId|free>`.
+- **AS** (`logic/as.js`, `ui/asView.js`) : classe `cls.as = true` en bas de l'accueil ; élève `{ classe, main, sec[], image, certifs, tests, cross, cat? }` ; `cls.asAppels[]` (l'appel choisi devient la Séance du jour : non-présents = absents) ; `cls.asTeams[]` + texte à copier.
+- **Exports** : `import/xlsxWrite.js` (xlsx sans bibliothèque), `ui/exports.js` (classe, AS, interclasses, défi, raquettes) ; partage Android, sinon téléchargement.
+- **Divers** : `ui/zoom.js` (pincement = `zoom` du contenu, meta locale `eps-zoom` par écran) ; icône `rot` unique ; fiches `img/fiches/` (accueil › Fiches) ; Précédent ne ferme l'appli que depuis l'accueil / la page d'une classe (`app.js goBack`).
+
 ## 4. Outils (v2.0)
 - **Pour toutes les activités** : Évaluation, Chronomètre, Équipes, Tournoi, Interclasses, Rotation d'ateliers, Certificat de rôle.
   - Interclasses : outil libre, classes A–E (+), deux tournois (Frisbee / Disque ou Filles / Garçons, non nominatifs), cartes orange et violet, sponsor d'un toucher.
@@ -78,11 +91,12 @@
 - **En attente** (à rediscuter) :
   - pack d'activité à partager entre collègues : il faut d'abord l'expliquer en détail à l'enseignant ;
   - Acrosport : fiche de figures et juge FIT / ART.
-- **Plus tard** : évaluation de course d'orientation reliée aux résultats de Kivaou (une grille, pas un nouvel outil).
+- **Plus tard** : évaluation de course d'orientation reliée aux résultats de Kivaou (une grille, pas un nouvel outil) ; évaluation badminton.
+- **À venir (2.1)** : fichiers de séquences proposés d'après ses documents Drive, à importer lui-même (rien d'intégré à l'appli) ; bug « résultats qui se superposent » non reproduit (attendre une capture).
 - **Refusées** (ne pas reproposer) :
   - séance du jour automatique selon l'emploi du temps ;
   - appréciations proposées à partir des niveaux ;
   - musique hors connexion (il utilise Spotify) ;
-  - outil AS handball, inventaire, échauffement guidé, relevés jeux athlétiques ;
-  - mode « tablette prêtée », copie entre classes, préparer une séquence en une fois, projection ;
+  - inventaire, échauffement guidé, relevés jeux athlétiques, outil cross (il n'en fait pas au collège), bouton Partager pour les équipes AS ;
+  - mode « tablette prêtée », copie entre classes, projection ; intégrer ses séquences dans l'appli (il les importe lui-même) ;
   - séparation « sur le moment / en amont » des réglages (il préfère : préréglage + personnalisation sur la page de l'outil).

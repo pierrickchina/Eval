@@ -10,7 +10,7 @@ test('Séance du jour : statuts du jour, nouveau jour = tous présents, tirage p
   const cls = { students: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] };
   TD.setToday(cls, 'a', 'absent'); TD.setToday(cls, 'b', 'inapte');
   assert.equal(TD.statusToday(cls, 'a'), 'absent'); assert.ok(!TD.practices(cls, 'b')); assert.ok(TD.practices(cls, 'c'));
-  assert.deepEqual(TD.countsToday(cls, cls.students), { present: 1, absent: 1, dispense: 0, inapte: 1 });
+  assert.deepEqual(TD.countsToday(cls, cls.students), { present: 1, absent: 1, inapte: 1 });
   for (let i = 0; i < 10; i++) assert.equal(TD.draw(cls, cls.students).id, 'c');
   assert.equal(TD.nextStatus('present'), 'absent'); assert.equal(TD.nextStatus('inapte'), 'present');
   cls.today.date = '2000-01-01';

@@ -87,7 +87,7 @@ log('glisser-déposer vers une équipe');
 
 // menu d'élève : dispensé + rôle
 await page.locator(`.tcard .schip[data-sid="${sid}"]`).click();
-await page.click('.popmenu >> text=Dispensé');
+await page.click('.popmenu >> text=Inapte');
 await page.waitForFunction((s) => document.querySelector(`.tcard .schip.st-dispense[data-sid="${s}"]`), sid);
 await page.locator(`.tcard .schip[data-sid="${sid}"]`).click();
 await page.click('.popmenu >> text=Rôle : Capitaine'); // 1.10 : rôle en un toucher

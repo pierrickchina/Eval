@@ -47,7 +47,7 @@ await page.waitForSelector('.home-grid .card');
 assert.deepEqual(await page.locator('.topbar ~ .toolbar .seg').first().locator('button').allTextContents(), ['Classes', 'Outils']);
 assert.equal(await page.locator('text=Nouvelle évaluation').count(), 0, 'plus de bouton « Nouvelle évaluation » sur l\'accueil');
 assert.equal(await page.locator('.topbar button:has-text("Classes")').count(), 0, 'plus de bouton « Classes »');
-const names = () => page.$$eval('.home-grid .card .t', (els) => els.map((e) => e.textContent));
+const names = () => page.$$eval('.home-grid .card:not(.ascard) .t', (els) => els.map((e) => e.textContent));
 assert.deepEqual(await names(), ['6e A', '6e C', '5e A', '3e B']);
 log('accueil : onglets Classes | Outils, tuiles triées par niveau (6e → 3e)');
 assert.equal(await page.locator('.toolbar .seg').count(), 1, 'plus de tri par nom / niveau');
