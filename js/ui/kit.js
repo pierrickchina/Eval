@@ -26,6 +26,8 @@ export function heartbeat(fn, ms = 250) {
   beat = b;
 }
 export function stopBeat() { if (beat) clearInterval(beat.id); beat = null; }
+// 2.1 : au retour de veille, les minuteurs se remettent à l'heure tout de suite (sans attendre le prochain battement)
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && beat && app.route.name === beat.view) { try { beat.fn(); } catch { /* */ } } });
 
 // ---------- Écran toujours allumé ----------
 // Demandé par l'écran tant qu'un temps tourne ; relâché en quittant l'écran ; repris au retour dans l'application.

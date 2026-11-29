@@ -45,6 +45,17 @@ export const TOOLS = {
     help: ['Réglez le nombre d\'ateliers, leur titre et leur couleur, les groupes et le temps sur un atelier (⋮ › Réglages).', 'Les ateliers restent à leur place ; seules les lettres des groupes tournent, dans le sens des flèches.', 'Au bout du temps, le chrono sonne : « Rotation suivante » fait avancer les groupes et relance le chrono.'] },
   arbitre: { label: 'Certificat de rôle', icon: 'whistle', color: '#ece0bd', available: true, route: 'arbitre', hint: 'Arbitre, juge, coach : niveaux bronze, argent, or',
     help: ['Un certificat par activité et par rôle (arbitre, juge-spectateur, coach) : 4 niveaux dans les mots de l\'élève, pris dans les grilles du Projet EPS.', 'L\'élève peut s\'auto-évaluer (repère « auto-éval. faite » dans la liste) ; l\'enseignant valide le niveau.', 'Le badge du rôle (bronze, argent, or) s\'affiche à côté du prénom dans les outils de l\'activité.'] },
+  // ---------- 2.1 ----------
+  sequence: { label: 'Séquence', icon: 'seq', color: '#e3dcc9', available: true, route: 'sequence', hint: 'Fil rouge, plan, fiches séance',
+    help: ['La séquence de l\'activité, sur le modèle de la Trame EPS : fil rouge, plan des séances (objectif, situation clé, rôle ou outil nouveau, points d\'évaluation), sécurité, évaluation, FPS.', 'Chaque séance a sa fiche : but, critère de réussite, déroulé, bilan. La fiche de la séance du jour s\'affiche en premier dans la Séance du jour.', 'Le brouillon et « Fin de séance » de la Séance du jour remplissent le bilan. ⋮ › Importer : reprendre un fichier de séquence préparé à l\'avance.'] },
+  defi: { label: 'Défi de classe', icon: 'target', color: '#f5d9b8', available: true, free: true, route: 'defi', hint: 'Objectif collectif, réussite en %, note /20',
+    help: ['Un défi collectif : des groupes, des exercices, un objectif par exercice. Préréglé sur le Défi de classe du circuit training (5 groupes, 8 exercices, 6000 répétitions).', 'Pendant le défi, saisissez les répétitions de chaque groupe : la réussite collective se calcule (pourcentage, note sur 20, niveau de maîtrise).', '⋮ › Réglages : changez les exercices, les objectifs, le barème… et enregistrez comme préréglage pour d\'autres défis.'] },
+  terrains: { label: 'Terrains', icon: 'court', color: '#d5ecd9', family: 'raquette', available: true, free: true, route: 'terrains', hint: 'Qui joue sur quel terrain, simple ou double',
+    help: ['Répartit les élèves sur les terrains de badminton, en simple ou en double : au hasard ou à la main (glisser un prénom, ou le toucher puis toucher un terrain).', 'Les absents et inaptes de la Séance du jour ne sont pas placés.'] },
+  raquettes: { label: 'Raquettes', icon: 'racket', color: '#e2e7c6', family: 'raquette', available: true, route: 'raquettes', hint: 'Une raquette numérotée par élève, état au prêt',
+    help: ['Chaque élève garde le même numéro de raquette pour toute la séquence.', 'Au prêt, l\'élève dit l\'état de sa raquette : satisfaisant, à surveiller, dégradé ou hors service. L\'historique est gardé.', 'L\'onglet Matériel liste les raquettes à réparer ou à remplacer.'] },
+  volant: { label: 'Zones de chute', icon: 'shuttlecock', color: '#d9e4f2', family: 'raquette', available: true, free: true, route: 'volant', hint: 'Carte de chaleur des volants tombés',
+    help: ['Touchez le terrain à l\'endroit où chaque volant tombe : une carte de chaleur se forme.', 'Une carte par élève ou par groupe (onglets). « Effacer » repart de zéro.'] },
   vma: { label: 'Test VMA', icon: 'shuttle', color: '#f3e3b8', family: 'course', available: true, free: true, route: 'vma', hint: 'Léger navette 20 m, bips et allures',
     help: ['Léger navette 20 m : départ 8,5 km/h, +0,5 km/h par palier d\'1 minute. La tablette donne les bips.', 'Quand un élève s\'arrête, touchez son prénom (ou notez le palier) : sa VMA s\'affiche.', 'Tableau d\'allures : distance à parcourir en 30 s, 1 min et 3 min selon le % de VMA.'] },
 };
@@ -55,7 +66,8 @@ export const evTitle = (ev, long = false) => (ev.title && ev.title.trim()) || (e
 export function toolsForActivity(name) {
   const n = String(name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const t = ['evaluation'];
-  if (/circuit|\bct\b|renfo/.test(n)) t.push('circuit');
+  if (/circuit|\bct\b|renfo/.test(n)) t.push('circuit', 'defi');
+  if (/badminton|\bbad\b/.test(n)) t.push('terrains', 'raquettes', 'volant');
   if (/tennis de table|ping|\btt\b/.test(n)) t.push('tables', 'montee');
   if (/boxe|\bbf\b/.test(n)) t.push('rings', 'boxefps');
   if (/lutte|judo|combat/.test(n)) t.push('rings', 'chrono');
@@ -72,11 +84,12 @@ export function toolsForActivity(name) {
 /** Outils « pour toutes les activités » de l'onglet Outils de l'accueil (2.0 : une seule grille, les outils propres à une activité à part). */
 export const TOOL_SECTIONS = { all: ['chrono', 'equipes', 'tournoi', 'interclasses', 'rotation', 'arbitre'] };
 /** Outils généraux : proposés dans toutes les activités. */
-export const GENERAL_TOOLS = ['evaluation', 'chrono', 'equipes', 'tournoi', 'arbitre', 'rotation'];
+export const GENERAL_TOOLS = ['evaluation', 'sequence', 'chrono', 'equipes', 'tournoi', 'arbitre', 'rotation'];
 /** Outils spécialisés : les activités auxquelles ils sont liés (un outil peut servir à plusieurs activités). */
 export const TOOL_GROUPS = [
   { label: 'Jeux athlétiques et Duathlon', re: /jeux? athl|duathlon|athle/, tools: ['mariokart', 'vma', 'duathlon'] },
-  { label: 'Circuit training', re: /circuit|\bct\b|renfo/, tools: ['circuit'] },
+  { label: 'Circuit training', re: /circuit|\bct\b|renfo/, tools: ['circuit', 'defi'] },
+  { label: 'Badminton', re: /badminton|\bbad\b/, tools: ['terrains', 'raquettes', 'volant'] },
   { label: 'Boxe et lutte', re: /boxe|\bbf\b|lutte|judo|combat/, tools: ['boxefps', 'rings', 'kabaddi'] },
   { label: 'Tennis de table', re: /tennis de table|ping|\btt\b/, tools: ['tables', 'montee'] },
   { label: 'Course d\'orientation', re: /orientation|\bco\b/, tools: ['kivaou'] },
@@ -86,6 +99,7 @@ export const toolActivityLabel = (type) => TOOL_GROUPS.filter((g) => g.tools.inc
 const TOOL_ACTS = {
   mariokart: /jeux? athl|duathlon/, vma: /jeux? athl|duathlon/, duathlon: /duathlon/,
   circuit: /circuit|\bct\b|renfo|boxe|\bbf\b/, kivaou: /orientation|\bco\b/, tables: /tennis de table|ping|\btt\b/, montee: /tennis de table|ping|\btt\b/,
+  defi: /circuit|\bct\b|renfo/, terrains: /badminton|\bbad\b/, raquettes: /badminton|\bbad\b/, volant: /badminton|\bbad\b/,
   kabaddi: /boxe|\bbf\b|lutte|kabaddi/, rings: /boxe|\bbf\b|lutte|judo|combat/, boxefps: /boxe|\bbf\b/,
 };
 const normName = (name) => String(name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');

@@ -2,6 +2,9 @@
 // rôles, contraintes, affichage plein écran, PDF. Utilisable seul (outil libre) ou dans une activité.
 import { whistleBadge } from './badges.js';
 import { statusToday } from '../logic/today.js';
+import { actPreset } from '../logic/actmodels.js';
+/** 2.1 : réglages d'équipes de l'activité (modèle d'activité) avant le préréglage de l'outil. */
+const eqPreset = (ctx) => actPreset(ctx?.kind === 'act' ? ctx.act : null, 'equipes', presetOrDefault('equipes'));
 import { app, registerView, go, render } from '../app.js';
 import { h, btn, icon, iconBtn, openDialog, popMenu, toast } from './dom.js';
 import { fmtDate, todayISO, collator, clone, uid, now } from '../util.js';
@@ -156,7 +159,7 @@ function newSetDialog(r, ctx) {
         set.students = [...picked.flatMap((c) => c.students.filter((s) => s.active !== false).map((s) => ({ id: s.id, first: s.first, initial: s.initial || '', gender: s.gender || null, classId: c.id }))), ...parseNames(st.names)];
         if (!set.students.length) { toast('Choisissez une classe ou saisissez des prénoms.'); return false; }
       }
-      const P = presetOrDefault('equipes'); // préréglage : équipes vides prêtes, aux couleurs choisies
+      const P = eqPreset(ctx); // préréglage : équipes vides prêtes, aux couleurs choisies
       if (st.mode === 'teams' && P.teams) for (let i = 0; i < P.teams; i++) addTeam(set, P.colors);
       ctx.add(set); ctx.save(set); dlg.close(); go('equipes', { ...r, setId: set.id }); return false;
     } }],
@@ -187,7 +190,7 @@ function editor(r, ctx, set) {
     return h('div', { class: `schip ${st !== 'present' ? 'st-' + st : ''}`, 'data-sid': s.id, role: 'button', tabindex: 0, 'aria-label': studentLabel(s) },
       h('span', { class: 'sn' }, studentLabel(s), forbidden(ctx, set).has(s.id) ? h('i', { class: 'nomat', title: 'Matériel interdit' }) : null, ctx.kind === 'act' ? whistleBadge(ctx.act, s.id, 14) : null),
       role ? h('span', { class: 'sr', title: role.label, style: { '--rc': roleColor(role) } }, role.short) : null,
-      st === 'dispense' ? h('span', { class: 'sb', title: 'Dispensé' }, 'D') : null,
+      st === 'dispense' ? h('span', { class: 'sb', title: 'Inapte' }, 'I') : null,
       locked ? h('span', { class: 'sl', title: 'Verrouillé' }, icon('lock', 13)) : null);
   };
   const zone = (id, cls, kids) => h('div', { class: `zone ${cls}`, 'data-zone': id }, kids);
@@ -203,7 +206,7 @@ function editor(r, ctx, set) {
     b.addEventListener('click', () => popMenu(b, VEST_COLORS.map((c) => ({ label: `${c.id === (isClub ? t.color : t.color) ? '● ' : ''}${c.label}`, onClick: () => apply(() => { t.color = c.id; if (!isClub) t.colorOwn = true; }) }))));
     return b;
   };
-  const nameInput = (obj, label) => h('input', { type: 'text', class: 'tname', value: obj.name, 'aria-label': label, onChange: (e) => apply(() => { obj.name = e.target.value.trim() || obj.name; }) });
+  const nameInput = (obj, label) => h('input', { type: 'text', class: `tname ${obj.name.length > 16 ? 'xlong' : obj.name.length > 11 ? 'long' : ''}`, value: obj.name, 'aria-label': label, onChange: (e) => apply(() => { obj.name = e.target.value.trim() || obj.name; }) });
   const teamCard = (t) => {
     const hex = vestOf(teamColorId(set, t));
     return h('section', { class: 'tcard' },
@@ -233,16 +236,20 @@ function editor(r, ctx, set) {
   const abs = students.filter((s) => statusOf(set, s.id) === 'absent');
   const side = h('aside', { class: 'tstrip', 'data-keep': 'tstrip' },
     lineZone('unplaced', 'tz zfree', `Non placés (${free.length})`, [...free.map((s) => chip(s, {})), free.length ? null : h('span', { class: 'muted small' }, 'Tout le monde est placé.')]),
-    lineZone('dispense', `tz zdisp ${disp.length ? '' : 'empty'}`, `Dispensés (${disp.length})`, disp.map((s) => chip(s, {}))),
+    lineZone('dispense', `tz zdisp ${disp.length ? '' : 'empty'}`, `Inaptes (${disp.length})`, disp.map((s) => chip(s, {}))),
     lineZone('absent', `tz zabs ${abs.length ? '' : 'empty'}`, `Absents (${abs.length})`, abs.map((s) => chip(s, {}))));
 
   const cards = set.mode === 'clubs' ? set.clubs.map(clubCard) : teamsOnly(set).map(teamCard);
-  const board = h('div', { class: `tgrid scroll ${set.mode === 'clubs' ? 'clubs' : ''}`, 'data-keep': 'tgrid' },
+  // 2.1 : nombre de colonnes choisi pour remplir l'écran (6 équipes → 3 × 2 en paysage, 2 × 3 en portrait)
+  const nC = cards.length, clubs = set.mode === 'clubs';
+  const colsL = clubs ? Math.min(nC, nC > 4 ? 3 : 2) : nC <= 4 ? nC : nC <= 6 ? 3 : nC <= 8 ? 4 : 5;
+  const colsP = clubs ? 1 + (nC > 2) : nC <= 2 ? nC : nC <= 6 ? 2 : nC <= 9 ? 3 : 4;
+  const board = h('div', { class: `tgrid scroll ${clubs ? 'clubs' : ''}`, 'data-keep': 'tgrid', style: { '--cl': Math.max(1, colsL), '--cp': Math.max(1, colsP) } },
     cards.length ? cards : h('div', { class: 'empty' }, h('h2', null, set.mode === 'clubs' ? 'Aucun club' : 'Aucune équipe'),
       h('p', null, 'Ajoutez des équipes puis glissez les élèves dedans, ou ouvrez ⋮ › Générer.'),
       btn(set.mode === 'clubs' ? 'Ajouter un club' : 'Ajouter une équipe', { icon: 'plus', cls: 'primary', onClick: () => apply(() => (set.mode === 'clubs' ? addClub(set) : addTeam(set))) })));
 
-  const palette = presetOrDefault('equipes').colors;
+  const palette = eqPreset(ctx).colors;
   const more = toolMenu({ items: [
     { label: set.mode === 'clubs' ? 'Générer les clubs…' : 'Générer les équipes…', onClick: () => generateDialog(r, ctx, set, students, apply, undoable) },
     '-',
@@ -301,7 +308,7 @@ function titleMenu(r, ctx, set) {
 const genderMap = (students) => new Map(students.map((s) => [s.id, s.gender || null]));
 const hasGender = (students) => students.some((s) => s.gender === 'F') && students.some((s) => s.gender === 'G');
 function reshuffle(ctx, set, students) {
-  const P = presetOrDefault('equipes');
+  const P = eqPreset(ctx);
   const opts = { ...(set.lastGen || { mode: P.mode || 'random', mix: P.mix || 'none' }), seed: null, gender: genderMap(students) };
   if (opts.mode === 'tutor') opts.mode = 'random';
   opts.scores = scoresFor(ctx, set, opts.source);
@@ -331,7 +338,7 @@ function chipMenu(set, sid, anchor, nameOf, roles, apply, forb) {
     team ? { label: 'Retirer de l\'équipe', onClick: () => apply(() => moveStudent(set, sid, null)) } : null,
     '-',
     { label: 'Présent', active: st === 'present', onClick: () => apply(() => setStatus(set, sid, 'present')) },
-    { label: 'Dispensé (reste utile : rôle possible)', active: st === 'dispense', onClick: () => apply(() => setStatus(set, sid, 'dispense')) },
+    { label: 'Inapte (reste utile : rôle possible)', active: st === 'dispense', onClick: () => apply(() => setStatus(set, sid, 'dispense')) },
     { label: 'Absent', active: st === 'absent', onClick: () => apply(() => setStatus(set, sid, 'absent')) },
     '-',
     ...roles.map((ro) => ({ label: `Rôle : ${ro.label}`, active: (set.roles[sid] || []).includes(ro.id), onClick: () => apply(() => toggleRole(set, sid, ro.id)) })),
@@ -356,7 +363,7 @@ function placeDialog(set, sid, nameOf, apply) {
 // ---------- Fenêtres : génération, contraintes, rôles, noms ----------
 
 function generateDialog(r, ctx, set, students, apply, undoableFn) {
-  const P = presetOrDefault('equipes');
+  const P = eqPreset(ctx);
   const st = { mode: P.mode || 'random', teams: P.teams || 0, size: 0, source: 'mean', mix: P.mix || 'none', ...(set.lastGen || {}) };
   const clubs = set.mode === 'clubs';
   const evals = ctx.kind === 'act' ? activityEvals(app.repo.list('evaluations'), ctx.cls, ctx.act) : [];
@@ -374,7 +381,7 @@ function generateDialog(r, ctx, set, students, apply, undoableFn) {
       h('select', { onChange: (e) => { st.source = e.target.value; } }, h('option', { value: 'mean', selected: st.source === 'mean' }, 'La moyenne des évaluations'),
         evals.map((ev) => h('option', { value: ev.id, selected: st.source === ev.id }, `Évaluation : ${ev.title || ev.model.name} (${fmtDate(ev.date)})`)))) : null,
     st.mode !== 'tutor' && hasGender(students) ? h('div', { class: 'field' }, 'Mixité', kSeg(MIX, st.mix, (k) => { st.mix = k; paint(); }, 'wrap')) : null,
-    h('p', { class: 'muted small' }, 'Les élèves absents ou dispensés ne sont pas placés ; les élèves verrouillés gardent leur place.')].flat(Infinity).filter(Boolean));
+    h('p', { class: 'muted small' }, 'Les élèves absents ou inaptes ne sont pas placés ; les élèves verrouillés gardent leur place.')].flat(Infinity).filter(Boolean));
   paint();
   const dlg = openDialog({ title: clubs ? 'Générer les clubs' : 'Générer les équipes', body, actions: [{ label: 'Annuler' }, { label: 'Générer', primary: true, keepOpen: true, onClick: () => {
     dlg.close();

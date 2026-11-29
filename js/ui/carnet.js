@@ -1,5 +1,6 @@
 // Carnet de bord d'une classe : cadres d'activités (« Handball · 3e B ») contenant des tuiles d'outils.
 // La tuile Évaluation se déplie sur place (liste des évaluations de l'activité, sans nouvelle page).
+import { applyActModel } from '../logic/actmodels.js';
 import { app, go, render  } from '../app.js';
 import { h, btn, icon, iconBtn, openDialog, popMenu, toast, tintVars } from './dom.js';
 import { fmtDate, todayISO, collator } from '../util.js';
@@ -198,6 +199,8 @@ export function newActivityDialog(cls) {
       if (!name) { toast('Donnez un nom à l\'activité.'); return false; }
       if (dup(name)) { toast('Cette classe a déjà une activité de ce nom.'); return false; }
       const act = newActivity(name, [...st.tools], undefined, st.color);
+      // 2.1 : reprend les réglages du modèle d'activité pour le niveau de la classe (rôles, équipes)
+      if (applyActModel(app.repo, act, cls.level)) toast(`Réglages du modèle « ${name} » (${cls.level}) repris.`);
       activitiesOf(cls).push(act);
       dlg.close();
       render();

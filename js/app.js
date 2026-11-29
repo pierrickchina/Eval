@@ -33,9 +33,12 @@ export function goBack() {
   if (app.route.name === 'selfEval') { app.selfEvalBack?.(); return true; } // mode élève : jamais de sortie par Précédent
   if (hasDialog()) { closeTopDialog(); return true; }
   if (app.tabs && app.route.tab && app.route.tab !== app.tabs.first) { back(); return true; } // onglet secondaire → onglet principal
+  // 2.1 : l'application ne se ferme que depuis l'accueil ou la page d'une classe (onglet principal).
+  if (app.route.name === 'home' || app.route.name === 'classPage') return false;
   const b = [...(root?.querySelectorAll('[data-back]') || [])].at(-1); // le plus « profond » dans la page
   if (b && !b.disabled) { b.click(); return true; }
-  return false;
+  back(); // écran sans bouton Retour visible : on remonte quand même, jamais de fermeture
+  return true;
 }
 
 export function initBack() {

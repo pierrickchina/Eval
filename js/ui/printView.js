@@ -39,7 +39,7 @@ export function printEvaluation(ev) {
         if (cellState(cell) === 'empty') return h('td', null);
         return h('td', { class: cell.level || '' }, `${fmt(cell.score)} ${cell.level ? levelInfo(cell.level).symbol : ''}`);
       }),
-      h('td', null, !t.usable ? { absent: 'Abs.', dispense: 'Disp.', nonEvalue: 'N.É.' }[t.status] : t.final != null ? h('b', null, fmt(t.final)) : t.filled ? `${fmt(t.points)}/${fmt(t.maxFilled)}` : ''),
+      h('td', null, !t.usable ? { absent: 'Abs.', dispense: 'Inap.', nonEvalue: 'N.É.' }[t.status] : t.final != null ? h('b', null, fmt(t.final)) : t.filled ? `${fmt(t.points)}/${fmt(t.maxFilled)}` : ''),
       hasNotes ? h('td', { class: 'l' }, getNote(ev, s.id)) : null);
   });
   const foot = h('tr', null, h('th', { class: 'l' }, 'Moyenne de classe'),

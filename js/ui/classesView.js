@@ -60,7 +60,7 @@ function notesToolbar(cls) {
 
 const cellText = (c) => {
   if (!c) return { t: '—', cls: 'na-cell' };
-  if (c.status !== 'present') return { t: { absent: 'Abs.', dispense: 'Disp.', nonEvalue: 'N.É.' }[c.status], cls: 'st-cell' };
+  if (c.status !== 'present') return { t: { absent: 'Abs.', dispense: 'Inap.', nonEvalue: 'N.É.' }[c.status], cls: 'st-cell' };
   if (c.final != null) return { t: fmt(c.final), cls: '' };
   if (c.filled) return { t: `${fmt(c.points)}/${fmt(c.maxFilled)}`, cls: 'part-cell' };
   return { t: '', cls: '' };
@@ -149,7 +149,7 @@ function exportNotes(cls) {
   const q = (x) => `"${String(x ?? '').replace(/"/g, '""')}"`;
   const num = (v) => (v == null ? '' : String(Math.round(v * 100) / 100).replace('.', ','));
   const head = ['Élève', ...evs.map((e) => evTitle(e))];
-  const rows = students.map((s) => [studentLabel(s), ...evs.map((e) => { const t = studentTotals(e, s.id); return t.status !== 'present' ? (t.status === 'absent' ? 'ABS' : 'DISP') : t.noScore ? '' : num(t.final ?? t.provisional); })]);
+  const rows = students.map((s) => [studentLabel(s), ...evs.map((e) => { const t = studentTotals(e, s.id); return t.status !== 'present' ? (t.status === 'absent' ? 'ABS' : 'INAP') : t.noScore ? '' : num(t.final ?? t.provisional); })]);
   const csv = '\ufeff' + [head, ...rows].map((r) => r.map(q).join(';')).join('\r\n');
   download(`notes-${cls.name.replace(/\s+/g, '-')}.csv`, csv, 'text/csv;charset=utf-8');
   toast('Notes exportées (séparateur « ; », s\'ouvre dans Sheets ou Excel).');

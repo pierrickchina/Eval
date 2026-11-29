@@ -70,7 +70,7 @@ function toolsTab() {
     const act = toolActivityLabel(type);
     const star = t.available && t.free ? h('button', { type: 'button', class: `pinbtn ${pinned ? 'on' : ''}`, 'aria-label': pinned ? 'Retirer des favoris' : 'Mettre en favori (en tête des outils)', 'aria-pressed': String(pinned),
       onClick: async (e) => { e.stopPropagation(); await togglePin(type); render(); } }, icon('star', 20)) : null;
-    return h('div', { class: `tooltile big ${t.available ? '' : 'soon'}`, role: 'button', tabindex: 0, style: tintVars(toolColor(type)),
+    return h('div', { class: `tooltile big ${t.available ? '' : 'soon'} ${t.available && !t.free ? 'onlycls' : ''}`, role: 'button', tabindex: 0, style: tintVars(toolColor(type)),
       onClick: () => (t.available && t.free ? openFreeTool(type) : toast(t.available ? 'Cet outil s\'ajoute à une activité, dans le carnet d\'une classe.' : `${t.label} : prévu pour plus tard.`)),
       onKeydown: (e) => { if (e.key === 'Enter') e.currentTarget.click(); } },
     h('div', { class: 'tilehead' }, icon(t.icon, 34), star), h('b', null, t.label),
@@ -84,7 +84,7 @@ function toolsTab() {
   return h('div', { class: 'scroll grow listpad', 'data-keep': 'tools' },
     ...section('Favoris', pins.filter((k) => TOOLS[k]).map((k) => [k, TOOLS[k]]), 'fav'),
     ...section('Pour toutes les activités', pick(TOOL_SECTIONS.all).sort(free1st)),
-    ...section('Spécifiques à une activité', pick(specific)),
+    ...section('Spécifiques à une activité', pick(specific).sort(free1st)), // 2.1 : outils du carnet en dernier, plus pâles
     h('p', { class: 'muted small' }, 'Les outils libres s\'utilisent sans classe. L\'évaluation, elle, se trouve dans le carnet de bord de chaque classe.'));
 }
 

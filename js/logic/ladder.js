@@ -8,8 +8,8 @@ import { uid, now } from '../util.js';
 
 export const MAX_TABLES = 8;
 export const KINDS = {
-  tables: { label: 'Tables', one: 'Table', ones: 'tables', icon: 'racket', duos: true },
-  rings: { label: 'Rings', one: 'Ring', ones: 'rings', icon: 'ring', duos: false },
+  tables: { label: 'Tables', one: 'Table', abbr: 'T', ones: 'tables', icon: 'racket', duos: true },
+  rings: { label: 'Rings', one: 'Ring', abbr: 'R', ones: 'rings', icon: 'ring', duos: false },
 };
 export const FORMATS = {
   simple: { label: 'Simple', hint: '3 à 4 joueurs par table (5 à éviter)', unit: 'solo', min: 3, max: 4 },

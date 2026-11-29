@@ -37,12 +37,12 @@ const levelsText = (r) => r.comps.map(({ comp, cell }) => `${comp.name} ${cell?.
 export function summaryText(name, year, sum) {
   const out = [`${name} — année ${year}`];
   out.push(sum.mean != null ? `Moyenne : ${fmt(sum.mean, 1)}/20 sur ${sum.graded} évaluation(s) notée(s)` : 'Pas encore de note finale complète.');
-  if (sum.absences || sum.dispenses) out.push(`Absences : ${sum.absences} · Dispenses : ${sum.dispenses}`);
+  if (sum.absences || sum.dispenses) out.push(`Absences : ${sum.absences} · Inaptes : ${sum.dispenses}`);
   for (const a of sum.activities) {
     out.push('', `${a.activity}${a.mean != null ? ` — moyenne ${fmt(a.mean, 1)}/20` : ''}`);
     for (const r of a.rows) {
       const t = r.totals;
-      const note = t.status !== 'present' ? { absent: 'absent(e)', dispense: 'dispensé(e)', nonEvalue: 'non évalué(e)' }[t.status] : t.final != null ? `${fmt(t.final)}/20` : 'incomplète';
+      const note = t.status !== 'present' ? { absent: 'absent(e)', dispense: 'inapte', nonEvalue: 'non évalué(e)' }[t.status] : t.final != null ? `${fmt(t.final)}/20` : 'incomplète';
       const remark = getNote(r.ev, r.sid);
       out.push(`- ${fmtDate(r.date)} : ${note} (${levelsText(r)})${remark ? ` — ${remark}` : ''}`);
     }
@@ -75,7 +75,7 @@ export function studentSummaryDialog(sid, fromEv) {
         h('div', { class: 'sumstat' }, h('b', null, sum.mean != null ? `${fmt(sum.mean, 1)}/20` : '–'), h('span', null, 'Moyenne de l\'année')),
         h('div', { class: 'sumstat' }, h('b', null, `${sum.graded} / ${sum.count}`), h('span', null, 'Évaluations notées')),
         h('div', { class: 'sumstat' }, h('b', null, sum.absences), h('span', null, 'Absences')),
-        sum.dispenses ? h('div', { class: 'sumstat' }, h('b', null, sum.dispenses), h('span', null, 'Dispenses')) : null),
+        sum.dispenses ? h('div', { class: 'sumstat' }, h('b', null, sum.dispenses), h('span', null, 'Inaptes')) : null),
       sum.count ? sum.activities.map((a) => h('div', { class: 'panel', style: { boxShadow: 'none', border: '1px solid var(--line)', marginBottom: '10px' } },
         h('div', { class: 'row wrap' }, h('h3', { class: 'grow' }, a.activity),
           a.mean != null ? h('span', { class: 'tag' }, `moyenne ${fmt(a.mean, 1)}/20`) : null,
@@ -90,7 +90,7 @@ export function studentSummaryDialog(sid, fromEv) {
                 return h('span', { class: `lvchip ${cell?.score != null ? cell.level || 'none' : 'none'}`, title: comp.name }, `${comp.name} ${lv ? lv.symbol : '–'}`);
               })),
               remark ? h('div', { class: 'small', style: { marginTop: '4px', whiteSpace: 'pre-wrap' } }, `✎ ${remark}`) : null),
-            h('b', null, t.status !== 'present' ? { absent: 'Abs.', dispense: 'Disp.', nonEvalue: 'N.É.' }[t.status] : t.final != null ? `${fmt(t.final)}/20` : '–'));
+            h('b', null, t.status !== 'present' ? { absent: 'Abs.', dispense: 'Inap.', nonEvalue: 'N.É.' }[t.status] : t.final != null ? `${fmt(t.final)}/20` : '–'));
         }))) : h('p', { class: 'muted' }, 'Aucune évaluation pour cet élève cette année.'));
   };
   openDialog({ title: `Résumé — ${name}`, body, wide: true, actions: [{ label: 'Fermer', primary: true }] });
@@ -98,7 +98,7 @@ export function studentSummaryDialog(sid, fromEv) {
 }
 
 function printable(name, year, sum) {
-  const noteOf = (t) => (t.status !== 'present' ? { absent: 'Abs.', dispense: 'Disp.', nonEvalue: 'N.É.' }[t.status] : t.final != null ? `${fmt(t.final)}/20` : '–');
+  const noteOf = (t) => (t.status !== 'present' ? { absent: 'Abs.', dispense: 'Inap.', nonEvalue: 'N.É.' }[t.status] : t.final != null ? `${fmt(t.final)}/20` : '–');
   const block = (a) => h('div', null,
     h('h3', { style: { margin: '4mm 0 1mm' } }, `${a.activity}${a.mean != null ? ` — moyenne ${fmt(a.mean, 1)}/20` : ''}`),
     h('table', null, h('tbody', null, a.rows.map((r) => h('tr', null,

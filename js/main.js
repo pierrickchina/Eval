@@ -25,6 +25,8 @@ import './ui/interclassesView.js';
 import './ui/arbitreView.js';
 import './ui/vmaView.js';
 import './ui/rotationView.js';
+import './ui/sequenceView.js';
+import './ui/actModelView.js';
 import { noteRoute, applyDisplay, maybeTour, decorateTopbar } from './ui/foundations.js';
 import { screenChanged } from './ui/kit.js';
 import { resumeRoute } from './ui/selfEval.js';
@@ -34,11 +36,13 @@ import { ensureActivities } from './logic/activities.js';
 import { installLibrary, upgradeLibrary, originalOf } from './data/library.js';
 import { defaultLevels } from './data/schema.js';
 import { uid } from './util.js';
+import { initZoom } from './ui/zoom.js';
 
-window.__APP_VERSION = '2.0.1';
+window.__APP_VERSION = '2.1';
 applyDisplay(); // taille du texte / contraste choisis dans les réglages
 const rootEl = document.getElementById('app');
 mount(rootEl);
+initZoom(rootEl); // 2.1 : pincement à deux doigts = taille du contenu de l'écran
 
 async function boot() {
   const repo = new Repo(createStore('eps-eval'));

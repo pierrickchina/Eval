@@ -51,7 +51,7 @@ function table(rows) {
           cell?.score != null ? `${fmt(cell.score)}/${fmt(comp.max)} ${lv?.symbol || ''}` : '–');
       }))),
       h('td', null, r.totals.status !== 'present'
-        ? h('span', { class: 'tag' }, { absent: 'ABS', dispense: 'DISP', nonEvalue: 'N.É.' }[r.totals.status])
+        ? h('span', { class: 'tag' }, { absent: 'ABS', dispense: 'INAP', nonEvalue: 'N.É.' }[r.totals.status])
         : r.totals.final != null ? h('b', null, `${fmt(r.totals.final)}/20`)
           : r.totals.filled ? h('span', { class: 'muted' }, `${fmt(r.totals.points)}/${fmt(r.totals.maxFilled)}`) : '–'))))));
 }

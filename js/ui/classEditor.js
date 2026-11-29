@@ -3,7 +3,8 @@ import { app, registerView, go, render, back as navBack } from '../app.js';
 import { h, btn, iconBtn, toast, openDialog, popMenu } from './dom.js';
 import { collator, now } from '../util.js';
 import { classIconSvg, classIconOf, ICON_SHAPES, ICON_PALETTES, PALETTE_NAMES } from './classIcon.js';
-import { SCHOOL_LEVELS, CLASS_COLORS, newClass, newStudent, studentLabel, GENDERS, GENDER_CYCLE, genderLabel, genderRank, parseStudentLine } from '../data/schema.js';
+import { SCHOOL_LEVELS, CLASS_COLORS, newClass, newStudent, studentLabel, GENDERS, GENDER_CYCLE, genderLabel, genderRank, parseStudentLine, PLANS } from '../data/schema.js';
+import { PROFILE_FIELDS, profileOf } from '../logic/sequence.js';
 
 let CE = null; // { cls }
 
@@ -56,6 +57,9 @@ registerView('classEdit', ({ id, from }) => {
         onChange: async (e) => { s.initial = e.target.value.trim().slice(0, 1); await persist(); render(); } }),
       h('button', { type: 'button', class: `gbtn g-${s.gender || 'x'}`, title: `Genre : ${genderLabel(s.gender)} (toucher pour changer)`, 'aria-label': `Genre de ${s.first} : ${genderLabel(s.gender)}`,
         onClick: async () => { s.gender = GENDER_CYCLE[(GENDER_CYCLE.indexOf(s.gender || null) + 1) % GENDER_CYCLE.length]; if (!s.gender) delete s.gender; await persist(); render(); } }, GENDERS[s.gender]?.short || '–'),
+      // 2.1 : repères PAP / PAI / PPS (toucher pour cocher / décocher)
+      h('span', { class: 'planbtns' }, PLANS.map((p) => { const on = (s.plans || []).includes(p); return h('button', { type: 'button', class: `planbtn ${on ? 'on' : ''} p-${p.toLowerCase()}`, 'aria-pressed': String(on), title: `${p} (toucher pour ${on ? 'retirer' : 'cocher'})`,
+        onClick: async () => { const L = new Set(s.plans || []); if (on) L.delete(p); else L.add(p); s.plans = PLANS.filter((x) => L.has(x)); if (!s.plans.length) delete s.plans; await persist(); render(); } }, p); })),
       iconBtn('up', 'Monter', () => moveStudent(s, -1), 'sm'),
       iconBtn('down', 'Descendre', () => moveStudent(s, 1), 'sm'),
       iconBtn('trash', 'L\'élève quitte la classe', () => removeStudent(s), 'sm'));
@@ -107,6 +111,11 @@ registerView('classEdit', ({ id, from }) => {
           h('input', { type: 'color', value: c.color, 'aria-label': 'Couleur personnalisée', style: { width: '44px', height: '44px', padding: 0, border: 0, background: 'none' },
             onChange: async (e) => { c.color = e.target.value; if (c.name) await persist(); render(); } }))),
         iconPicker(c, persist)),
+      // 2.1 : caractéristiques de la classe, communes à toutes les séquences (jamais affichées dans la Séance du jour)
+      h('div', { class: 'panel' }, h('h3', { style: { marginTop: 0 } }, 'Caractéristiques de la classe'),
+        h('p', { class: 'muted small' }, 'Les mêmes d\'une séquence à l\'autre. Elles apparaissent dans la fiche séquence seulement si elles sont remplies.'),
+        PROFILE_FIELDS.map(([k, label]) => h('label', { class: 'field' }, label, h('textarea', { rows: 2, 'data-fid': `prof-${k}`, value: profileOf(c)[k] || '',
+          onChange: async (e) => { profileOf(c)[k] = e.target.value; if (c.name) await persist(); } })))),
 
       h('div', { class: 'panel' }, h('h3', null, `Élèves (${active.length})`),
         h('div', { class: 'row wrap', style: { marginBottom: '8px' } }, firstInput, initInput,

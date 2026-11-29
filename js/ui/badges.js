@@ -2,9 +2,16 @@
 // en bronze / argent / or.
 import { h, icon } from './dom.js';
 import { badgesOf } from '../logic/arbitre.js';
+import { plansOf } from '../data/schema.js';
 
 export function whistleBadge(act, sid, size = 16) {
   const list = act?.arbitre?.roles ? badgesOf(act.arbitre, sid) : [];
   if (!list.length) return null;
   return h('span', { class: 'rolebadges' }, list.map((b) => h('i', { class: `whistle ${b.metal.name}`, title: b.title, style: { '--w': b.metal.color } }, icon(b.icon, size))));
+}
+
+/** 2.1 : pastilles PAP / PAI / PPS à côté du prénom (null s'il n'y en a pas). */
+export function planBadges(s) {
+  const list = plansOf(s);
+  return list.length ? h('span', { class: 'plans' }, list.map((p) => h('i', { class: `plan p-${p.toLowerCase()}`, title: p }, p))) : null;
 }

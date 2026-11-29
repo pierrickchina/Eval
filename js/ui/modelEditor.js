@@ -7,15 +7,16 @@ import { validateTable, validateModel, setCompetenceMax, applyCoefficients, sumM
 
 let ME = null; // { key, model, active, open:Set, dirty }
 
-function start(id) {
+function start(id, activity) {
   const existing = id ? app.repo.get('models', id) : null;
   const model = existing ? clone(existing) : newModel();
+  if (!existing && activity) model.activity = activity; // 2.1 : nouvelle grille depuis un modèle d'activité
   const levels = SCHOOL_LEVELS.filter((l) => model.levels[l]);
   ME = { key: id ?? 'new', model, active: levels[0] || null, open: new Set(), dirty: !existing, step: (app.repo.getMeta('settings', {}) || {}).step || 0.5 };
 }
 
-registerView('modelEdit', ({ id }) => {
-  if (!ME || ME.key !== (id ?? 'new')) start(id);
+registerView('modelEdit', ({ id, activity }) => {
+  if (!ME || ME.key !== (id ?? 'new')) start(id, activity);
   const m = ME.model;
   const v = validateModel(m);
   const levelsOn = SCHOOL_LEVELS.filter((l) => m.levels[l]);

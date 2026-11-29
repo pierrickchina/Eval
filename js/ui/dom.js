@@ -26,8 +26,15 @@ const ICONS = {
   paddle: 'M17 9.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0z M7.6 15l-2.1 3.6 M20.5 18.5a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 0 1 3.6 0z',
   lvlup: 'M10.5 8a5 5 0 1 1-10 0 5 5 0 0 1 10 0z M3 12.3l-1.6 3 M17.5 3l4 4.5h-2.4V11h-3.2V7.5h-2.4z',
   cupwreath: 'M9 4h6v4.5a3 3 0 01-6 0z M12 11.5V15 M9.5 19h5 M10.3 15h3.4v4 M5.2 5.5c-1.8 3.4-1.3 8 2.3 10.8 M4.3 9.2l-1.6-.7 M4.6 12.6l-1.6.4 M6 15.4l-1.1 1.1 M18.8 5.5c1.8 3.4 1.3 8-2.3 10.8 M19.7 9.2l1.6-.7 M19.4 12.6l1.6.4 M18 15.4l1.1 1.1',
-  glovespin: 'M4 12a8 8 0 0113.7-5.6 M20 12a8 8 0 01-13.7 5.6 M17.9 2.9v3.6h-3.6 M6.1 21.1v-3.6h3.6 M9.6 16h4.6v-1.7l1.1-1.5v-2.2a2.3 2.3 0 00-2.3-2.3h-1.8a2.6 2.6 0 00-2.6 2.6v1.8l1 1.4z',
-  cycle: 'M4 12a8 8 0 0113.7-5.6 M20 12a8 8 0 01-13.7 5.6 M17.9 2.9v3.6h-3.6 M6.1 21.1v-3.6h3.6',
+  glovespin: 'M4.12 10.61A8 8 0 0 1 18.13 6.86 M19.88 13.39A8 8 0 0 1 5.87 17.14 M9.6 16h4.6v-1.7l1.1-1.5v-2.2a2.3 2.3 0 00-2.3-2.3h-1.8a2.6 2.6 0 00-2.6 2.6v1.8l1 1.4z',
+  seq: 'M6 3h12v18H6z M9 7h6 M9 11h6 M9 15h4',
+  target: 'M12 3a9 9 0 110 18 9 9 0 010-18z M12 7.5a4.5 4.5 0 110 9 4.5 4.5 0 010-9z M12 11a1 1 0 110 2 1 1 0 010-2z',
+  court: 'M6 3h12v18H6z M6 12h12 M6 6.5h12 M6 17.5h12 M12 3v3.5 M12 17.5V21',
+  shuttlecock: 'M9.5 18a2.5 2.5 0 005 0z M9.5 18L7 5h10l-2.5 13 M12 5v13 M9.6 5l1.2 13 M14.4 5l-1.2 13',
+  aid: 'M12 3l8 3v6c0 4.6-3.4 7.9-8 9-4.6-1.1-8-4.4-8-9V6z M12 8.5v7 M8.5 12h7',
+  note: 'M6 3h9l4 4v14H6z M14.5 3v4.5H19 M9 12h7 M9 16h5',
+  cycle: 'M4.12 10.61A8 8 0 0 1 18.13 6.86 M19.88 13.39A8 8 0 0 1 5.87 17.14', // 2.1 : la flèche de rotation unique (mêmes arcs et pointes pleines que le cadran)
+  rot: 'M4.12 10.61A8 8 0 0 1 18.13 6.86 M19.88 13.39A8 8 0 0 1 5.87 17.14',
   track: 'M7.5 5h9a7 7 0 010 14h-9a7 7 0 010-14z M7.5 9h9a3 3 0 010 6h-9a3 3 0 010-6z M12 5v4 M12 15v4',
   hand: 'M8 13.5V6.8a1.25 1.25 0 012.5 0V11 M10.5 11V5.3a1.25 1.25 0 012.5 0V11 M13 11V6a1.25 1.25 0 012.5 0v6 M15.5 12V8.7a1.25 1.25 0 012.5 0v5.6c0 3.9-2.5 6.7-6 6.7-2.5 0-4-1.2-5.3-3.2l-2-3.3a1.25 1.25 0 012.1-1.3L8 14.8 M2.5 7.5l1.6.9 M2.2 11h1.8 M3.6 3.9l1.2 1.4',
   megaphone: 'M3 10v4h3l7 4V6L6 10H3z M16 9.5a3.5 3.5 0 010 5 M18.5 7a7 7 0 010 10',
@@ -85,7 +92,9 @@ const ICONS = {
 
 /** Parties pleines (damier) et petits textes (« UP ») ajoutés par-dessus le trait. */
 const ICON_FILL = {
-  cycle: 'M11 7.6h2v2h-2z M14.4 11h2v2h-2z M11 14.4h2v2h-2z M7.6 11h2v2h-2z',
+  cycle: 'M20.4 9.3L20.6 4.6L15.9 8.6Z M3.6 14.7L3.4 19.4L8.1 15.4Z',
+  rot: 'M20.4 9.3L20.6 4.6L15.9 8.6Z M3.6 14.7L3.4 19.4L8.1 15.4Z',
+  glovespin: 'M20.4 9.3L20.6 4.6L15.9 8.6Z M3.6 14.7L3.4 19.4L8.1 15.4Z',
   flag: 'M4.5 4h3.75v3.5H4.5z M12 4h3.75v3.5H12z M8.25 7.5H12V11H8.25z M15.75 7.5h3.75V11h-3.75z M4.5 11h3.75v3.5H4.5z M12 11h3.75v3.5H12z',
 };
 const ICON_TEXT = { lvlup: ['UP', 16.6, 20.6, 7.2] };
@@ -235,4 +244,14 @@ export function tintVars(color) {
   const [hh, ss] = hexHsl(color);
   const sat = Math.min(70, Math.max(28, ss));
   return { '--tc': color, '--ti': `hsl(${hh.toFixed(0)} ${sat.toFixed(0)}% 27%)`, '--ts': `hsl(${hh.toFixed(0)} ${(sat * 0.7).toFixed(0)}% 40%)` };
+}
+
+/** 2.1 : ouvre le sélecteur de fichier de la tablette ; résout avec le fichier choisi (ou null). */
+export function pickFile(accept = '*/*') {
+  return new Promise((resolve) => {
+    const input = h('input', { type: 'file', accept, hidden: true });
+    input.addEventListener('change', () => { resolve(input.files?.[0] || null); input.remove(); });
+    document.body.append(input);
+    input.click();
+  });
 }

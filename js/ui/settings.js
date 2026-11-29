@@ -13,6 +13,8 @@ import { DEFAULT_CODE } from './selfEval.js';
 import { getTrimesters, defaultTrimesters } from '../logic/classes.js';
 import { schoolYear } from '../util.js';
 import { validateModel } from '../logic/model.js';
+import { allActModels, actKey } from '../logic/actmodels.js';
+import { newActModelDialog, deleteActModel } from './actModelView.js';
 
 const TABS = [['models', 'Modèles'], ['classes', 'Classes'], ['presets', 'Préréglages équipe EPS'], ['general', 'Général'], ['data', 'Sauvegarde']];
 
@@ -75,31 +77,41 @@ function libraryDialog() {
 }
 
 function modelsTab() {
-  const models = app.repo.list('models').sort((a, b) => collator.compare(a.activity + a.name, b.activity + b.name));
+  // 2.1 : un modèle = une activité (onglets par niveau). Les grilles d'évaluation sont rangées dans leur activité.
+  const evModels = app.repo.list('models').filter((m) => !m.deleted);
+  const acts = new Map();
+  for (const m of evModels) { const k = actKey(m.activity); if (!acts.has(k)) acts.set(k, { name: (m.activity || 'Activité').trim(), evals: [], model: null }); acts.get(k).evals.push(m); }
+  for (const m of Object.values(allActModels(app.repo))) { const k = actKey(m.name); if (!acts.has(k)) acts.set(k, { name: m.name, evals: [], model: m }); else acts.get(k).model = m; }
+  const list = [...acts.values()].sort((a, b) => collator.compare(a.name, b.name));
+  const evalMenu = (m) => [
+    { label: `Modifier la grille « ${m.name} »`, onClick: () => go('modelEdit', { id: m.id }) },
+    { label: 'Partager cette grille (fichier sans données d\'élèves)', onClick: () => shareModel(m) },
+    m.library ? { label: 'Remettre la version d\'origine', onClick: () => resetLibraryModel(m) } : null,
+    { label: 'Dupliquer la grille', onClick: async () => { const c = clone(m); c.id = uid(); c.name += ' (copie)'; for (const lv of Object.values(c.levels)) for (const comp of lv.competences) comp.id = uid(); delete c.deleted; delete c.library; delete c.libraryVersion; c.createdAt = now(); await app.repo.save('models', c); render(); } },
+    { label: `Supprimer la grille « ${m.name} »`, danger: true, onClick: () => softDelete('models', m, `Modèle « ${m.name} »`) },
+  ].filter(Boolean);
   return [
     h('div', { class: 'row wrap', style: { marginBottom: '12px' } },
-      btn('Nouveau modèle', { icon: 'plus', cls: 'primary', onClick: () => go('modelEdit', { id: null }) }),
+      btn('Nouvelle activité', { icon: 'plus', cls: 'primary', onClick: () => newActModelDialog() }),
+      btn('Nouvelle grille d\'évaluation', { icon: 'plus', onClick: () => go('modelEdit', { id: null }) }),
       btn('Importer un tableau (CSV / Excel)', { icon: 'upload', onClick: () => go('import') }),
       importModelButton(() => render()),
       btn('Bibliothèque Projet EPS', { icon: 'file', onClick: () => libraryDialog() }),
-      h('span', { class: 'muted small' }, 'Un modèle = une activité + un tableau de compétences par niveau scolaire (total des barèmes = 20).')),
-    models.length ? h('div', { class: 'panel' }, models.map((m) => {
-      const more = iconBtn('more', 'Actions', () => popMenu(more, [
-        { label: 'Modifier', onClick: () => go('modelEdit', { id: m.id }) },
-        { label: 'Partager ce modèle (fichier sans données d\'élèves)', onClick: () => shareModel(m) },
-        m.library ? { label: 'Remettre la version d\'origine', onClick: () => resetLibraryModel(m) } : null,
-        { label: 'Dupliquer', onClick: async () => { const c = clone(m); c.id = uid(); c.name += ' (copie)'; for (const lv of Object.values(c.levels)) for (const comp of lv.competences) comp.id = uid(); delete c.deleted; delete c.library; delete c.libraryVersion; await app.repo.save('models', c); render(); } },
-        { label: 'Supprimer', danger: true, onClick: () => softDelete('models', m, `Modèle « ${m.name} »`) },
-      ].filter(Boolean)), 'sm');
-      const v = validateModel(m);
-      return h('div', { class: 'listrow' },
-        h('div', { class: 'grow' }, h('b', null, m.activity), h('span', { class: 'muted' }, ` — ${m.name}`),
-          h('div', { class: 'chips', style: { marginTop: '4px' } }, SCHOOL_LEVELS.filter((l) => m.levels[l]).map((l) =>
-            h('span', { class: 'tag', title: `${m.levels[l].competences.length} compétences` }, `${l} · ${m.levels[l].competences.length} comp.`)),
-          m.library ? h('span', { class: 'tag lib', title: 'Grille du Projet EPS livrée avec PEPS (modifiable)' }, 'Projet EPS') : null,
-          v.ok ? null : h('span', { class: 'tag', style: { background: 'var(--danger-soft)' } }, 'à corriger'))),
-        btn('Modifier', { cls: 'small', onClick: () => go('modelEdit', { id: m.id }) }), more);
-    })) : h('div', { class: 'empty' }, h('h2', null, 'Aucun modèle'), h('p', null, 'Créez un modèle ou importez votre tableau de compétences.')),
+      h('span', { class: 'muted small' }, 'Un modèle = une activité, avec un onglet par niveau : évaluations, rôles, équipes, sécurité, FPS.')),
+    list.length ? h('div', { class: 'panel' }, list.map((a) => {
+      const levels = SCHOOL_LEVELS.filter((l) => a.evals.some((m) => m.levels?.[l]) || a.model?.levels?.[l]);
+      const bad = a.evals.some((m) => !validateModel(m).ok);
+      const open = () => go('actModel', { act: a.name });
+      const more = iconBtn('more', 'Actions', () => popMenu(more, [{ label: 'Ouvrir le modèle', onClick: open }, ...a.evals.flatMap(evalMenu),
+        a.model ? { label: 'Supprimer les réglages de l\'activité', danger: true, onClick: () => deleteActModel(a.name) } : null].filter(Boolean)), 'sm');
+      return h('div', { class: 'listrow', role: 'button', tabindex: 0, onClick: (e) => { if (!e.target.closest('button')) open(); } },
+        h('div', { class: 'grow' }, h('b', null, a.name),
+          h('div', { class: 'chips', style: { marginTop: '4px' } }, levels.map((l) => h('span', { class: 'tag' }, l)),
+            h('span', { class: 'tag soft' }, `${a.evals.length} grille${a.evals.length > 1 ? 's' : ''}`),
+            a.evals.some((m) => m.library) ? h('span', { class: 'tag lib', title: 'Grille du Projet EPS livrée avec PEPS (modifiable)' }, 'Projet EPS') : null,
+            bad ? h('span', { class: 'tag', style: { background: 'var(--danger-soft)' } }, 'à corriger') : null)),
+        btn('Ouvrir', { cls: 'small', onClick: open }), more);
+    })) : h('div', { class: 'empty' }, h('h2', null, 'Aucun modèle'), h('p', null, 'Créez une activité ou importez votre tableau de compétences.')),
   ];
 }
 

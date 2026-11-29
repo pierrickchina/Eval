@@ -18,7 +18,7 @@ export const levelInfo = (k) => LEVELS.find((l) => l.key === k);
 export const STATUSES = [
   { key: 'present', label: 'Présent', short: '' },
   { key: 'absent', label: 'Absent', short: 'ABS' },
-  { key: 'dispense', label: 'Dispensé', short: 'DISP' },
+  { key: 'dispense', label: 'Inapte', short: 'INAP' }, // 2.1 : « dispensé » et « inapte » ne font plus qu'un
   { key: 'nonEvalue', label: 'Non évalué', short: 'N.É.' },
 ];
 
@@ -97,3 +97,7 @@ export function parseStudentLine(l) {
 }
 /** Ordre de tri par genre : filles, garçons, autres, non renseignés. */
 export const genderRank = (g) => ({ F: 0, G: 1, A: 2 })[g] ?? 3;
+
+// 2.1 : repères PAP / PAI / PPS sur l'élève (simples pastilles, rien à remplir) : s.plans = ['PAP', 'PAI', 'PPS']
+export const PLANS = ['PAP', 'PAI', 'PPS'];
+export const plansOf = (s) => (Array.isArray(s?.plans) ? PLANS.filter((p) => s.plans.includes(p)) : []);

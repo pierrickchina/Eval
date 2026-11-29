@@ -31,7 +31,8 @@ function ctxFor(r) {
 // ---------- Battement : chiffres, couleurs, alarme de dépassement ----------
 
 function tick() {
-  const c = ctxFor(app.route); if (!c) return;
+  // 2.1 : on réutilise le contexte calculé au dernier rendu (pas de relecture de la classe toutes les 0,5 s)
+  const c = V.ctx && V.ctxRoute === app.route ? V.ctx : ctxFor(app.route); if (!c) return;
   const s = c.K.sessions.find((x) => x.id === V.sessionId); if (!s) return;
   const t = Date.now();
   let changed = false;
@@ -51,6 +52,7 @@ function tick() {
 registerView('kivaou', (r) => {
   const c = ctxFor(r);
   if (!c) { queueMicrotask(() => go('home')); return h('div'); }
+  V.ctx = c; V.ctxRoute = r;
   const today = todayISO();
   // séance en cours (« ⋮ › Nouvelle séance » en ouvre une autre, la précédente reste dans le bilan)
   let s = c.K.sessions.find((x) => x.id === c.K.currentId);

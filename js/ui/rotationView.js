@@ -142,7 +142,7 @@ function view(kind, r) {
     h('div', { class: 'bxcenter' },
       h('div', { class: 'bxrot' }, `Rotation ${st.rot + 1} / ${nA}`),
       h('div', { class: 'bxclock' }, clockText(Math.max(0, left), false)),
-      over ? btn('Rotation suivante', { icon: 'next', cls: 'primary bigbtn', onClick: next })
+      over ? btn('Rotation suivante', { icon: 'rot', cls: 'primary bigbtn', onClick: next })
         : btn(running ? 'Pause' : started ? 'Reprendre' : 'Démarrer', { icon: running ? 'pause' : 'play', cls: `bigbtn ${running ? '' : 'primary'}`, onClick: () => apply(() => clk.toggle(st.clock), 'change') }),
       !over && started && !running ? h('button', { type: 'button', class: 'linkbtn', onClick: next }, 'Passer à la rotation suivante') : null));
   const types = kind === 'boxefps' ? [...new Set(st.ateliers.map(typeOf))] : [];

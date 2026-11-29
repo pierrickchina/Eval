@@ -242,7 +242,7 @@ export function overviewNode(c) {
   return h('div', { style: { overflowX: 'auto' } }, h('table', { class: 'edit restab ldover' },
     h('thead', null, h('tr', null, h('th', null, 'Élève'), sessions.map((s) => h('th', null, h('div', { class: 'rh' }, fmtDate(s.date)), h('div', { class: 'rs' }, LD.FORMATS[s.format]?.label))), h('th', null, 'Niveau moyen'))),
     h('tbody', null, rows.sort((a, b) => (a.level ?? 2) - (b.level ?? 2)).map((r) => h('tr', null, h('td', null, c.name(r.sid), c.forbidden(r.sid) ? h('i', { class: 'nomat', title: 'Matériel interdit' }) : null),
-      r.cells.map((x) => h('td', { class: x ? '' : 'none' }, !x ? '–' : x.inapte ? h('span', { class: 'muted small' }, 'inapte') : [h('b', null, `${c.K.one} ${x.n}`), x.rank ? h('span', { class: 'muted small' }, ` · ${x.rank}/${x.of}`) : null])),
+      r.cells.map((x) => h('td', { class: x ? '' : 'none' }, !x ? '–' : x.inapte ? h('span', { class: 'muted small' }, 'inapte') : [h('b', { title: `${c.K.one} ${x.n}` }, `${c.K.abbr}${x.n}`), x.rank ? h('span', { class: 'muted small' }, ` · ${x.rank}/${x.of}`) : null])),
       h('td', null, r.level == null ? '–' : tierLabel[LD.tierOf(r.level)]))))));
 }
 
