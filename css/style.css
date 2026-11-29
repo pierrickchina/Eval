@@ -1608,3 +1608,88 @@ html[data-theme="dark"] .tdremind { background: #3b3322; color: #f3e2b8; border-
   .sqstep > .sqta { grid-column: 2; }
   .sqstepbtns { grid-row: 1 / span 3; grid-column: 3; }
 }
+/* Circuit training 2.1 : type de travail, créer une séance, mode élève, conseils */
+.ctype { display: inline-flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
+.ctype i { font-style: normal; font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--ts); color: var(--tc); }
+.ctseance { display: flex; flex-direction: column; gap: 8px; }
+.ctseancetop { align-items: flex-end; gap: 14px; }
+.ctprojs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ctproj { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; border: 2px solid var(--line); border-left: 8px solid var(--pc); background: var(--panel); border-radius: 14px; padding: 10px 12px; font: inherit; color: var(--ink); cursor: pointer; min-height: 84px; }
+.ctproj b { font-size: 17px; }
+.ctproj small { color: var(--muted); font-size: 12px; }
+.ctproj.on { border-color: var(--pc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pc) 25%, transparent); }
+.ctprojs.big .ctproj { min-height: 150px; padding: 18px; }
+.ctprojs.big .ctproj b { font-size: 24px; }
+.ctaxes { display: flex; flex-wrap: wrap; gap: 8px; }
+.ctaxe { min-height: 48px; padding: 0 16px; border-radius: 99px; border: 2px solid var(--ac); background: var(--panel); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ctaxe.on { background: var(--ac); color: #fff; }
+.ctaxes.big { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.ctaxes.big .ctaxe { min-height: 110px; font-size: 22px; border-radius: 18px; }
+.ctstudent { display: flex; flex-direction: column; gap: 12px; }
+.ctsthead { display: flex; align-items: center; gap: 12px; }
+.ctsthead h2 { margin: 0; font-size: 26px; }
+.ctstn { width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 900; font-size: 22px; }
+.ctstmsg { font-weight: 700; color: #a86a00; }
+.ctstmsg.ok { color: #2b6b37; }
+.excard.picked { outline: 4px solid var(--accent); outline-offset: -4px; }
+.excard:disabled { opacity: .45; }
+.ctquit { position: relative; overflow: hidden; }
+.ctquit.holding::after { content: ''; position: absolute; left: 0; bottom: 0; height: 4px; background: var(--accent); animation: ctquit 1.2s linear forwards; }
+@keyframes ctquit { from { width: 0; } to { width: 100%; } }
+.ctconseils { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.ctconseil { background: var(--panel); border-radius: 14px; box-shadow: var(--shadow); padding: 12px 14px; border-top: 6px solid var(--kc); }
+.ctconseil h3 { margin: 6px 0 4px; font-size: 17px; }
+.ctconseil p { margin: 0; font-size: 15px; line-height: 1.4; }
+.ctck { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .4px; color: var(--kc); background: var(--ks); border-radius: 99px; padding: 2px 8px; }
+.ctconseil.big { box-shadow: none; padding: 4px; border-top: 0; }
+.ctconseil.big h3 { font-size: 26px; }
+.ctconseil.big p { font-size: 20px; }
+@media (orientation: portrait) { .ctprojs { grid-template-columns: 1fr; } }
+/* Défi de classe (2.1) */
+.dflayout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; padding: 4px 14px 14px; }
+.dfscroll { min-height: 0; background: var(--panel); border-radius: var(--radius); box-shadow: var(--shadow); padding: 6px; }
+.dftable { width: 100%; border-collapse: collapse; }
+.dftable th, .dftable td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: center; font-size: 15px; }
+.dftable tbody th, .dftable tfoot th { text-align: left; white-space: nowrap; }
+.dftable thead th { font-size: 13px; color: var(--muted); }
+.dftable td.ok { color: #2b6b37; font-weight: 800; }
+.dfin { width: 74px; min-height: 42px; text-align: center; font: inherit; font-size: 17px; font-weight: 700; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); color: var(--ink); }
+.dfsum { background: var(--panel); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; align-self: start; border-top: 8px solid #c9cbd6; }
+.dfsum.na { border-top-color: #e5484d; } .dfsum.ec { border-top-color: #e8a33d; } .dfsum.ac { border-top-color: #2e9b4f; } .dfsum.de { border-top-color: #2f6fe0; }
+.dfbig { font-size: 64px; font-weight: 900; line-height: 1; }
+.dfbar { width: 100%; height: 14px; border-radius: 99px; background: var(--soft); overflow: hidden; }
+.dfbar i { display: block; height: 100%; background: var(--accent); }
+.dfnote { display: flex; flex-direction: column; } .dfnote b { font-size: 34px; } .dfnote span { font-weight: 700; color: var(--muted); }
+.dflv { padding: 4px 10px; border-radius: 99px; background: var(--soft); }
+.dfbrow { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; }
+@media (orientation: portrait) { .dflayout { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; } .dfsum { flex-direction: row; flex-wrap: wrap; justify-content: space-around; } .dfbig { font-size: 44px; } }
+/* Badminton (2.1) : terrains, raquettes, zones de chute */
+.bdpool { margin: 4px 14px 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 52px; }
+.bdpool.target, .bdcourt.target { outline: 3px dashed var(--accent); outline-offset: -3px; cursor: pointer; }
+.bdhint { font-size: 12px; font-weight: 700; color: var(--accent-ink); margin-left: auto; }
+.bdgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); grid-auto-rows: minmax(150px, 1fr); gap: 10px; padding: 10px 14px 14px; align-content: stretch; }
+.bdcourt { background: linear-gradient(180deg, #e3f3e7, #d2ebd9); border: 2px solid #9fcfac; border-radius: 14px; padding: 8px; display: flex; flex-direction: column; gap: 6px; position: relative; }
+.bdcourt::after { content: ''; position: absolute; left: 8px; right: 8px; top: 50%; border-top: 2px dashed rgba(47,107,58,.35); pointer-events: none; }
+.bdcourt header { display: flex; justify-content: space-between; align-items: center; }
+.bdcourt header b { font-size: 22px; }
+.bdcourt.over { border-color: #e8a33d; }
+.bdplayers { display: flex; flex-wrap: wrap; gap: 6px; align-content: center; justify-content: center; flex: 1; position: relative; z-index: 1; }
+.schip.sel { outline: 3px solid var(--accent); background: var(--accent-soft); }
+html[data-theme="dark"] .bdcourt { background: linear-gradient(180deg, #22382b, #1c3024); border-color: #3e6b4b; }
+.rqgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.rqtile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; border-radius: 14px; border: 2px solid var(--line); background: var(--panel); font: inherit; color: var(--ink); text-align: left; min-height: 70px; cursor: pointer; }
+.rqtile.done { border-color: var(--rc); background: var(--rs); }
+.rqtile.done .small { color: var(--rc); font-weight: 800; }
+.rqnum { font-size: 12px; font-weight: 800; color: var(--muted); }
+.rqstates { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 8px; }
+.rqstate { min-height: 72px; border-radius: 16px; border: 3px solid var(--rc); background: var(--rs); color: var(--rc); font: inherit; font-size: 20px; font-weight: 800; cursor: pointer; }
+.rqtag { font-weight: 800; font-size: 13px; padding: 2px 10px; border-radius: 99px; background: var(--rs); color: var(--rc); }
+.rqn { min-width: 52px; }
+.vzwrap { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 6px 14px 10px; position: relative; }
+.vzwrap > .vzcourt { touch-action: none; border-radius: 10px; box-shadow: var(--shadow); max-width: 100%; }
+.vzcount { position: absolute; left: 22px; bottom: 16px; background: rgba(0,0,0,.6); color: #fff; font-weight: 800; border-radius: 99px; padding: 4px 12px; }
+.vzmaps { max-width: 50vw; overflow-x: auto; }
+.vzwrap > .vzcourt { flex: none; width: 10px; height: 10px; }
+/* Fiches Disciplinaire / Blessures (accueil) */
+.fichebtn { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 10px; border-radius: 99px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.fichebig { width: 100%; height: auto; max-height: 80vh; object-fit: contain; display: block; border-radius: 10px; }

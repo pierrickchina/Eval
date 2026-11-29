@@ -2,7 +2,7 @@
 import { app, registerView, go, render, syncChip } from '../app.js';
 import { pinnedTools, togglePin, openFreeTool, resumeChip, createDemo, lastTask } from './foundations.js';
 import { tabOf, seg } from './kit.js';
-import { h, btn, icon, openDialog, toast, tintVars } from './dom.js';
+import { h, btn, icon, openDialog, popMenu, toast, tintVars } from './dom.js';
 import { classIconSvg, classIconOf } from './classIcon.js';
 import { fmtDate, todayISO, collator } from '../util.js';
 import { duplicateEvaluation } from '../logic/evaluation.js';
@@ -33,6 +33,10 @@ registerView('home', (r) => {
       classes.length || evals.length ? backupChip() : null,
       btn('Réglages', { icon: 'gear', onClick: () => go('settings') })),
     h('div', { class: 'toolbar' }, tabs,
+      // 2.1 : fiches « Disciplinaire EPS » et « Blessures EPS » de l'équipe, discrètes mais à un toucher
+      h('button', { type: 'button', class: 'fichebtn', 'aria-label': 'Fiches Disciplinaire et Blessures EPS', onClick: (e) => popMenu(e.currentTarget, [
+        { label: 'Disciplinaire EPS', onClick: () => showFiche('Disciplinaire EPS', 'img/fiches/disciplinaire.jpg') },
+        { label: 'Blessures EPS', onClick: () => showFiche('Blessures EPS', 'img/fiches/blessures.jpg') }]) }, icon('aid', 18), h('span', null, 'Fiches')),
       tab === 'classes' && classes.length ? h('select', { 'aria-label': 'Niveau', value: F.level, onChange: (e) => { F.level = e.target.value; render(); } },
         h('option', { value: '' }, 'Tous les niveaux'), levels.map((l) => h('option', { value: l }, l))) : null,
       resumeChip({ compact: true })),
@@ -122,4 +126,9 @@ export function duplicateDialog(ev) {
       go('eval', { id: copy.id, from: 'classPage', classId: ev.classId });
     } }],
   });
+}
+
+/** Fiche de l'équipe EPS en grand (image telle quelle). */
+function showFiche(title, src) {
+  openDialog({ title, wide: true, body: h('img', { src, alt: title, class: 'fichebig' }), actions: [{ label: 'Fermer', primary: true }] });
 }

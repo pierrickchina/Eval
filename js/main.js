@@ -27,6 +27,8 @@ import './ui/vmaView.js';
 import './ui/rotationView.js';
 import './ui/sequenceView.js';
 import './ui/actModelView.js';
+import './ui/defiView.js';
+import './ui/badmintonView.js';
 import { noteRoute, applyDisplay, maybeTour, decorateTopbar } from './ui/foundations.js';
 import { screenChanged } from './ui/kit.js';
 import { resumeRoute } from './ui/selfEval.js';

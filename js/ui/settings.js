@@ -34,7 +34,7 @@ async function softDelete(store, rec, label) {
 // ---------- Préréglages de l'équipe EPS (un par outil, pour toutes les activités) ----------
 // 2.0 : chaque outil déclare son préréglage (presets.js) ; on le modifie ici avec le même éditeur que dans l'outil.
 
-const PRESET_ORDER = ['chrono', 'equipes', 'tournoi', 'interclasses', 'rotation', 'circuit', 'tables', 'rings', 'kivaou', 'mariokart', 'kabaddi', 'boxefps'];
+const PRESET_ORDER = ['chrono', 'equipes', 'tournoi', 'interclasses', 'rotation', 'circuit', 'defi', 'terrains', 'tables', 'rings', 'kivaou', 'mariokart', 'kabaddi', 'boxefps'];
 const P_OPEN = new Set();
 function presetsTab() {
   const all = toolPresets();
