@@ -26,7 +26,7 @@ export function panelState(p, t = Date.now()) {
   return clk.on(p) ? 'run' : 'idle';
 }
 const newPanel = (mode, ms = 0) => { const n = C.panels.length + 1; return { id: uid(), name: mode === 'timer' ? `Minuteur ${n}` : `Chrono ${n}`, mode, duration: ms, ...clk.make() }; };
-const start = (p) => { if (!(p.mode === 'timer' && remaining(p) <= 0)) clk.start(p); };
+const start = (p, t = Date.now()) => { if (!(p.mode === 'timer' && remaining(p, t) <= 0)) clk.start(p, t); };
 const add = (mode, ms, dlg) => { C.panels.push(newPanel(mode, ms)); dlg?.close(); render(); };
 
 function tick() {
@@ -95,7 +95,7 @@ registerView('chrono', (r) => {
   const screen = toolScreen(r, {
     cls: `chrono ${C.display ? 'display' : ''}`, title: 'Chronomètre', sub: `${C.panels.length} / ${MAX} panneaux`, onBack, menu, topCls: C.display ? 'hidden' : '',
     bar: [
-      btn(anyRunning ? 'Tout en pause' : 'Tout démarrer', { icon: anyRunning ? 'pause' : 'play', disabled: !C.panels.length, onClick: () => { C.panels.forEach(anyRunning ? clk.pause : start); render(); } }),
+      btn(anyRunning ? 'Tout en pause' : 'Tout démarrer', { icon: anyRunning ? 'pause' : 'play', disabled: !C.panels.length, onClick: () => { const t = Date.now(); for (const p of C.panels) { if (anyRunning) clk.pause(p, t); else start(p, t); } /* même instant pour tous */ render(); } }),
       btn('Ajouter', { icon: 'plus', cls: 'primary', disabled: C.panels.length >= MAX, onClick: addDialog }),
       iconBtn('eye', 'Mode affichage (masque les boutons)', () => { C.display = true; render(); }, 'boxed', { disabled: !C.panels.length }),
     ],

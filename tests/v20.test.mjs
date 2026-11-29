@@ -12,19 +12,28 @@ test('clockText : mm:ss, décompte arrondi vers le haut, heures', () => {
   assert.equal(clockText(3_661_000), '1:01:01');
 });
 
+const T0 = 1_800_000_000_000; // un horodatage réel
 test('clk : départ, pause, reprise, fin de décompte pile à zéro', () => {
   const c = clk.make();
-  clk.start(c, 1000);
-  assert.equal(clk.ms(c, 4000), 3000);
-  clk.pause(c, 4000);
+  clk.start(c, T0 + 1000);
+  assert.equal(clk.ms(c, T0 + 4000), 3000);
+  clk.pause(c, T0 + 4000);
   assert.equal(clk.on(c), false);
-  assert.equal(clk.ms(c, 99_000), 3000);
-  clk.toggle(c, 10_000);
-  assert.equal(clk.ended(c, 5000, 11_000), false);
-  assert.equal(clk.ended(c, 5000, 13_000), true);
+  assert.equal(clk.ms(c, T0 + 99_000), 3000);
+  clk.toggle(c, T0 + 10_000);
+  assert.equal(clk.ended(c, 5000, T0 + 11_000), false);
+  assert.equal(clk.ended(c, 5000, T0 + 13_000), true);
   assert.deepEqual(c, { base: 5000, startedAt: null });
   clk.reset(c);
   assert.equal(clk.ms(c), 0);
+});
+
+test('clk : « tout en pause » via forEach (index en 2e argument) ne fausse pas le temps', () => {
+  const a = { base: 0, startedAt: Date.now() - 2000 }, b = { base: 0, startedAt: Date.now() - 2000 };
+  [a, b].forEach(clk.pause);
+  for (const c of [a, b]) { assert.equal(c.startedAt, null); assert.ok(c.base >= 1990 && c.base < 3000, String(c.base)); }
+  [a, b].forEach(clk.start);
+  for (const c of [a, b]) assert.ok(Math.abs(c.startedAt - Date.now()) < 1000);
 });
 
 test('genre : lecture souple et tri (filles, garçons, autres, non renseignés)', () => {

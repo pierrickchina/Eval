@@ -9,15 +9,19 @@ export function clockText(ms, up = true) {
   return h2 ? `${h2}:${p2(m)}:${p2(sec)}` : `${p2(m)}:${p2(sec)}`;
 }
 
+/** Instant de référence : l'heure passée en paramètre si c'en est une vraie (horodatage), sinon maintenant.
+ *  Garde-fou : une fonction passée à forEach reçoit un index (0, 1…) en 2e argument, jamais une heure. */
+const at = (t) => (typeof t === 'number' && t > 1e12 ? t : Date.now());
+
 /** Chronomètre enregistrable { base, startedAt } : juste même si l'écran se verrouille (on part de l'heure). */
 export const clk = {
   make: () => ({ base: 0, startedAt: null }),
-  ms: (c, t = Date.now()) => (c?.base || 0) + (c?.startedAt ? t - c.startedAt : 0),
+  ms: (c, t) => (c?.base || 0) + (c?.startedAt ? Math.max(0, at(t) - c.startedAt) : 0),
   on: (c) => !!c?.startedAt,
-  start(c, t = Date.now()) { if (!c.startedAt) c.startedAt = t; },
-  pause(c, t = Date.now()) { if (c.startedAt) { c.base = clk.ms(c, t); c.startedAt = null; } },
-  toggle(c, t = Date.now()) { if (c.startedAt) clk.pause(c, t); else clk.start(c, t); },
+  start(c, t) { if (!c.startedAt) c.startedAt = at(t); },
+  pause(c, t) { if (c.startedAt) { c.base = clk.ms(c, t); c.startedAt = null; } },
+  toggle(c, t) { if (c.startedAt) clk.pause(c, t); else clk.start(c, t); },
   reset(c) { c.base = 0; c.startedAt = null; },
   /** Décompte de `total` ms : s'arrête pile à zéro. Vrai au moment où le temps est atteint. */
-  ended(c, total, t = Date.now()) { if (c.startedAt && clk.ms(c, t) >= total) { c.base = total; c.startedAt = null; return true; } return false; },
+  ended(c, total, t) { if (c.startedAt && clk.ms(c, t) >= total) { c.base = total; c.startedAt = null; return true; } return false; },
 };
