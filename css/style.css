@@ -1693,3 +1693,12 @@ html[data-theme="dark"] .bdcourt { background: linear-gradient(180deg, #22382b, 
 /* Fiches Disciplinaire / Blessures (accueil) */
 .fichebtn { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 10px; border-radius: 99px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .fichebig { width: 100%; height: auto; max-height: 80vh; object-fit: contain; display: block; border-radius: 10px; }
+/* VMA : distances individuelles (2.1) */
+.vmdist { margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px; }
+.vmdist h3 { margin: 0; }
+.vmgroups { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.vmgroup { display: flex; gap: 10px; align-items: flex-start; background: var(--soft); border-radius: 12px; padding: 8px 10px; }
+.vmgd { display: flex; flex-direction: column; min-width: 92px; }
+.vmgd b { font-size: 24px; } .vmgd span { font-size: 12px; font-weight: 700; color: var(--muted); }
+.vmgn { display: flex; flex-wrap: wrap; gap: 4px 10px; font-weight: 650; }
+.vmgn small { color: var(--muted); font-weight: 600; }

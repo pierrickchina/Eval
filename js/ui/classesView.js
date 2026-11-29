@@ -6,6 +6,7 @@ import { h, btn, iconBtn, toast, download } from './dom.js';
 import { studentTotals } from '../logic/scoring.js';
 import { hubTab, repairActivities, newActivityDialog } from './carnet.js';
 import { todayTab } from './todayView.js';
+import { classSheets, shareXlsx } from './exports.js';
 import { evTitle } from '../logic/activities.js';
 import { fmt, fmtDate, collator, todayISO, schoolYear } from '../util.js';
 import { studentLabel } from '../data/schema.js';
@@ -28,7 +29,8 @@ registerView('classPage', (r) => {
   if (!cls || cls.deleted) { queueMicrotask(() => go('home')); return h('div'); }
   const menu = toolMenu({ label: 'Options de la classe', items: [
     { label: 'Modifier la classe et ses élèves…', onClick: () => go('classEdit', { id: cls.id, from: 'classPage' }) },
-    { label: 'Exporter les notes (tableur CSV)', onClick: () => exportNotes(cls) },
+    { label: 'Exporter (tableur) : notes, présences, résultats', onClick: () => { const sh = classSheets(cls); if (!sh.length) toast('Rien à exporter pour l\'instant.'); else shareXlsx(`PEPS ${cls.name}`, sh); } },
+    { label: 'Exporter les notes (CSV)', onClick: () => exportNotes(cls) },
   ] });
   repairActivities(cls);
   const tabs = [['hub', 'Carnet de bord'], ['today', 'Séance du jour'], ['forgets', 'Oublis'], ['notes', 'Notes'], ['results', 'Résultats']];

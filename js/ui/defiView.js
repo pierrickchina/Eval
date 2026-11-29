@@ -2,6 +2,7 @@
 // Préréglé sur le Défi de classe du circuit training (5 groupes, 8 exercices, 6000 répétitions, 30 s par élève,
 // 30 s de transition), modifiable pour d'autres défis (⋮ › Réglages, et préréglage de l'équipe EPS).
 // On saisit les répétitions de chaque groupe : réussite collective en %, note sur 20 et niveau de maîtrise (barème du défi).
+import { defiSheets, shareXlsx } from './exports.js';
 import { app, registerView, go, render } from '../app.js';
 import { h, btn, iconBtn, confirmDialog } from './dom.js';
 import { uid, todayISO, fmtDate } from '../util.js';
@@ -55,6 +56,7 @@ registerView('defi', (r) => {
   const tab = r.tab === 'histo' ? 'histo' : 'defi';
   const menu = toolMenu({ items: [
     { label: 'Nouveau défi (saisie vide)', onClick: () => apply(() => { newSession(); }) },
+    { label: 'Exporter (tableur)', onClick: () => shareXlsx(S.title || 'Défi de classe', defiSheets(D)) },
     { label: 'Ouvrir le chrono du défi (Circuit training)', onClick: () => { try { const k = 'eps-circuit2'; const cfg = { ...(JSON.parse(localStorage.getItem(k) || '{}') || {}), work: S.work, rest: S.transition, stations: Math.ceil(S.exercises.length / 2), rounds: 2, roundRest: 150, relay: 5, circuit: null, locks: {} }; localStorage.setItem(k, JSON.stringify(cfg)); } catch { /* */ } go('circuit', { ...r, tab: undefined }); } }],
   settings: () => settingsDialog({ title: 'Réglages · Défi de classe', value: S, edit: defiEdit, preset: 'defi', onSave: (v) => { D.settings = v; c.save(); } }),
   danger: ses ? [{ label: 'Effacer la saisie de ce défi', danger: true, onClick: async () => { if (await confirmDialog('Effacer toutes les répétitions saisies pour ce défi ?', 'Effacer', { danger: true })) apply(() => { ses.results = {}; }); } }] : [],

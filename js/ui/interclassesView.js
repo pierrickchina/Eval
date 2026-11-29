@@ -1,5 +1,6 @@
 // Outil Interclasses (outil libre) : création de l'événement, pilotage (saisie des scores par le Tournoi), sponsors, titres,
 // onglets Classements / Titres (1.12 : plus de mode projection, l'écran se projette tel quel). Classes A à E (+).
+import { interclassesSheets, shareXlsx } from './exports.js';
 import { app, registerView, go, render } from '../app.js';
 import { h, btn, iconBtn, openDialog, popMenu, toast } from './dom.js';
 import { fmtDate, todayISO, uid, collator } from '../util.js';
@@ -110,7 +111,7 @@ function eventView(r, rec) {
   return toolScreen(r, { cls: 'interclasses', title: rec.ic.name, sub: `${fmtDate(rec.ic.date)} · ${rec.ic.classes.length} classes · ${rec.ts[0].shared ? '1 terrain, tournois en alternance' : '1 terrain par tournoi'}`,
     tabs: [['rank', 'Classements'], ['titles', 'Titres']], fallback: () => go('interclasses', {}),
     bar: btn('Matchs et scores', { icon: 'trophy', cls: 'primary', onClick: () => go('tournoi', { scope: 'ic', icId: rec.id, tid: rec.ts[0].id }) }),
-    menu: toolMenu({ help: 'interclasses' }),
+    menu: toolMenu({ items: [{ label: 'Exporter (tableur)', onClick: () => shareXlsx(rec.ic.name, interclassesSheets(rec)) }], help: 'interclasses' }),
     body: tab === 'titles' ? h('div', { class: 'scroll grow listpad', 'data-keep': 'ic-t' },
       h('div', { class: 'panel ictitles' }, h('h3', null, 'Titres à gagner'),
         ...rec.ts.map((t) => { const w = IC.winnerOf(t); const lead = TN.finalStandings(t)[0]; const tm = (id) => t.teams.find((x) => x.id === id)?.name;

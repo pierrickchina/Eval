@@ -1,5 +1,6 @@
 // Outils Tables (tennis de table) et Rings (boxe, combat) : séances, répartition, inaptes, classement final, tableau général.
 // Pas de feuilles de poule ni de points sur la tablette : seul le classement final de chaque table est rangé.
+import { classSheets, shareXlsx } from './exports.js';
 import { app, registerView, go, render } from '../app.js';
 import { h, btn, iconBtn, openDialog, popMenu, toast } from './dom.js';
 import { toolScreen, toolMenu, stepper, optRow, seg as kSeg } from './kit.js';
@@ -48,7 +49,7 @@ function view(r, kind) {
 function listView(r, c) {
   const sessions = LD.sortedSessions(c.L).reverse();
   const newBtn = () => btn('Nouvelle séance', { icon: 'plus', cls: 'primary', onClick: () => setupDialog(r, c) });
-  const menu = toolMenu({ items: [c.K.duos ? { label: 'Duos…', onClick: () => duosDialog(c) } : null], help: c.kind });
+  const menu = toolMenu({ items: [c.K.duos ? { label: 'Duos…', onClick: () => duosDialog(c) } : null, { label: 'Exporter (tableur)', onClick: () => shareXlsx(`${c.K.label} ${c.cls.name}`, classSheets(c.cls).filter((x) => x.name.startsWith(c.K.label))) }], help: c.kind });
   const row = (s) => {
     const ranked = s.tables.filter((t) => t.units.length > 1 && (s.ranking[t.n] || []).length === t.units.length).length, k = s.tables.filter((t) => t.units.length).length;
     const more = iconBtn('more', 'Actions', (e) => { e.stopPropagation(); popMenu(more, [{ label: 'Supprimer la séance', danger: true, onClick: () => deleteSession(c, s) }]); }, 'sm');

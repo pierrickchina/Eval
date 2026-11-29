@@ -1,5 +1,6 @@
 // 2.1 — Badminton : Terrains (qui joue où, simple ou double), Raquettes (une raquette numérotée par élève, état au prêt),
 // Zones de chute (carte de chaleur des volants tombés). Les absents et inaptes de la Séance du jour ne sont jamais placés.
+import { raquetteSheets, shareXlsx } from './exports.js';
 import { app, registerView, render } from '../app.js';
 import { h, btn, iconBtn, openDialog, popMenu, confirmDialog } from './dom.js';
 import { uid, todayISO, fmtDate, collator } from '../util.js';
@@ -110,6 +111,7 @@ registerView('raquettes', (r) => {
     const dlg = openDialog({ title: `${studentLabel(s)} · prêt de raquette`, wide: true, body: box, actions: [{ label: 'Annuler' }] });
   };
   const menu = toolMenu({ items: [{ label: 'Numéroter les élèves sans numéro (A → Z)', onClick: numberAll },
+    { label: 'Exporter (tableur)', onClick: () => shareXlsx(`Raquettes ${c.cls.name}`, raquetteSheets(D, students)) },
     { label: 'Nombre de raquettes…', onClick: () => settingsDialog({ title: 'Raquettes', value: { total: D.total }, edit: (S, rp) => optRow('Raquettes', stepper('Raquettes', S.total, (v) => { S.total = v; rp(); }, { min: 1, max: 99 })), onSave: (S) => { D.total = S.total; c.save(); } }) }],
   danger: [{ label: 'Effacer les numéros (nouvelle séquence)', danger: true, onClick: async () => { if (await confirmDialog('Effacer tous les numéros attribués ? L\'historique de l\'état des raquettes est gardé.', 'Effacer', { danger: true })) apply(() => { D.num = {}; }); } }],
   help: 'raquettes' });

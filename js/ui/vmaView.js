@@ -79,7 +79,7 @@ registerView('vma', (r) => {
   const tabs = [['test', 'Test'], ['allures', 'Allures']];
   return toolScreen(r, {
     cls: 'vma', title: 'Test VMA', sub: `Léger navette 20 m${c.act ? ` · ${c.act.name} · ${c.cls.name}` : ''}`, tabs, menu, onBack,
-    body: r.tab === 'allures' ? allures() : h('div', { class: 'vmlayout' }, testPanel(s, run, start, finish), c.free ? freeList(c, mark, run) : classList(c, mark, run)),
+    body: r.tab === 'allures' ? allures(c) : h('div', { class: 'vmlayout' }, testPanel(s, run, start, finish), c.free ? freeList(c, mark, run) : classList(c, mark, run)),
   });
 });
 
@@ -115,9 +115,33 @@ function freeList(c, mark, running) {
     c.st.list.length ? h('div', { class: 'vmres' }, c.st.list.slice().reverse().map((x) => h('div', { class: 'vmresrow' }, h('b', null, `n° ${x.n}`), h('span', null, `palier ${x.stage}`), h('strong', null, `${VM.fmtKmh(x.vma)} km/h`)))) : null);
 }
 
-function allures() {
+// 2.1 : distances individuelles d'après le test VMA de la classe (tour de terrain réglable, 180 m par défaut)
+const DI = (() => { try { return { pct: 90, sec: 30, lap: 180, ...(JSON.parse(localStorage.getItem('eps-vma-dist') || 'null') || {}) }; } catch { return { pct: 90, sec: 30, lap: 180 }; } })();
+const saveDI = () => { try { localStorage.setItem('eps-vma-dist', JSON.stringify(DI)); } catch { /* */ } };
+const inLaps = (m, lap) => { const t = Math.floor(m / lap), rest = m - t * lap; return t ? `${t} tour${t > 1 ? 's' : ''}${rest ? ` + ${rest} m` : ''}` : `${rest} m`; };
+function classDistances(c) {
+  const res = c.results || {};
+  const list = (c.cls?.students || []).filter((x) => x.active !== false && res[x.id]).sort((a, b) => res[b.id].vma - res[a.id].vma || collator.compare(studentLabel(a), studentLabel(b)));
+  if (!list.length) return h('p', { class: 'muted small' }, 'Les distances individuelles apparaissent ici après le test VMA de la classe (onglet Test).');
+  const set = (k, v) => { DI[k] = v; saveDI(); render(); };
+  const dist = (vma) => VM.allure(vma, DI.pct, DI.sec);
+  // groupes : même distance (arrondie à 5 m) = même plot
+  const groups = new Map(); for (const x of list) { const d = dist(res[x.id].vma); if (!groups.has(d)) groups.set(d, []); groups.get(d).push(x); }
+  return h('section', { class: 'panel vmdist' },
+    h('h3', null, 'Distances individuelles de la classe'),
+    h('div', { class: 'row wrap' },
+      h('div', { class: 'seg' }, [70, 80, 90, 100, 110].map((p) => h('button', { type: 'button', class: DI.pct === p ? 'on' : '', onClick: () => set('pct', p) }, `${p} %`))),
+      h('div', { class: 'seg' }, [[15, '15 s'], [30, '30 s'], [60, '1 min'], [120, '2 min'], [180, '3 min'], [360, '6 min']].map(([v, l]) => h('button', { type: 'button', class: DI.sec === v ? 'on' : '', onClick: () => set('sec', v) }, l))),
+      optRow('Tour de terrain', stepper('Tour', DI.lap, (v) => set('lap', v), { min: 50, max: 500, step: 10, unit: ' m' }))),
+    h('p', { class: 'muted small' }, `Chaque élève court ${DI.sec < 60 ? `${DI.sec} s` : `${DI.sec / 60} min`} à ${DI.pct} % de sa VMA. Même distance = même plot.`),
+    h('div', { class: 'vmgroups' }, [...groups.entries()].sort((a, b) => b[0] - a[0]).map(([d, xs]) => h('div', { class: 'vmgroup' },
+      h('div', { class: 'vmgd' }, h('b', null, `${d} m`), DI.sec >= 60 ? h('span', null, inLaps(d, DI.lap)) : null),
+      h('div', { class: 'vmgn' }, xs.map((x) => h('span', null, studentLabel(x), h('small', null, ` ${VM.fmtKmh(res[x.id].vma)}`))))))));
+}
+function allures(c) {
   const pcts = [60, 70, 80, 90, 100, 110], secs = [[30, '30 s'], [60, '1 min'], [120, '2 min'], [180, '3 min'], [360, '6 min']];
   return h('div', { class: 'scroll grow listpad vmall' },
+    c && !c.free ? classDistances(c) : null,
     optRow('VMA', stepper('VMA', T.vma, (v) => { T.vma = v; render(); }, { min: 6, max: 22, step: 0.5, text: `${VM.fmtKmh(T.vma)} km/h` })),
     h('table', { class: 'edit vmtab' }, h('thead', null, h('tr', null, h('th', null, '% VMA'), h('th', null, 'Vitesse'), secs.map(([, l]) => h('th', null, l)))),
       h('tbody', null, pcts.map((p) => h('tr', { class: p === 100 ? 'hl' : '' }, h('th', null, `${p} %`), h('td', null, `${VM.fmtKmh(Math.round(T.vma * p) / 100)} km/h`), secs.map(([sec]) => h('td', null, `${VM.allure(T.vma, p, sec)} m`)))))),

@@ -1,10 +1,11 @@
 // Éditeur de groupe classe : nom, niveau, couleur, élèves (sauvegarde automatique).
 import { app, registerView, go, render, back as navBack } from '../app.js';
-import { h, btn, iconBtn, toast, openDialog, popMenu } from './dom.js';
+import { h, btn, iconBtn, toast, openDialog, popMenu, pickFile, confirmDialog } from './dom.js';
 import { collator, now } from '../util.js';
 import { classIconSvg, classIconOf, ICON_SHAPES, ICON_PALETTES, PALETTE_NAMES } from './classIcon.js';
 import { SCHOOL_LEVELS, CLASS_COLORS, newClass, newStudent, studentLabel, GENDERS, GENDER_CYCLE, genderLabel, genderRank, parseStudentLine, PLANS } from '../data/schema.js';
 import { PROFILE_FIELDS, profileOf } from '../logic/sequence.js';
+import { parsePronote, readTextFile } from '../import/pronote.js';
 
 let CE = null; // { cls }
 
@@ -121,6 +122,7 @@ registerView('classEdit', ({ id, from }) => {
         h('div', { class: 'row wrap', style: { marginBottom: '8px' } }, firstInput, initInput,
           btn('Ajouter', { icon: 'plus', cls: 'primary', onClick: addNow }),
           btn('Coller une liste…', { onClick: () => pasteDialog(c, persist) }),
+          btn('Importer de Pronote (CSV)', { icon: 'upload', onClick: () => pronoteImport(c, persist) }),
           active.length > 1 ? (() => { const b = btn('Trier', { icon: 'down', onClick: () => popMenu(b, [
             { label: 'Par prénom (A → Z)', onClick: () => sortStudents((x, y) => collator.compare(studentLabel(x), studentLabel(y))) },
             { label: 'Par genre, puis prénom', onClick: () => sortStudents((x, y) => genderRank(x.gender) - genderRank(y.gender) || collator.compare(studentLabel(x), studentLabel(y))) },
@@ -159,4 +161,22 @@ function iconPicker(c, persist) {
     h('div', { class: 'muted small', style: { fontWeight: 600, marginBottom: '6px' } }, 'Icône'),
     h('div', { class: 'iconpick' }, ICON_SHAPES.map(([k, label]) => h('button', { type: 'button', class: `ipk ${cur.shape === k ? 'on' : ''}`, 'aria-label': label, title: label, onClick: () => set({ shape: k }) }, classIconSvg({ ...cur, shape: k }, 48)))),
     h('div', { class: 'iconpick' }, Object.keys(ICON_PALETTES).map((k) => h('button', { type: 'button', class: `ipk ${cur.palette === k ? 'on' : ''}`, 'aria-label': `Couleurs ${PALETTE_NAMES[k]}`, title: PALETTE_NAMES[k], onClick: () => set({ palette: k }) }, classIconSvg({ ...cur, palette: k }, 48)))));
+}
+
+// ---------- 2.1 : import Pronote (prénom + initiale, genre, PAP / PAI / PPS) ----------
+async function pronoteImport(c, persist) {
+  const file = await pickFile('.csv,.txt,text/csv');
+  if (!file) return;
+  let rows;
+  try { rows = parsePronote(await readTextFile(file)); } catch (e) { toast(e.message || 'Fichier illisible.'); return; }
+  const norm = (x) => String(x || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const key = (x) => `${norm(x.first)}|${norm(x.initial)}`;
+  const have = new Map(c.students.filter((x) => x.active !== false).map((x) => [key(x), x]));
+  const add = rows.filter((x) => !have.has(key(x)));
+  const upd = rows.filter((x) => have.has(key(x)));
+  if (!(await confirmDialog(`${rows.length} élèves dans le fichier : ${add.length} à ajouter, ${upd.length} déjà dans la classe (genre et PAP / PAI / PPS complétés). Seuls le prénom et l'initiale du nom sont gardés.`, 'Importer'))) return;
+  for (const x of add) c.students.push({ ...newStudent(x.first, x.initial), ...(x.gender ? { gender: x.gender } : {}), ...(x.plans ? { plans: x.plans } : {}) });
+  for (const x of upd) { const s = have.get(key(x)); if (x.gender && !s.gender) s.gender = x.gender; if (x.plans) s.plans = [...new Set([...(s.plans || []), ...x.plans])]; }
+  await persist(); render();
+  toast(`Import Pronote : ${add.length} ajouté(s), ${upd.length} complété(s).`);
 }
