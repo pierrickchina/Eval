@@ -29,6 +29,7 @@ import './ui/sequenceView.js';
 import './ui/actModelView.js';
 import './ui/defiView.js';
 import './ui/badmintonView.js';
+import './ui/strategieView.js';
 import { noteRoute, applyDisplay, maybeTour, decorateTopbar } from './ui/foundations.js';
 import { screenChanged } from './ui/kit.js';
 import { resumeRoute } from './ui/selfEval.js';
@@ -40,7 +41,7 @@ import { defaultLevels } from './data/schema.js';
 import { uid } from './util.js';
 import { initZoom } from './ui/zoom.js';
 
-window.__APP_VERSION = '2.1';
+window.__APP_VERSION = '2.2';
 applyDisplay(); // taille du texte / contraste choisis dans les réglages
 const rootEl = document.getElementById('app');
 mount(rootEl);

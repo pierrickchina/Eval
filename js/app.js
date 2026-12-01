@@ -32,9 +32,12 @@ export function mount(el) {
 export function goBack() {
   if (app.route.name === 'selfEval') { app.selfEvalBack?.(); return true; } // mode élève : jamais de sortie par Précédent
   if (hasDialog()) { closeTopDialog(); return true; }
+  const sheet = root?.querySelector('[data-sheet-close]'); // 2.2 : panneau de saisie d'un élève ouvert → retour à la liste
+  if (sheet) { sheet.click(); return true; }
+  if (app.route.name === 'classPage') { go('home'); return true; } // 2.2 : la page d'une classe (quel que soit l'onglet) revient à l'accueil
   if (app.tabs && app.route.tab && app.route.tab !== app.tabs.first) { back(); return true; } // onglet secondaire → onglet principal
-  // 2.1 : l'application ne se ferme que depuis l'accueil ou la page d'une classe (onglet principal).
-  if (app.route.name === 'home' || app.route.name === 'classPage') return false;
+  // 2.2 : l'application ne se ferme que depuis l'accueil (la page d'une classe revient à l'accueil).
+  if (app.route.name === 'home') return false;
   const b = [...(root?.querySelectorAll('[data-back]') || [])].at(-1); // le plus « profond » dans la page
   if (b && !b.disabled) { b.click(); return true; }
   back(); // écran sans bouton Retour visible : on remonte quand même, jamais de fermeture

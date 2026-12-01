@@ -4,6 +4,7 @@
 // La fiche de la séance du jour s'affiche en premier dans la Séance du jour de la classe.
 import { app, registerView, go, render } from '../app.js';
 import { h, btn, icon, iconBtn, toast, openDialog, confirmDialog, download, pickFile } from './dom.js';
+import { readDocxTables, trameToSequence } from '../import/trame.js';
 import { fmtDate } from '../util.js';
 import { activitiesOf, touchTool } from '../logic/activities.js';
 import { toolScreen, toolMenu, stepper } from './kit.js';
@@ -43,7 +44,7 @@ registerView('sequence', (r) => {
   const seq = act.sequence;
   const apply = (fn) => { fn(); c.save(); render(); };
   const menu = toolMenu({ items: [
-    { label: 'Importer une séquence (fichier)…', onClick: () => importSeq(c) },
+    { label: 'Importer une séquence (Trame EPS .docx ou fichier PEPS)…', onClick: () => importSeq(c) },
     seq ? { label: 'Exporter la séquence (fichier)', onClick: () => { download(`Séquence ${act.name} ${cls.level || ''}.json`.replace(/\s+/g, ' '), JSON.stringify(SQ.exportSequence(act, cls.level), null, 1)); } } : null,
     seq ? { label: seq.on === false ? 'Utiliser la séquence (Séance du jour)' : 'Ne plus afficher dans la Séance du jour', onClick: () => apply(() => { seq.on = seq.on === false; }) } : null],
   danger: seq ? [{ label: 'Supprimer la séquence', danger: true, onClick: async () => {
@@ -64,7 +65,8 @@ registerView('sequence', (r) => {
       box,
       h('div', { class: 'row', style: { justifyContent: 'center', flexWrap: 'wrap' } },
         btn('Créer la séquence', { icon: 'plus', cls: 'primary', onClick: () => apply(() => { act.sequence = SQ.newSequence(st.n); }) }),
-        btn('Importer un fichier de séquence', { icon: 'upload', onClick: () => importSeq(c) }))));
+        btn('Importer (Trame EPS .docx ou fichier PEPS)', { icon: 'upload', onClick: () => importSeq(c) })),
+      h('p', { class: 'muted small' }, 'Trame EPS préparée sur ordinateur : dans Google Docs, Fichier › Télécharger › Microsoft Word (.docx), puis importez le fichier ici.')));
   }
   if (r.tab === 'seances' || r.sid) return screen(seancesTab(r, c, seq));
   return screen(planTab(c, seq));
@@ -149,15 +151,24 @@ function ficheEditor(r, c, seq, se) {
 
 // ---------- Import ----------
 async function importSeq(c) {
-  const file = await pickFile('.json,application/json');
+  const file = await pickFile('.json,application/json,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document');
   if (!file) return;
-  let list;
-  try { list = SQ.parseSequenceFile(JSON.parse(await file.text())); } catch (e) { toast(e.message || 'Fichier illisible.'); return; }
+  let list; let profile = null;
+  try {
+    if (/\.docx$/i.test(file.name)) {
+      // 2.2 : Trame EPS remplie sur ordinateur (Google Docs › Télécharger › Microsoft Word)
+      const r = trameToSequence(await readDocxTables(await file.arrayBuffer()));
+      list = [{ activity: r.activity, level: r.level, sequence: r.sequence }]; profile = r.profile;
+    } else list = SQ.parseSequenceFile(JSON.parse(await file.text()));
+  } catch (e) { toast(e.message || 'Fichier illisible.'); return; }
   const { cls, act } = c;
   const lv = cls.level;
   const pick = list.find((x) => x.level === lv && SQ.isFilled(x.activity) && x.activity.toLowerCase() === act.name.toLowerCase()) || list.find((x) => x.level === lv) || list[0];
   if (act.sequence && !(await confirmDialog(`Remplacer la séquence actuelle de ${act.name} par celle du fichier (${pick.activity || '?'} ${pick.level || ''}, ${pick.sequence.seances.length} séances) ?`, 'Remplacer', { danger: true }))) return;
   const old = act.sequence;
-  act.sequence = pick.sequence; await c.save(); render();
+  act.sequence = pick.sequence;
+  // caractéristiques de la classe : seulement les cases encore vides
+  if (profile) { const P = SQ.profileOf(cls); for (const [k, v] of Object.entries(profile)) if (v && !String(P[k] || '').trim()) P[k] = v; }
+  await c.save(); render();
   toast(`Séquence importée : ${pick.sequence.seances.length} séances.`, { action: old ? 'Annuler' : null, ms: 9000, onAction: async () => { act.sequence = old; await c.save(); render(); } });
 }

@@ -76,15 +76,15 @@ assert.equal(await page.locator('.actframe [aria-label="Ajouter un outil"]').cou
 assert.equal(await page.locator('.actframe.folded').count(), 1, '1.13 : les autres activités sont des bandeaux');
 await unfold('Handball');
 const hand = page.locator('.actframe', { hasText: 'Handball' });
-await hand.locator('.tooltile').first().click();
+await hand.locator('.acthbtn').first().click();
 assert.equal(await hand.locator('.evrow').count(), 2);
 await page.screenshot({ path: `${SHOTS}/v15-carnet-deplie.png` });
-await hand.locator('.tooltile').first().click();
+await hand.locator('.acthbtn').first().click();
 assert.equal(await hand.locator('.evrow').count(), 0);
 log('plusieurs évaluations : la tuile se déplie / se replie sur place');
 // une seule évaluation : un appui ouvre directement
 await unfold('Badminton');
-await page.locator('.actframe', { hasText: 'Badminton' }).locator('.tooltile').first().click();
+await page.locator('.actframe', { hasText: 'Badminton' }).locator('.acthbtn').first().click();
 await page.waitForSelector('table.grid');
 assert.equal(await route(), 'eval');
 await page.click('[aria-label="Retour"]');
@@ -102,12 +102,12 @@ await page.fill('.dlg input[type=text]', 'Tennis de table');
 assert.equal(await page.locator(".dlg label:has-text(\"Interclasses\")").count(), 0); // outils « plus tard » : absents de la création
 await page.click('.dlg-foot >> text=Créer');
 await page.waitForSelector('.actframe:has-text("Tennis de table")');
-assert.match(await page.locator('.actframe:has-text("Tennis de table") .tooltile').first().textContent(), /Aucune/);
+assert.match(await page.locator('.actframe:has-text("Tennis de table") .acthbtn').first().textContent(), /Nouvelle évaluation/);
 log('nouvelle activité : nom obligatoire, doublon refusé, outils « bientôt » désactivés');
 
 // aucune évaluation : un appui sur la tuile propose d'en créer une, activité présélectionnée
 await unfold('Tennis de table');
-await page.locator('.actframe:has-text("Tennis de table") .tooltile').first().click();
+await page.locator('.actframe:has-text("Tennis de table") .acthbtn').first().click();
 await page.waitForSelector('.dlg select');
 assert.equal(await page.locator('.dlg select').first().locator('option:checked').textContent(), 'Tennis de table');
 assert.equal((await page.textContent('.dlg')).includes('null'), false, 'plus de « null » dans la fenêtre');
@@ -120,7 +120,7 @@ await page.click('[aria-label="Retour"]');
 await page.waitForSelector('.hub');
 await unfold('Tennis de table');
 const tt = page.locator('.actframe:has-text("Tennis de table")');
-assert.match(await tt.locator('.tooltile').first().textContent(), /1 évaluation/);
+assert.match(await tt.locator('.acthbtn').first().textContent(), /^Évaluation$/);
 log('aucune évaluation : la tuile propose d\'en créer une ; l\'évaluation porte le nom choisi');
 
 // « + » : ajouter une évaluation par le menu
@@ -138,14 +138,14 @@ await page.click('.dlg-foot >> text=Enregistrer');
 assert.match(await page.textContent('.evtitle h1'), /Bilan/);
 await page.click('[aria-label="Retour"]');
 await page.waitForSelector('.hub');
-assert.match(await tt.locator('.tooltile').first().textContent(), /2 évaluations/);
-await tt.locator('.tooltile').first().click();
+assert.match(await tt.locator('.acthbtn').first().textContent(), /Évaluations \(2\)/);
+await tt.locator('.acthbtn').first().click();
 assert.deepEqual((await tt.locator('.evrow .t').allTextContents()).sort(), ['Bilan', 'Match de poule']);
 log('« + » → Nouvelle évaluation ; nom modifiable dans l\'évaluation ; liste affichée avec les noms');
 await tt.locator('.evrow', { hasText: 'Bilan' }).locator('[aria-label="Actions"]').click();
 await page.click('.popmenu >> text=Supprimer');
 await page.waitForTimeout(300);
-assert.match(await tt.locator('.tooltile').first().textContent(), /1 évaluation/);
+assert.match(await tt.locator('.acthbtn').first().textContent(), /^Évaluation$/);
 log('évaluation supprimée depuis la liste (annulable)');
 
 // renommer
@@ -156,10 +156,10 @@ await page.locator('.dlg .swatch').nth(3).click();
 await page.click('.dlg-foot >> text=Enregistrer');
 await page.waitForSelector('.actframe:has-text("Ping-pong")');
 await unfold('Ping-pong');
-assert.match(await page.locator('.actframe:has-text("Ping-pong") .tooltile').first().textContent(), /1 évaluation/, 'renommer ne détache pas les évaluations');
+assert.match(await page.locator('.actframe:has-text("Ping-pong") .acthbtn').first().textContent(), /^Évaluation$/, 'renommer ne détache pas les évaluations');
 const frameColor = await page.locator('.actframe:has-text("Ping-pong")').evaluate((el) => el.style.getPropertyValue('--ac'));
 assert.equal(frameColor, '#c2b4ec');
-const tc = await page.locator('.actframe:has-text("Ping-pong") .tooltile').first().evaluate((el) => el.style.getPropertyValue('--tc'));
+const tc = await page.locator('.actframe:has-text("Ping-pong") .acthbtn').first().evaluate((el) => el.style.getPropertyValue('--tc'));
 assert.equal(tc, '#dcd3f3', 'l\'outil Évaluation est toujours lilas');
 assert.equal(await page.evaluate(() => window.__app.repo.list('classes').find((c) => c.name === '3e B').activities.every((a) => /^#/.test(a.color))), true);
 log('activité renommée + couleur de cadre choisie (lilas) ; outil Évaluation toujours rouge pastel');

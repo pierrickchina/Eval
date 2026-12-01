@@ -28,11 +28,23 @@ export function todaySession(K, date) {
 }
 export const courseOf = (K, id) => K.settings.courses.find((c) => c.id === id) || { id, name: '?', balises: 0 };
 
-export function addGroup(K, s, sids, course) {
-  const g = { id: uid(), n: (Math.max(0, ...s.groups.map((x) => x.n)) + 1), sids: sids.slice(), course, start: null, end: null, found: null, sought: courseOf(K, course).balises || null };
+export function addGroup(K, s, sids, course, extra = {}) {
+  const g = { id: uid(), n: (Math.max(0, ...s.groups.map((x) => x.n)) + 1), sids: sids.slice(), course, start: null, end: null, found: null, sought: courseOf(K, course).balises || null, ...extra };
   s.groups.push(g);
   return g;
 }
+/** 2.2 · Défi : deux groupes liés (même parcours, un seul GO, un STOP chacun). */
+export function addDuel(K, s, sidsA, sidsB, course) {
+  const pair = uid();
+  return [addGroup(K, s, sidsA, course, { pair }), addGroup(K, s, sidsB, course, { pair })];
+}
+export const partnerOf = (s, g) => (g.pair ? s.groups.find((x) => x.pair === g.pair && x !== g) || null : null);
+/** Un groupe est « rentré » pour l'affichage quand lui (et son adversaire de défi) est arrivé. */
+export const settled = (s, g) => !!g.end && (!partnerOf(s, g) || !!partnerOf(s, g).end);
+/** 2.2 · Relais : 1er orientation (vert), 2e sprint (rouge), 3e distance (bleu). */
+export const RELAY_LEGS = [{ k: 'orientation', label: 'Orientation', color: '#2e9e5b' }, { k: 'sprint', label: 'Sprint', color: '#d64545' }, { k: 'distance', label: 'Distance', color: '#2f6fd1' }];
+/** Arrivée trop rapide (moins d'une minute) : sans doute une fausse manipulation. */
+export const tooShort = (g) => !!(g.start && g.end && g.end - g.start < 60000);
 export const go = (g, t = now()) => { if (!g.start) { g.start = t; g.end = null; } };
 export const arrive = (g, t = now()) => { if (g.start && !g.end) g.end = t; };
 export const undoArrive = (g) => { g.end = null; };

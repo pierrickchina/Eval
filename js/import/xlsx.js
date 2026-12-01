@@ -12,7 +12,7 @@ async function inflateRaw(data) {
 }
 
 /** Renvoie Map nom → fonction () => Promise<Uint8Array>. */
-function readZipDirectory(b) {
+export function readZipDirectory(b) {
   let eocd = -1;
   for (let i = b.length - 22; i >= Math.max(0, b.length - 70000); i--) {
     if (u32(b, i) === 0x06054b50) { eocd = i; break; }

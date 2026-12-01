@@ -1,7 +1,7 @@
 // Service worker : l'application fonctionne entièrement hors connexion après le 1er chargement.
 // Les données (IndexedDB) ne sont jamais touchées par une mise à jour.
 // À CHAQUE nouvelle version de l'application : incrémenter VERSION.
-const VERSION = 'eps-eval-v2.1';
+const VERSION = 'eps-eval-v2.2';
 
 const ASSETS = [
   './',
@@ -222,6 +222,10 @@ const ASSETS = [
   'js/ui/actModelView.js',
   'js/ui/asView.js',
   'js/ui/badmintonView.js',
+  'js/ui/strategieView.js',
+  'js/logic/strategie.js',
+  'js/ui/floatTimer.js',
+  'js/import/trame.js',
   'js/ui/defiView.js',
   'js/ui/exports.js',
   'js/ui/sequenceView.js',

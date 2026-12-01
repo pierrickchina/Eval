@@ -150,7 +150,7 @@ await page.evaluate(async () => {
 await page.click('[aria-label="Retour"]'); await page.waitForSelector('.toolbar .seg'); // liste ouverte depuis l'accueil (voir plus haut)
 await page.evaluate(async () => (await import('./js/app.js')).go('classPage', { id: window.__app.repo.list('classes')[0].id }));
 await page.waitForSelector('[aria-label="Options de la classe"]');
-await page.click('.actframe .tooltile:has-text("Évaluation")');
+await page.click('.actframe .acthbtn:has-text("valuation")');
 await page.waitForSelector('table.grid');
 await page.click('[aria-label="Options de l\'évaluation"]');
 await page.click('.popmenu >> text=Équipes et groupes de niveau');
@@ -166,12 +166,12 @@ await page.evaluate(async () => {
 });
 await page.evaluate(() => window.__app.route && document.querySelector('.topbar') && (window.__rr = 1));
 await page.click('[aria-label="Retour"]'); await page.waitForSelector('[aria-label="Options de la classe"]');
-await page.click('.actframe .tooltile:has-text("Évaluation")');
+await page.click('.actframe .acthbtn:has-text("valuation")');
 await page.waitForSelector('table.grid');
 await page.waitForSelector('tbody .tag.team:has-text("Les Rouges")');
 log('lien vivant : le renommage d\'une équipe est repris dans l\'évaluation');
 await page.click('[aria-label="Retour"]'); await page.waitForSelector('[aria-label="Options de la classe"]');
-await page.click('.actframe .tooltile:has-text("Évaluation")'); await page.waitForSelector('table.grid');
+await page.click('.actframe .acthbtn:has-text("valuation")'); await page.waitForSelector('table.grid');
 await page.click('[aria-label="Retour"]'); await page.waitForSelector('[aria-label="Options de la classe"]');
 await page.click('[aria-label="Retour"]'); await page.waitForSelector('.home-grid');
 
@@ -212,7 +212,7 @@ await page.click('.topbar >> text=Tout en pause');
 log('chronomètre : ajout, démarrage, pause (' + t.trim() + ')');
 await page.click('[aria-label="Mode affichage (masque les boutons)"]');
 assert.ok(await page.locator('.chrono.display').count());
-await page.click('.sr-back', { force: true });
+await page.click('.cexitbtn'); assert.equal(await page.locator('.chrono.display').count(), 0);
 await page.click('[aria-label="Retour"]');
 await page.waitForSelector('.tooltiles.fav');
 log('mode affichage et retour (à l\'onglet Outils d\'où l\'on vient)');

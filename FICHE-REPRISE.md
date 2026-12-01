@@ -1,4 +1,4 @@
-# PEPS — fiche de reprise (état : version 2.1, 29/11/2026)
+# PEPS — fiche de reprise (état : version 2.2, 01/12/2026)
 
 À lire en premier dans une nouvelle conversation. Elle remplace l'historique.
 
@@ -10,8 +10,8 @@
   - Pour que Claude publie lui-même, l'application Claude doit être installée sur le compte GitHub avec accès au dépôt Eval ; sinon livraison par zip.
 - **Technique** : JS vanilla (modules ES), sans framework ni build. Stockage IndexedDB, service worker `sw.js`.
 - **Tests** :
-  - `node --test tests/*.test.mjs` (160 tests) ;
-  - e2e Playwright `node tests/e2eN.mjs` (N = vide, 2 à 16), après `python3 -m http.server 8765` à la racine ;
+  - `node --test tests/*.test.mjs` (167 tests) ;
+  - e2e Playwright `node tests/e2eN.mjs` (N = vide, 2 à 17), après `python3 -m http.server 8765` à la racine ;
   - si Playwright est installé globalement : `NODE_PATH=<node_modules global> node tests/e2e15.mjs`.
 
 ## 2. Façon de travailler (préférences de l'enseignant)
@@ -63,11 +63,25 @@
 - **Classe** : `cls.profile = { appui, vigilances, suivre }` (jamais affiché dans la Séance du jour) ; élève `plans: ['PAP','PAI','PPS']` ; import Pronote `import/pronote.js` (prénom + initiale seulement).
 - **Modèles d'activité** (`logic/actmodels.js`, `ui/actModelView.js`, route `actModel` param `act`) : meta `actModels[clé] = { name, levels: { '6e'|'5e'|'4e'|'3e'|'np': { roles, teams, secu, fps } } }`. À la création d'une activité : `applyActModel` (rôles → `act.arbitre.roles`, équipes → `act.presets.equipes`, lu avant le préréglage de l'outil).
 - **Parcours de formation** : diapositives sécurité / FPS en images `img/pf/pN.jpg`, table `data/parcours.js` (activité, niveau).
-- **Circuit training** : `data/ctplus.js` (circuits de l'équipe, projets 12 / 8 min, conseils) ; onglets Créer une séance, Conseils ; mode élève (`C.student`, sortie par appui long). **Défi de classe** : `ui/defiView.js`, préréglage `defi`, `act.defi` ou meta `defi:free`.
+- **Circuit training** : `data/ctplus.js` (circuits de l'équipe, projets 12 / 8 min, conseils) ; onglets Créer une séance, Conseils ; mode élève (`C.student`, sortie avec le code enseignant depuis la 2.2). **Défi de classe** : `ui/defiView.js`, préréglage `defi`, `act.defi` ou meta `defi:free`.
 - **Badminton** (`ui/badmintonView.js`) : `act.terrains`, `act.raquettes = { total, num{sid:n}, log[] }`, meta `volant:<actId|free>`.
 - **AS** (`logic/as.js`, `ui/asView.js`) : classe `cls.as = true` en bas de l'accueil ; élève `{ classe, main, sec[], image, certifs, tests, cross, cat? }` ; `cls.asAppels[]` (l'appel choisi devient la Séance du jour : non-présents = absents) ; `cls.asTeams[]` + texte à copier.
 - **Exports** : `import/xlsxWrite.js` (xlsx sans bibliothèque), `ui/exports.js` (classe, AS, interclasses, défi, raquettes) ; partage Android, sinon téléchargement.
 - **Divers** : `ui/zoom.js` (pincement = `zoom` du contenu, meta locale `eps-zoom` par écran) ; icône `rot` unique ; fiches `img/fiches/` (accueil › Fiches) ; Précédent ne ferme l'appli que depuis l'accueil / la page d'une classe (`app.js goBack`).
+
+## 3 ter. Ajouts de la 2.2
+- **Kit** : `block(title, children, { more })` (réglages en blocs, « Plus de réglages » repliés) ; `ui/floatTimer.js` (`floatSet(key, {route, label, text, state, active, hidden})` / `floatClear`) : pastilles des chronos lancés puis quittés ; `chronoView.miniChrono` (chrono de la Séance du jour).
+- **Précédent** (`app.js goBack`) : dialogue → panneau `[data-sheet-close]` → page d'une classe = accueil → onglet secondaire → `[data-back]`. Seul l'accueil laisse fermer l'appli.
+- **Carnet** : `headBtns` (Évaluation / Séquence) ; `sequence` retiré de `GENERAL_TOOLS`. Libellé du bouton : « Nouvelle évaluation » (0), « Évaluation » (1), « Évaluations (n) ».
+- **Évaluation** : tri par `sortMenuBtn` (flèche « Élève ») et en-têtes `.sorth` ; plus de seg de tri.
+- **Circuit** : `wo8Cfg(level)` / `WO8_LEVELS`, circuits `b-wo8-*` ; `QUIZ` (18 vrai/faux) dans `data/ctplus.js` ; code enseignant = `exitCode()` de `selfEval.js` (clé `selfCode`).
+- **Kivaou** (`logic/kivaou.js`) : `addDuel` (deux groupes `pair`), `partnerOf`, `settled`, `RELAY_LEGS`, groupe `relay: true`, `tooShort` (< 1 min).
+- **Stratégie TT** : `logic/strategie.js` (`STRAT`, `pointsForts`, `exemples`), `ui/strategieView.js`, `act.strategie = { v{sid:{reg,place,fort,serv,effet}}, faible{sid:k} }`.
+- **Import Trame EPS** : `import/trame.js` (`readDocxTables`, `trameToSequence`), `readZipDirectory` exporté de `import/xlsx.js` ; profil de classe complété seulement dans les cases vides.
+- **AS** : `teamText(t)` sur le modèle de l'enseignant (`genre`, `rdvLieu`, `repas`, `repasLieu`, `retour`, `materiel`), `teamDefaults`, `fixCollectif` ; `asLogo` = montagnes PEPS dans un anneau orange / bleu.
+- **Icônes de classe** : `paletteFromColor(cls.color)` ; `cls.icon = { shape }` seulement.
+- **Sauvegarde** : `exportAll().prefs` = clés localStorage `eps-*` sauf route / reprise / verrou ; `writePrefs` (remplacement : toutes ; fusion : celles absentes).
+- **Tests** : `tests/v22.test.mjs`, `tests/e2e17.mjs` (+ `tests/fixtures/trame-test.docx`), helpers `inModel`, `dragEl` dans `tests/nav.mjs`.
 
 ## 4. Outils (v2.0)
 - **Pour toutes les activités** : Évaluation, Chronomètre, Équipes, Tournoi, Interclasses, Rotation d'ateliers, Certificat de rôle.
@@ -80,7 +94,7 @@
 | Jeux athlétiques et Duathlon | Mario Kart (V1 / V2 / V3), Test VMA (Léger navette 20 m), Fiches Duathlon (onglet principal = niveau de la classe) |
 | Circuit training | Circuit training (chrono, exercices, circuits, Défi de classe) |
 | Boxe et lutte | Boxe française · rotation (même moteur que la rotation d'ateliers, onglet Fiche), Rings, Kabaddi |
-| Tennis de table | Tables, Montée de niveau |
+| Tennis de table | Tables, Montée de niveau, Stratégie (2.2) |
 | Course d'orientation | Kivaou |
 
 - **Préréglages** (Réglages › Préréglages équipe EPS) : Chronomètre, Équipes, Tournoi, Interclasses, Rotation d'ateliers, Circuit training, Tables, Rings, Kivaou, Mario Kart, Kabaddi, Boxe française.
@@ -92,6 +106,7 @@
   - pack d'activité à partager entre collègues : il faut d'abord l'expliquer en détail à l'enseignant ;
   - Acrosport : fiche de figures et juge FIT / ART.
 - **Plus tard** : évaluation de course d'orientation reliée aux résultats de Kivaou (une grille, pas un nouvel outil) ; évaluation badminton.
+- **À valider (2.2)** : défi et relais Kivaou en vrai, lisibilité des tuiles compactes, import .docx de ses vraies trames.
 - **À venir (2.1)** : fichiers de séquences proposés d'après ses documents Drive, à importer lui-même (rien d'intégré à l'appli) ; bug « résultats qui se superposent » non reproduit (attendre une capture).
 - **Refusées** (ne pas reproposer) :
   - séance du jour automatique selon l'emploi du temps ;

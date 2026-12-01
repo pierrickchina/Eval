@@ -38,7 +38,9 @@ registerView('actModel', (r) => {
     h('div', { class: 'grow' }, h('b', null, m.name), h('div', { class: 'muted small' }, Object.keys(m.levels || {}).join(' · '))),
     btn('Modifier', { cls: 'small', onClick: () => go('modelEdit', { id: m.id }) })))
     : h('p', { class: 'muted small' }, `Aucune grille d'évaluation ${tab === 'np' ? '' : `en ${lvLabel} `}pour cette activité.`),
-  btn('Nouvelle grille d\'évaluation', { icon: 'plus', cls: 'small', onClick: () => go('modelEdit', { id: null, activity: name }) })];
+  h('div', { class: 'row wrap' },
+    btn('Nouvelle grille d\'évaluation', { icon: 'plus', cls: 'small', onClick: () => go('modelEdit', { id: null, activity: name }) }),
+    btn('Importer un tableau de compétences (CSV / Excel)', { icon: 'upload', cls: 'small', onClick: () => go('import', { activity: name }) }))];
 
   // Rôles (Certificat de rôle)
   const roles = L.roles || defaultRoles(name);

@@ -131,21 +131,50 @@ export function mergeInscriptions(cls, list) {
 
 // ---------- Équipes de compétition ----------
 export const teamsOf = (cls) => (Array.isArray(cls.asTeams) ? cls.asTeams : (cls.asTeams = []));
-export const newTeam = (sport = 'Futsal', cat = 'all') => ({ id: uid(), name: `${sport} ${CATS[cat] || ''}`.trim(), sport, cat, date: '', lieu: '', rdv: '', retour: '', materiel: 'Tenue de sport, baskets, gourde', piquenique: false, meteo: true, members: [], createdAt: now() });
-/** Texte à copier-coller (mail aux familles) : phrases courtes et simples. */
-export function teamText(t, nameOf, fmt = (d) => d) {
-  const L = [];
-  L.push('Bonjour,', '');
-  L.push(`Votre enfant participe à la compétition UNSS de ${t.sport}${t.cat && CATS[t.cat] ? ` (${CATS[t.cat].toLowerCase()})` : ''}.`);
-  if (t.date) L.push(`Date : ${fmt(t.date)}.`);
-  if (t.lieu) L.push(`Lieu : ${t.lieu}.`);
-  if (t.rdv) L.push(`Rendez-vous : ${t.rdv}.`);
-  if (t.retour) L.push(`Retour prévu vers : ${t.retour}.`);
-  if (t.materiel) L.push(`Matériel : ${t.materiel}.`);
-  if (t.piquenique) L.push('Prévoir un pique-nique.');
-  if (t.meteo) L.push('Prévoir une tenue adaptée à la météo.');
-  L.push('', `Équipe (${t.members.length}) :`);
-  for (const m of t.members) L.push(`- ${nameOf(m.sid)}${m.roles?.length ? ` (${m.roles.map((r) => ROLES[r].toLowerCase()).join(', ')})` : ''}`);
-  L.push('', 'Merci.', 'L\'équipe EPS de l\'AS');
-  return L.join('\n');
+export const GENRES = { G: 'garçons', F: 'filles', X: 'mixte' };
+export const REPAS = {
+  both: 'les élèves peuvent soit apporter un pique-nique, soit avoir déjà déjeuné avant de partir.',
+  pn: 'les élèves apportent un pique-nique.',
+  done: 'les élèves déjeunent avant de partir.',
+  none: '',
+};
+export const newTeam = (sport = 'Handball', cat = 'all') => ({ id: uid(), name: `${sport} ${CATS[cat] || ''}`.trim(), sport, cat, genre: 'G', date: '', lieu: '',
+  rdvLieu: 'devant le collège au Pré-Saint-Gervais', rdv: '', repas: 'both', repasLieu: '', retour: '', materiel: 'la tenue de sport, des baskets d\'intérieur et une bouteille d\'eau', members: [], createdAt: now() });
+const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+/** « ce mercredi 18 novembre » */
+export function dayText(iso) {
+  if (!iso) return '';
+  const d = new Date(`${iso}T12:00:00`);
+  return `ce ${JOURS[d.getDay()]} ${d.getDate()} ${MOIS[d.getMonth()]}`;
+}
+/** Texte à copier-coller pour les familles, sur le modèle de l'enseignant. */
+export function teamDefaults(t) {
+  t.genre ??= 'G'; t.rdvLieu ??= 'devant le collège au Pré-Saint-Gervais'; t.repas ??= 'both'; t.repasLieu ??= '';
+  if (!t.materiel || t.materiel === 'Tenue de sport, baskets, gourde') t.materiel = 'la tenue de sport, des baskets d\'intérieur et une bouteille d\'eau';
+  return t;
+}
+/** Règle AS : handball ou futsal => activité principale « Sport collectif ». */
+export function fixCollectif(s) {
+  s.sec ||= [];
+  if (s.sec.some((x) => x === 'Handball' || x === 'Futsal')) s.main = 'Sport collectif';
+  if (/^(handball|futsal)$/i.test(s.main || '')) { const x = /futsal/i.test(s.main) ? 'Futsal' : 'Handball'; s.main = 'Sport collectif'; if (!s.sec.includes(x)) s.sec.unshift(x); }
+  return s;
+}
+export function teamText(t) {
+  const sport = String(t.sport || '').toLowerCase();
+  const cat = t.cat && CATS[t.cat] && t.cat !== 'A' ? ` ${CATS[t.cat].toLowerCase().replace(/s$/, 's')}` : '';
+  const genre = t.genre && GENRES[t.genre] && t.genre !== 'X' ? ` ${GENRES[t.genre]}` : '';
+  const de = /^[aeiouyéè]/i.test(sport) ? 'd\'' : 'de ';
+  const L = ['Bonjour à tous et toutes,'];
+  L.push(`Nous emmenons une équipe ${de}${sport}${cat}${genre} à un match${t.date ? ` ${dayText(t.date)}` : ''}${t.lieu ? ` (${t.lieu})` : ''}.`);
+  L.push('Organisation :');
+  if (t.rdv || t.rdvLieu) L.push(`- Rendez-vous${t.rdvLieu ? ` ${t.rdvLieu}` : ''}${t.rdv ? ` à ${t.rdv}` : ''}.`);
+  if (t.repas && REPAS[t.repas]) L.push(`- Repas : ${REPAS[t.repas]}${t.repasLieu && t.repas !== 'done' ? ` Ceux qui ont un pique-nique le mangeront à l'arrivée ${t.repasLieu}.` : ''}`);
+  if (t.retour) L.push(`- Retour prévu ${t.retour}.`);
+  L.push('');
+  L.push('Merci à tous de me confirmer votre présence en répondant à ce mail dès que possible.');
+  if (t.materiel) L.push(`Pensez à prévoir ${t.materiel}.`);
+  L.push('Cordialement');
+  return L.join('\n').replace(/ {2,}/g, ' ');
 }

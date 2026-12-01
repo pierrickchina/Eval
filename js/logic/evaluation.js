@@ -119,7 +119,7 @@ export function orderedStudents(ev, { sort = 'list', dir = 'asc', filter = null,
   let list = ev.students.slice();
   if (filter) list = list.filter((s) => ev.membership?.[s.id]?.[filter.type] === filter.id);
   const alpha = (a, b) => collator.compare(studentLabel(a), studentLabel(b));
-  if (sort === 'alpha') list.sort(alpha);
+  if (sort === 'alpha') list.sort(dir === 'desc' ? (a, b) => alpha(b, a) : alpha);
   else if (sort === 'teams' || sort === 'levels') {
     const type = sort === 'teams' ? 'team' : 'level';
     const order = ev.groups.filter((g) => g.type === type).map((g) => g.id);

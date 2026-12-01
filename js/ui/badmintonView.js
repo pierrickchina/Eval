@@ -10,6 +10,7 @@ import { practices } from '../logic/today.js';
 import { toolScreen, toolMenu, stepper, optRow, seg, settingsDialog } from './kit.js';
 import { registerPreset, presetOrDefault } from './presets.js';
 import { buzz } from './foundations.js';
+import { attachDrag } from './drag.js';
 
 function classCtx(r, tool) {
   const cls = app.repo.get('classes', r.classId);
@@ -29,7 +30,6 @@ registerPreset('terrains', { def: () => ({ courts: 6, format: 'simple' }),
     optRow('Format', seg([['simple', 'Simple'], ['double', 'Double']], S.format, (k) => { S.format = k; repaint(); }))],
   summary: (p) => `${p.courts} terrains · ${p.format === 'double' ? 'double' : 'simple'}` });
 
-const T = { sel: null };
 registerView('terrains', (r) => {
   const c = classCtx(r, 'terrains');
   if (!c) return needClass(r, 'Terrains');
@@ -51,12 +51,11 @@ registerView('terrains', (r) => {
     ids.forEach((sid, i) => { D.place[sid] = (i % k) + 1; });
     buzz('change');
   });
-  const tapChip = (sid) => { T.sel = T.sel === sid ? null : sid; render(); };
-  const drop = (n) => { if (!T.sel) return; const sid = T.sel; T.sel = null; apply(() => { if (n) D.place[sid] = n; else delete D.place[sid]; }); };
-  const chip = (s) => h('button', { type: 'button', class: `schip ${T.sel === s.id ? 'sel' : ''}`, onClick: (e) => { e.stopPropagation(); tapChip(s.id); } }, studentLabel(s));
+  // 2.2 : on glisse les prénoms (toucher ne fait rien) ; placement libre par défaut
+  const chip = (s) => h('div', { class: 'schip', 'data-sid': s.id, role: 'button', tabindex: 0 }, studentLabel(s));
   const courts = Array.from({ length: S.courts }, (_, i) => i + 1).map((n) => {
     const list = on(n);
-    return h('section', { class: `bdcourt ${T.sel ? 'target' : ''} ${list.length > per ? 'over' : ''}`, role: 'button', tabindex: 0, onClick: () => drop(n) },
+    return h('section', { class: `bdcourt ${list.length > per ? 'over' : ''}`, 'data-zone': String(n) },
       h('header', null, h('b', null, `T${n}`), h('span', { class: 'muted small' }, `${list.length}/${per}`)),
       h('div', { class: 'bdplayers' }, list.map(chip)));
   });
@@ -68,10 +67,14 @@ registerView('terrains', (r) => {
     tools: [seg([['simple', 'Simple'], ['double', 'Double']], S.format, (k) => apply(() => { S.format = k; })),
       stepper('Terrains', S.courts, (v) => apply(() => { S.courts = v; }), { min: 1, max: 12, text: `${S.courts} terrains` }),
       btn('Répartir au hasard', { icon: 'shuffle', cls: 'primary', onClick: shuffle })],
-    body: [h('div', { class: `zone tz zfree bdpool ${T.sel ? 'target' : ''}`, role: 'button', tabindex: 0, onClick: () => drop(null) },
-      h('b', { class: 'zlabel' }, `À placer (${pool.length})`), pool.length ? pool.map(chip) : h('span', { class: 'muted small' }, 'Tout le monde joue.'),
-      T.sel ? h('span', { class: 'bdhint' }, 'Touchez un terrain pour y mettre l\'élève choisi') : h('span', { class: 'bdhint muted' }, 'Touchez un prénom, puis un terrain')),
-    h('div', { class: 'bdgrid scroll', 'data-keep': 'bd', style: { '--n': S.courts } }, courts)] });
+    body: (() => {
+      const root = h('div', { class: 'bdroot' }, h('div', { class: 'zone tz zfree bdpool', 'data-zone': 'pool' },
+        h('b', { class: 'zlabel' }, `À placer (${pool.length})`), pool.length ? pool.map(chip) : h('span', { class: 'muted small' }, 'Tout le monde joue.'),
+        h('span', { class: 'bdhint muted' }, 'Glissez un prénom sur un terrain')),
+      h('div', { class: 'bdgrid scroll', 'data-keep': 'bd', style: { '--n': S.courts } }, courts));
+      attachDrag(root, (sid, zone) => apply(() => { if (zone === 'pool') delete D.place[sid]; else D.place[sid] = Number(zone); }), () => {});
+      return root;
+    })() });
 });
 
 // =====================================================================

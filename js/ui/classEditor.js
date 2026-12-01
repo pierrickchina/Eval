@@ -2,7 +2,7 @@
 import { app, registerView, go, render, back as navBack } from '../app.js';
 import { h, btn, iconBtn, toast, openDialog, popMenu, pickFile, confirmDialog } from './dom.js';
 import { collator, now } from '../util.js';
-import { classIconSvg, classIconOf, ICON_SHAPES, ICON_PALETTES, PALETTE_NAMES } from './classIcon.js';
+import { classIconSvg, classIconOf, ICON_SHAPES } from './classIcon.js';
 import { SCHOOL_LEVELS, CLASS_COLORS, newClass, newStudent, studentLabel, GENDERS, GENDER_CYCLE, genderLabel, genderRank, parseStudentLine, PLANS } from '../data/schema.js';
 import { PROFILE_FIELDS, profileOf } from '../logic/sequence.js';
 import { parsePronote, readTextFile } from '../import/pronote.js';
@@ -153,14 +153,14 @@ function pasteDialog(c, persist) {
   });
 }
 
-/** Icône de la classe : le symbole et la palette se choisissent séparément. */
+/** Icône de la classe (2.2) : on choisit le symbole ; ses couleurs suivent la couleur de la classe. */
 function iconPicker(c, persist) {
   const cur = classIconOf(c);
-  const set = async (patch) => { c.icon = { ...cur, ...patch }; if (c.name) await persist(); render(); };
+  const set = async (patch) => { c.icon = { shape: cur.shape, ...patch }; if (c.name) await persist(); render(); };
   return h('div', { style: { marginTop: '14px' } },
     h('div', { class: 'muted small', style: { fontWeight: 600, marginBottom: '6px' } }, 'Icône'),
     h('div', { class: 'iconpick' }, ICON_SHAPES.map(([k, label]) => h('button', { type: 'button', class: `ipk ${cur.shape === k ? 'on' : ''}`, 'aria-label': label, title: label, onClick: () => set({ shape: k }) }, classIconSvg({ ...cur, shape: k }, 48)))),
-    h('div', { class: 'iconpick' }, Object.keys(ICON_PALETTES).map((k) => h('button', { type: 'button', class: `ipk ${cur.palette === k ? 'on' : ''}`, 'aria-label': `Couleurs ${PALETTE_NAMES[k]}`, title: PALETTE_NAMES[k], onClick: () => set({ palette: k }) }, classIconSvg({ ...cur, palette: k }, 48)))));
+    h('p', { class: 'muted small' }, 'Les couleurs de l\'icône suivent la couleur de la classe. Le duo orange et bleu est réservé à l\'AS.'));
 }
 
 // ---------- 2.1 : import Pronote (prénom + initiale, genre, PAP / PAI / PPS) ----------

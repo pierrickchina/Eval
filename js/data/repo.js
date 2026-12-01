@@ -110,6 +110,7 @@ export class Repo {
   }
 
   // ---- Sauvegarde JSON complète ----
+  // (les préférences de l'appareil, rangées dans localStorage, voyagent avec la sauvegarde depuis la 2.2)
 
   exportAll() {
     return {
@@ -121,6 +122,7 @@ export class Repo {
       classes: this.all('classes').map(clone),
       evaluations: this.all('evaluations').map(clone),
       freetools: this.all('freetools').map(clone),
+      prefs: readPrefs(), // 2.2 : réglages d'affichage de l'appareil (zoom, chrono, volets repliés…)
     };
   }
 
@@ -152,7 +154,31 @@ export class Repo {
         } else if (rec.updatedAt !== loc.updatedAt) report.keptLocal++;
       }
     }
+    writePrefs(obj.prefs, mode === 'replace');
     this._emit({ store: '*' });
     return report;
   }
+}
+
+// ---------- 2.2 : préférences de l'appareil dans la sauvegarde ----------
+/** Clés localStorage passagères : jamais sauvegardées (route en cours, verrou du mode élève). */
+const PREF_SKIP = /^eps-(route|last-route|resume|selfeval-lock|lock)/;
+export function readPrefs(ls = globalThis.localStorage) {
+  const out = {};
+  try {
+    for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (k && k.startsWith('eps-') && !PREF_SKIP.test(k)) out[k] = ls.getItem(k); }
+  } catch { /* pas de stockage local (tests) */ }
+  return out;
+}
+/** Restaure les préférences : en remplacement, toutes ; en fusion, seulement celles absentes de l'appareil. */
+export function writePrefs(prefs, replace = false, ls = globalThis.localStorage) {
+  if (!prefs || typeof prefs !== 'object') return 0;
+  let n = 0;
+  try {
+    for (const [k, v] of Object.entries(prefs)) {
+      if (!k.startsWith('eps-') || PREF_SKIP.test(k) || typeof v !== 'string') continue;
+      if (replace || ls.getItem(k) == null) { ls.setItem(k, v); n++; }
+    }
+  } catch { /* pas de stockage local (tests) */ }
+  return n;
 }

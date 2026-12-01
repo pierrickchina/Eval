@@ -10,13 +10,14 @@ import { planBadges } from './badges.js';
 import { activitiesOf } from '../logic/activities.js';
 import { teamsOnly, teamLabel, teamColorId, vestOf } from '../logic/teams.js';
 import { buzz } from './foundations.js';
-import { seg } from './kit.js';
+import { seg, heartbeat, setText } from './kit.js';
+import { miniChrono } from './chronoView.js';
 import * as TD from '../logic/today.js';
 import * as SQ from '../logic/sequence.js';
 
 const D = { last: null, shown: null, sort: 'name' };
 // Panneaux repliables : le choix est gardé sur la tablette
-const FOLD = { draw: 'eps-draw-fold', teams: 'eps-teams-fold', list: 'eps-list-fold', fiche: 'eps-fiche-fold', draft: 'eps-draft-fold' };
+const FOLD = { mini: 'eps-mini-fold', draw: 'eps-draw-fold', teams: 'eps-teams-fold', list: 'eps-list-fold', fiche: 'eps-fiche-fold', draft: 'eps-draft-fold' };
 const folded = (k) => { try { return localStorage.getItem(FOLD[k]) === '1'; } catch { return false; } };
 const setFolded = (k, v) => { try { localStorage.setItem(FOLD[k], v ? '1' : '0'); } catch { /* */ } };
 
@@ -140,12 +141,31 @@ export function todayTab(cls) {
         h('b', null, teamLabel(lt.set, t)), h('span', null, t.members.map((sid) => { const s = cls.students.find((x) => x.id === sid); return s ? (TD.practices(cls, sid) ? studentLabel(s) : `(${studentLabel(s)})`) : null; }).filter(Boolean).join(', ')))))]
       : h('p', { class: 'muted small' }, 'Aucune composition pour l\'instant (outil Équipes d\'une activité).') });
 
+  // ---------- 2.2 : petit chrono / minuteur (les mêmes panneaux que l'outil Chronomètre) ----------
+  const MC = miniChrono;
+  const mp = MC.panel();
+  const chronoRoute = { name: 'chrono', from: 'classPage', classId: cls.id };
+  const mcApply = (fn) => { fn(); if (MC.running()) MC.float(chronoRoute, (rt) => rt.name === 'classPage' && rt.tab === 'today'); render(); };
+  if (mp) heartbeat(() => { const el = document.querySelector('.tdmc b.mcd'); if (el) { setText(el, MC.text(mp)); el.parentElement.dataset.st = MC.state(mp); } }, 300);
+  const mini = foldPanel('mini', 'Chrono', { cls: 'tdmini',
+    mini: mp ? h('b', { class: 'mcmini' }, MC.text(mp)) : null,
+    body: mp ? h('div', { class: 'tdmc', 'data-st': MC.state(mp) },
+      h('b', { class: 'mcd' }, MC.text(mp)),
+      h('div', { class: 'row wrap' },
+        btn(MC.state(mp) === 'run' || MC.state(mp) === 'warn' ? 'Pause' : 'Démarrer', { icon: MC.state(mp) === 'run' || MC.state(mp) === 'warn' ? 'pause' : 'play', cls: 'primary small', onClick: () => mcApply(() => MC.toggle(mp)) }),
+        mp.mode === 'timer' ? btn('+1 min', { cls: 'small', onClick: () => mcApply(() => MC.plus(mp, 60000)) }) : null,
+        iconBtn('reset', 'Remettre à zéro', () => mcApply(() => MC.reset(mp)), 'sm'),
+        iconBtn('expand', 'Afficher en grand', () => { if (MC.running()) MC.float(chronoRoute); go('chrono', { from: 'classPage', classId: cls.id }); }, 'sm'),
+        iconBtn('trash', 'Retirer', () => mcApply(() => MC.remove(mp)), 'sm')))
+      : h('div', { class: 'row wrap' }, btn('Chrono', { icon: 'chrono', cls: 'small', onClick: () => mcApply(() => MC.add('chrono', 0)) }),
+        [1, 3, 5, 10].map((m) => btn(`${m} min`, { cls: 'small', onClick: () => mcApply(() => MC.add('timer', m * 60000)) }))) });
+
   const done = SQ.journalOf(cls).some((j) => j.date === todayISO() && j.actId === (act?.id || null));
   return h('div', { class: 'today grow' },
     h('div', { class: 'tdmain scroll', 'data-keep': 'td-main' }, fiche, list),
     h('aside', { class: 'tdside scroll', 'data-keep': 'td-side' },
       btn(done ? 'Séance terminée · modifier le bilan' : 'Fin de séance', { icon: 'check', cls: `${done ? '' : 'primary'} tdend`, onClick: () => endDialog(cls, act, students) }),
-      draft, draw, teams,
+      mini, draft, draw, teams,
       c.absent + c.inapte ? btn('Tout le monde présent', { cls: 'small soft', onClick: () => { const snap = { ...T.status }; T.status = {}; save(); render(); toast('Tout le monde est présent aujourd\'hui (les inaptitudes longues restent).', { action: 'Annuler', ms: 8000, onAction: () => { T.status = snap; save(); render(); } }); } }) : null));
 }
 

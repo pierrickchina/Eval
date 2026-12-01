@@ -22,7 +22,7 @@ let n = 0;
 /** SVG de l'icône (carré 512, mêmes formes que le logo). */
 export function classIconSvg(spec = DEFAULT_ICON, size = 56) {
   const shape = ICON_SHAPES.some(([k]) => k === spec?.shape) ? spec.shape : 'duo';
-  const [sky, m1, m2, mid] = ICON_PALETTES[spec?.palette] || ICON_PALETTES.sable;
+  const [sky, m1, m2, mid] = spec?.color ? paletteFromColor(spec.color) : ICON_PALETTES[spec?.palette] || ICON_PALETTES.sable;
   const svg = el('svg', { viewBox: '0 0 512 512', width: size, height: size, 'aria-hidden': 'true', class: 'clsicon' });
   const id = `ci${++n}`;
   const defs = el('defs', {});
@@ -51,10 +51,29 @@ export function classIconSvg(spec = DEFAULT_ICON, size = 56) {
   return svg;
 }
 
-const PAL_KEYS = Object.keys(ICON_PALETTES);
-/** Icône d'une classe ; par défaut : deux montagnes, palette choisie d'après la couleur de la classe (stable). */
+// ---------- 2.2 : les couleurs de l'icône découlent de la couleur de la classe ----------
+function hexToHsl(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+  if (!m) return [200, 50, 70];
+  const n = parseInt(m[1], 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+  let h = 0, s = 0;
+  if (d) {
+    s = d / (1 - Math.abs(2 * l - 1));
+    h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h = (h * 60 + 360) % 360;
+  }
+  return [Math.round(h), Math.round(s * 100), Math.round(l * 100)];
+}
+const hsl = (h, s, l) => `hsl(${Math.round((h + 360) % 360)} ${Math.round(s)}% ${Math.round(l)}%)`;
+/** [ciel, montagne claire, montagne foncée, face intermédiaire], tous de la même famille de teinte. */
+export function paletteFromColor(color) {
+  const [hh, ss] = hexToHsl(color);
+  const s = Math.max(ss, 25); // un gris garde un peu de couleur
+  if (ss < 8) return ['hsl(220 14% 92%)', 'hsl(220 10% 80%)', 'hsl(220 10% 42%)', 'hsl(220 10% 62%)'];
+  return [hsl(hh, Math.min(s, 70), 93), hsl(hh + 12, Math.min(s, 80), 80), hsl(hh - 6, Math.min(s, 55), 45), hsl(hh, Math.min(s, 65), 66)];
+}
+/** Icône d'une classe : symbole choisi (deux montagnes par défaut), couleurs tirées de la couleur de la classe. */
 export function classIconOf(cls) {
-  if (cls?.icon?.shape) return cls.icon;
-  const k = [...String(cls?.color || cls?.id || '')].reduce((a, ch) => a + ch.charCodeAt(0), 0);
-  return { shape: 'duo', palette: PAL_KEYS[k % PAL_KEYS.length] };
+  return { shape: cls?.icon?.shape || 'duo', color: cls?.color || '#a5d0f2' };
 }

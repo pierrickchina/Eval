@@ -56,6 +56,8 @@ export const TOOLS = {
     help: ['Chaque élève garde le même numéro de raquette pour toute la séquence.', 'Au prêt, l\'élève dit l\'état de sa raquette : satisfaisant, à surveiller, dégradé ou hors service. L\'historique est gardé.', 'L\'onglet Matériel liste les raquettes à réparer ou à remplacer.'] },
   volant: { label: 'Zones de chute', icon: 'shuttlecock', color: '#d9e4f2', family: 'raquette', available: true, free: true, route: 'volant', hint: 'Carte de chaleur des volants tombés',
     help: ['Touchez le terrain à l\'endroit où chaque volant tombe : une carte de chaleur se forme.', 'Une carte par élève ou par groupe (onglets). « Effacer » repart de zéro.'] },
+  strategie: { label: 'Stratégie', icon: 'strategy', color: '#d8ead2', family: 'raquette', available: true, route: 'strategie', hint: 'Points forts, point faible, quoi jouer',
+    help: ['Fiches : pour chaque élève, touchez une case pour donner sa maîtrise de 1 à 5 dans chaque type de jeu. Le point fort est la valeur la plus haute.', 'Le point faible se choisit dans la liste, au bout de la ligne.', 'Exemples : choisissez le point fort et / ou le point faible d\'un adversaire, la stratégie de la fiche s\'affiche.'] },
   vma: { label: 'Test VMA', icon: 'shuttle', color: '#f3e3b8', family: 'course', available: true, free: true, route: 'vma', hint: 'Léger navette 20 m, bips et allures',
     help: ['Léger navette 20 m : départ 8,5 km/h, +0,5 km/h par palier d\'1 minute. La tablette donne les bips.', 'Quand un élève s\'arrête, touchez son prénom (ou notez le palier) : sa VMA s\'affiche.', 'Tableau d\'allures : distance à parcourir en 30 s, 1 min et 3 min selon le % de VMA.'] },
 };
@@ -68,7 +70,7 @@ export function toolsForActivity(name) {
   const t = ['evaluation'];
   if (/circuit|\bct\b|renfo/.test(n)) t.push('circuit', 'defi');
   if (/badminton|\bbad\b/.test(n)) t.push('terrains', 'raquettes', 'volant');
-  if (/tennis de table|ping|\btt\b/.test(n)) t.push('tables', 'montee');
+  if (/tennis de table|ping|\btt\b/.test(n)) t.push('tables', 'montee', 'strategie');
   if (/boxe|\bbf\b/.test(n)) t.push('rings', 'boxefps');
   if (/lutte|judo|combat/.test(n)) t.push('rings', 'chrono');
   if (/kabaddi/.test(n)) t.push('kabaddi');
@@ -84,21 +86,21 @@ export function toolsForActivity(name) {
 /** Outils « pour toutes les activités » de l'onglet Outils de l'accueil (2.0 : une seule grille, les outils propres à une activité à part). */
 export const TOOL_SECTIONS = { all: ['chrono', 'equipes', 'tournoi', 'interclasses', 'rotation', 'arbitre'] };
 /** Outils généraux : proposés dans toutes les activités. */
-export const GENERAL_TOOLS = ['evaluation', 'sequence', 'chrono', 'equipes', 'tournoi', 'arbitre', 'rotation'];
+export const GENERAL_TOOLS = ['evaluation', 'chrono', 'equipes', 'tournoi', 'arbitre', 'rotation'];
 /** Outils spécialisés : les activités auxquelles ils sont liés (un outil peut servir à plusieurs activités). */
 export const TOOL_GROUPS = [
   { label: 'Jeux athlétiques et Duathlon', re: /jeux? athl|duathlon|athle/, tools: ['mariokart', 'vma', 'duathlon'] },
   { label: 'Circuit training', re: /circuit|\bct\b|renfo/, tools: ['circuit', 'defi'] },
   { label: 'Badminton', re: /badminton|\bbad\b/, tools: ['terrains', 'raquettes', 'volant'] },
   { label: 'Boxe et lutte', re: /boxe|\bbf\b|lutte|judo|combat/, tools: ['boxefps', 'rings', 'kabaddi'] },
-  { label: 'Tennis de table', re: /tennis de table|ping|\btt\b/, tools: ['tables', 'montee'] },
+  { label: 'Tennis de table', re: /tennis de table|ping|\btt\b/, tools: ['tables', 'montee', 'strategie'] },
   { label: 'Course d\'orientation', re: /orientation|\bco\b/, tools: ['kivaou'] },
 ];
 /** Activité(s) d'un outil spécialisé, en clair (onglet Outils de l'accueil). */
 export const toolActivityLabel = (type) => TOOL_GROUPS.filter((g) => g.tools.includes(type)).map((g) => g.label).join(' · ');
 const TOOL_ACTS = {
   mariokart: /jeux? athl|duathlon/, vma: /jeux? athl|duathlon/, duathlon: /duathlon/,
-  circuit: /circuit|\bct\b|renfo|boxe|\bbf\b/, kivaou: /orientation|\bco\b/, tables: /tennis de table|ping|\btt\b/, montee: /tennis de table|ping|\btt\b/,
+  circuit: /circuit|\bct\b|renfo|boxe|\bbf\b/, kivaou: /orientation|\bco\b/, tables: /tennis de table|ping|\btt\b/, montee: /tennis de table|ping|\btt\b/, strategie: /tennis de table|ping|\btt\b/,
   defi: /circuit|\bct\b|renfo/, terrains: /badminton|\bbad\b/, raquettes: /badminton|\bbad\b/, volant: /badminton|\bbad\b/,
   kabaddi: /boxe|\bbf\b|lutte|kabaddi/, rings: /boxe|\bbf\b|lutte|judo|combat/, boxefps: /boxe|\bbf\b/,
 };

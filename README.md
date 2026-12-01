@@ -25,6 +25,20 @@ L'installation en PWA, le mode hors connexion et la connexion Google exigent une
 
 Netlify, Cloudflare Pages ou tout hébergement statique HTTPS conviennent aussi.
 
+### Nouveautés de la version 2.2
+- **Carnet de bord** : boutons **Évaluation** et **Séquence** dans le bandeau de l'activité dépliée (la séquence n'est plus un outil à cocher) ; Précédent sur la page d'une classe revient toujours à l'accueil.
+- **Évaluation** : tri par la petite flèche à côté de « Élève » (A → Z, Z → A, ordre de la liste, équipes, groupes de niveau, résultats), onglets de tri retirés ; le panneau du bas ne bouge plus quand le brouillon se remplit ; Précédent ferme la fiche d'un élève.
+- **Séance du jour** : petit chrono / minuteur (« en grand » ouvre le Chronomètre), plus de grands vides quand les volets sont repliés.
+- **Chrono flottant** : un chrono, un minuteur ou un circuit lancé puis quitté reste affiché dans une pastille, partout dans l'appli ; un appui rouvre l'outil.
+- **Circuit training** : réglages cachés pendant le travail, réglages rangés en blocs, liste des circuits lisible, **8 min WO** d'après la présentation « Circuit Training » (4 exercices × 2 tours, niveaux 35/25, 40/20, 45/15, un circuit par axe), mode élève quitté avec le **code enseignant** (Réglages), **quiz Vrai / Faux et vote de la classe** (18 questions, 3e).
+- **Tables, Rings, Terrains** : placement libre toujours présélectionné, élèves déplacés seulement par glisser-déposer, « Enregistrer, finir plus tard ».
+- **Kivaou** : cartes à ordre fixe, noms plus grands sans numéro de groupe, **Défi** (« Contre », carte double, un GO, un STOP par côté), **Relais** (orientation vert, sprint rouge, distance bleu), arrivée en moins d'une minute supprimée (avec Annuler), suppression d'un résultat.
+- **Tennis de table · Stratégie** (nouvel outil, 3e) : maîtrise de 1 à 5 sur 5 pictogrammes (jeu régulier, placé, fort, service, effet), point fort déduit, point faible au choix ; onglet Exemples avec les stratégies de la fiche verso.
+- **Séquence** : import de la **Trame EPS** remplie sur ordinateur (Google Docs › Télécharger › .docx).
+- **AS** : logo PEPS dans un anneau orange et bleu ; handball / futsal = « Sport collectif » + le sport ; texte de compétition sur le modèle de l'enseignant (date, rendez-vous, repas, retour, confirmation, tenue).
+- **Accueil › Outils** : outils du carnet en version compacte ; **icônes de classe** dont les couleurs suivent la couleur de la classe ; Réglages › Classes : bouton Importer ; Réglages › Modèles : « Nouvelle grille » et « Importer un tableau » dans chaque modèle.
+- **Sauvegarde** : les préférences de l'appareil (zoom, volets, chrono…) voyagent avec la sauvegarde.
+
 ### Nouveautés de la version 2.1
 - **Séance du jour** : la fiche de la séance du jour en premier (cases remplies seulement), appel repliable (présent → absent → inapte), « inapte jusqu'au… », brouillon, **Fin de séance** (appel enregistré = taux de présence, bilan, « à ajuster » rappelé la fois suivante). « Dispensé » et « inapte » ne font plus qu'un.
 - **Séquence** (nouvel outil d'activité, sur le modèle de la Trame EPS) : fil rouge, plan S1…, fiches séance (but, critère, déroulé, bilan), sécurité et FPS du Parcours de formation, import / export d'un fichier de séquence.

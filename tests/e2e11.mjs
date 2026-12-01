@@ -1,4 +1,5 @@
 // Test v1.10 dans Chromium : outils pré-cochés, Kivaou (GO, couleurs, retard, arrivé, balises, bilan, départ groupé),
+import { inModel } from './nav.mjs';
 // Tables (glisser-déposer, séance suivante, plan de salle), Circuit training (exercices, hasard, matériel, circuit, cadenas),
 // Mario Kart (V2, cadeau tiré), fiches Duathlon, préréglages de l'équipe EPS, grille sans note.
 import { createRequire } from 'node:module';
@@ -43,7 +44,8 @@ await page.click('.kvcard.ready >> text=GO');
 await page.waitForSelector('.kvcard.run');
 assert.match(await page.textContent('.kvbanner'), /1 groupe pas rentré/);
 assert.match(await page.textContent('.kvcard'), /Boucle A/);
-assert.match(await page.textContent('.kvcard'), /Ali · Bea/);
+assert.deepEqual(await page.locator('.kvcard .kvname').allTextContents(), ['Ali', 'Bea']); // 2.2 : noms seuls, sans « Groupe n »
+assert.equal(await page.locator('.kvcard .kvn').count(), 0);
 // les élèves partis ne sont plus proposés
 await page.click('.toolbar >> text=Nouveau groupe');
 assert.equal(await page.locator('.kvpick .kvchip:text-is("Ali")').count(), 0);
@@ -54,7 +56,7 @@ log('Kivaou : groupe + parcours + GO, bandeau « pas rentrés », élèves parti
 await page.evaluate((cid) => { const c = window.__app.repo.get('classes', cid); const s = c.activities[0].kivaou.sessions[0]; s.groups[0].start -= 19 * 60000 + 10000; s.groups[1].start -= 21 * 60000; }, ids.c);
 await page.waitForSelector('.kvcard.over'); await page.waitForSelector('.kvcard.warn1');
 assert.match(await page.textContent('.kvbanner'), /en retard : Cam/);
-assert.equal(await page.locator('.kvcard').first().getAttribute('data-st'), 'over'); // les retards en tête
+assert.equal(await page.locator('.kvcard').first().getAttribute('data-st'), 'warn1'); // 2.2 : ordre stable, les cartes ne bougent pas toutes seules
 log('Kivaou : rouge à 1 min, noir quand le temps est dépassé, retards en tête et nommés dans le bandeau');
 await page.locator('.kvcard.over >> text=Arrivé').click();
 await page.locator('.kvcard.warn1 >> text=Arrivé').click();
@@ -156,7 +158,7 @@ await page.waitForFunction(() => /D'origine/.test([...document.querySelectorAll(
 log('1.12 : préréglages par outil (volets), modification sur place, Restaurer');
 
 // 8. Grille sans note
-await page.click('.seg >> text=Modèles'); await page.click("text=Nouvelle grille d'évaluation");
+await page.click('.seg >> text=Modèles'); await inModel(page, "Nouvelle grille d'évaluation");
 await page.fill('input[data-fid="m-name"]', 'Niveaux seuls'); await page.fill('input[data-fid="m-act"]', 'Gym');
 await page.click('.chip >> text=6e');
 await page.click('text=Sans note en 6e');
@@ -188,7 +190,7 @@ log('tables : plan de salle et glisser-déposer d\'un élève vers une autre tab
 await page.click('.topbar >> text=Classement final');
 for (const z of ['1', '2']) { const c = page.locator(`.ldcard[data-zone="${z}"]`); const k = await c.locator('.ldchip').count(); for (let i = 0; i < k - 1; i++) await c.locator('.ldchip').nth(i).click(); }
 await page.click('.topbar >> text=Séance suivante');
-assert.ok(await page.locator('.dlg input[name=place]:checked').evaluate((e) => e.parentElement.textContent.includes('résultats')));
+assert.ok(await page.locator('.dlg input[name=place]:checked').evaluate((e) => e.parentElement.textContent.includes('libres'))); await page.click('.dlg label.radio:has-text("résultats")'); // 2.2 : libre présélectionné
 await page.click('.dlg-foot >> text=Créer la séance'); await page.waitForSelector('.ldplan');
 assert.equal(await page.evaluate(([cid, aid]) => window.__app.repo.get('classes', cid).activities.find((a) => a.id === aid).ladders.tables.sessions.length, [ids.c, t.a]), 2);
 log('« Séance suivante » après le classement final : nouvelle séance d\'après les résultats');

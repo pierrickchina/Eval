@@ -2,7 +2,7 @@
 // Lancer : node tests/e2e2.mjs [url]
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
-import { newEvaluation, openClass, openEvalList, ensureActivity, goHome } from './nav.mjs';
+import { newEvaluation, openClass, openEvalList, ensureActivity, goHome, inModel } from './nav.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
@@ -27,7 +27,7 @@ await page.waitForSelector('.empty h2');
 
 // ---------- Import XLSX ----------
 await page.click('text=Ouvrir les réglages');
-await page.click('text=Importer un tableau');
+await inModel(page, 'Importer un tableau');
 await page.setInputFiles('input[type=file]', FIX + 'competences.xlsx');
 await page.waitForSelector('text=Ligne des intitulés');
 assert.equal(await page.inputValue('input[type=number]'), '3'); // ligne d'en-tête détectée (titre + ligne vide ignorés)
@@ -52,7 +52,7 @@ await page.waitForSelector('text=Badminton importé');
 log('modèle importé et visible dans la liste');
 
 // ---------- Import CSV avec erreurs : correction + mise à l'échelle ----------
-await page.click('text=Importer un tableau');
+await inModel(page, 'Importer un tableau');
 await page.setInputFiles('input[type=file]', FIX + 'competences.csv');
 await page.waitForSelector('text=Ligne des intitulés');
 await page.click('text=Suivant : colonnes');

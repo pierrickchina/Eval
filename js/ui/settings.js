@@ -1,9 +1,9 @@
 // Réglages : modèles, classes, général (trimestres, notation, auto-évaluation, affichage, application), sauvegarde (+ Drive).
 import { displayPanel, demoPanel, importModelButton, shareModel } from './foundations.js';
 import { app, registerView, go, render, syncChip, updateSyncChips  } from '../app.js';
-import { h, btn, icon, iconBtn, openDialog, popMenu, toast, confirmDialog } from './dom.js';
+import { h, btn, icon, iconBtn, openDialog, popMenu, toast, confirmDialog, pickFile } from './dom.js';
 import { collator, uid, clone, now, nextSchoolYear } from '../util.js';
-import { SCHOOL_LEVELS, defaultLevels } from '../data/schema.js';
+import { SCHOOL_LEVELS, defaultLevels, newClass, newStudent } from '../data/schema.js';
 import { installLibrary, originalOf } from '../data/library.js';
 import { toolPresets, savePreset, resetPreset, PRESETS, presetOrDefault } from './presets.js';
 import { toolScreen, inlineEditor } from './kit.js';
@@ -13,6 +13,7 @@ import { DEFAULT_CODE } from './selfEval.js';
 import { getTrimesters, defaultTrimesters } from '../logic/classes.js';
 import { schoolYear } from '../util.js';
 import { validateModel } from '../logic/model.js';
+import { parsePronote, readTextFile } from '../import/pronote.js';
 import { allActModels, actKey } from '../logic/actmodels.js';
 import { newActModelDialog, deleteActModel } from './actModelView.js';
 
@@ -93,11 +94,10 @@ function modelsTab() {
   return [
     h('div', { class: 'row wrap', style: { marginBottom: '12px' } },
       btn('Nouvelle activité', { icon: 'plus', cls: 'primary', onClick: () => newActModelDialog() }),
-      btn('Nouvelle grille d\'évaluation', { icon: 'plus', onClick: () => go('modelEdit', { id: null }) }),
-      btn('Importer un tableau (CSV / Excel)', { icon: 'upload', onClick: () => go('import') }),
-      importModelButton(() => render()),
-      btn('Bibliothèque Projet EPS', { icon: 'file', onClick: () => libraryDialog() }),
-      h('span', { class: 'muted small' }, 'Un modèle = une activité, avec un onglet par niveau : évaluations, rôles, équipes, sécurité, FPS.')),
+      h('span', { class: 'muted small grow' }, 'Un modèle = une activité, avec un onglet par niveau : évaluations, rôles, équipes, sécurité, FPS. Les grilles se créent ou s\'importent dans chaque modèle.'),
+      (() => { const more = iconBtn('more', 'Autres actions', () => popMenu(more, [
+        { label: 'Remettre une grille du Projet EPS (bibliothèque)…', onClick: () => libraryDialog() },
+        { label: 'Importer une grille partagée (fichier)…', onClick: () => { const [inp] = importModelButton(() => { inp.remove(); render(); }); document.body.append(inp); inp.click(); } }]), 'sm'); return more; })()),
     list.length ? h('div', { class: 'panel' }, list.map((a) => {
       const levels = SCHOOL_LEVELS.filter((l) => a.evals.some((m) => m.levels?.[l]) || a.model?.levels?.[l]);
       const bad = a.evals.some((m) => !validateModel(m).ok);
@@ -122,7 +122,8 @@ function classesTab() {
   return [
     h('div', { class: 'row wrap', style: { marginBottom: '12px' } },
       btn('Nouvelle classe', { icon: 'plus', cls: 'primary', onClick: () => go('classEdit', { id: null }) }),
-      h('span', { class: 'muted small' }, 'Seuls le prénom et l\'initiale du nom (si nécessaire) sont enregistrés.')),
+      btn('Importer une classe (Pronote, CSV)', { icon: 'upload', onClick: () => importClassFromPronote() }),
+      h('span', { class: 'muted small' }, 'Pronote › liste des élèves › export CSV. PEPS ne garde que le prénom, l\'initiale du nom, le genre et les repères PAP / PAI / PPS : jamais le nom complet, la date de naissance ou l\'adresse.')),
     classes.length ? h('div', { class: 'panel' }, classes.map((c) => {
       const act = c.students.filter((s) => s.active !== false).length;
       const more = iconBtn('more', 'Actions', () => popMenu(more, [
@@ -237,10 +238,10 @@ function dataTab(which = 'data') {
         onChange: (e) => { setSetting('showProvisional', e.target.checked); } }),
       h('span', null, 'Afficher une estimation provisoire sur 20 quand toutes les compétences ne sont pas encore renseignées', h('div', { class: 'muted small' }, 'Désactivé par défaut : la note finale n\'est affichée que lorsque tout est renseigné.')))),
 
-    h('div', { class: 'panel' }, h('h3', null, 'Auto-évaluation des élèves'),
+    h('div', { class: 'panel' }, h('h3', null, 'Code enseignant (modes élève)'),
       h('label', { class: 'field', style: { maxWidth: '260px' } }, 'Code pour quitter le mode élève',
         h('input', { type: 'text', inputmode: 'numeric', maxlength: 8, value: settings.selfCode || DEFAULT_CODE, onChange: (e) => { const v = e.target.value.trim(); setSetting('selfCode', v || DEFAULT_CODE); toast('Code enregistré.'); } })),
-      h('p', { class: 'muted small', style: { margin: '8px 0 0' } }, 'Le mode se lance depuis le menu ⋮ d\'une évaluation. Le code protège la tablette devant les élèves, il n\'est pas un secret absolu.')),
+      h('p', { class: 'muted small', style: { margin: '8px 0 0' } }, 'Le même code sert pour sortir de l\'auto-évaluation (⋮ d\'une évaluation) et du mode élève du circuit training. Il protège la tablette devant les élèves, ce n\'est pas un secret absolu.')),
 
     h('div', { class: 'panel' }, h('h3', null, 'Application'),
       h('div', { class: 'row wrap' },
@@ -251,7 +252,7 @@ function dataTab(which = 'data') {
           await reg.update(); toast('Recherche effectuée. Une nouvelle version, si elle existe, vous sera proposée.');
         } })),
       h('p', { class: 'muted small', style: { margin: '10px 0 0' } },
-        `Version ${window.__APP_VERSION || '2.1'} · ${navigator.onLine ? 'en ligne' : 'hors connexion'} · `,
+        `Version ${window.__APP_VERSION || '2.2'} · ${navigator.onLine ? 'en ligne' : 'hors connexion'} · `,
         h('span', { id: 'persist-state' }, 'stockage…')),
     ),
   ];
@@ -287,4 +288,24 @@ function importDialog(obj, fname) {
       { label: 'Remplacer tout', danger: true, onClick: async () => { if (await confirmDialog('Toutes les données actuelles de cette tablette seront remplacées par la sauvegarde (une copie de sécurité est gardée). Continuer ?', 'Remplacer')) { await makeSafetyCopy('avant « Remplacer tout »'); await run('replace')(); } else return false; } },
       { label: 'Fusionner', primary: true, onClick: run('merge') }],
   });
+}
+
+/** 2.2 : crée une classe directement depuis l'export CSV de Pronote. */
+async function importClassFromPronote() {
+  const file = await pickFile('.csv,.txt,text/csv');
+  if (!file) return;
+  let rows;
+  try { rows = parsePronote(await readTextFile(file)); } catch (e) { toast(e.message || 'Fichier illisible.'); return; }
+  const st = { name: file.name.replace(/\.[^.]+$/, '').replace(/export[_ -]?csv[_ -]?\d*/i, '').trim(), level: '5e' };
+  const nameIn = h('input', { type: 'text', value: st.name, placeholder: '5e B', onInput: (e) => { st.name = e.target.value; } });
+  const lvl = h('select', { onChange: (e) => { st.level = e.target.value; } }, SCHOOL_LEVELS.map((l) => h('option', { value: l, selected: l === st.level }, l)));
+  openDialog({ title: `Nouvelle classe · ${rows.length} élèves`, body: [h('label', { class: 'field' }, 'Nom de la classe', nameIn), h('label', { class: 'field' }, 'Niveau', lvl)],
+    actions: [{ label: 'Annuler' }, { label: 'Créer la classe', primary: true, onClick: async () => {
+      if (!st.name.trim()) { toast('Donnez un nom à la classe.'); return false; }
+      const c = newClass(st.name.trim(), st.level);
+      c.year = schoolYear();
+      c.students = rows.map((x) => ({ ...newStudent(x.first, x.initial), ...(x.gender ? { gender: x.gender } : {}), ...(x.plans ? { plans: x.plans } : {}) }));
+      await app.repo.save('classes', c);
+      go('classEdit', { id: c.id });
+    } }] });
 }

@@ -83,14 +83,21 @@ function toolsTab() {
     return h('div', { class: `tooltile big ${t.available ? '' : 'soon'} ${t.available && !t.free ? 'onlycls' : ''}`, role: 'button', tabindex: 0, style: tintVars(toolColor(type)),
       onClick: () => (t.available && t.free ? openFreeTool(type) : toast(t.available ? 'Cet outil s\'ajoute à une activité, dans le carnet d\'une classe.' : `${t.label} : prévu pour plus tard.`)),
       onKeydown: (e) => { if (e.key === 'Enter') e.currentTarget.click(); } },
-    h('div', { class: 'tilehead' }, icon(t.icon, 34), star), h('b', null, t.label),
-    h('span', { class: 'small tsub' }, t.free ? t.hint : 'Dans le carnet d\'une classe'),
+    h('div', { class: 'tilehead' }, icon(t.icon, t.free ? 34 : 24), star), h('b', null, t.label),
+    t.free ? h('span', { class: 'small tsub' }, t.hint) : null,
     act ? h('span', { class: 'tact' }, act) : null);
   };
   const pick = (keys) => keys.filter((k) => TOOLS[k]?.available && !pins.includes(k)).map((k) => [k, TOOLS[k]]);
   const free1st = (a, b) => !!b[1].free - !!a[1].free;
   const specific = [...new Set(TOOL_GROUPS.flatMap((g) => g.tools))];
-  const section = (title, items, cls = '') => (items.length ? [h('h3', { class: `toolsec ${cls}` }, title), h('div', { class: `tooltiles big ${cls}` }, items.map(tile))] : []);
+  // 2.2 : les outils du carnet (non libres) forment une grille compacte sous les outils libres, une ligne par outil
+  const section = (title, items, cls = '') => {
+    if (!items.length) return [];
+    const free = items.filter(([, t]) => t.free), only = items.filter(([, t]) => !t.free);
+    return [h('h3', { class: `toolsec ${cls}` }, title),
+      free.length ? h('div', { class: `tooltiles big ${cls}` }, free.map(tile)) : null,
+      only.length ? h('div', { class: 'tooltiles big compact' }, only.map(tile)) : null];
+  };
   return h('div', { class: 'scroll grow listpad', 'data-keep': 'tools' },
     ...section('Favoris', pins.filter((k) => TOOLS[k]).map((k) => [k, TOOLS[k]]), 'fav'),
     ...section('Pour toutes les activités', pick(TOOL_SECTIONS.all).sort(free1st)),

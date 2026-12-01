@@ -136,7 +136,7 @@ log('AS : appel futsal = seuls les élèves de futsal, les autres derrière la f
 await page.click('.toolbar .seg >> text=Compétitions'); await page.click('text=Nouvelle équipe de compétition');
 await page.waitForSelector('.astmpick'); await page.locator('.astmname').first().click(); await page.click('.dlg >> text=Enregistrer');
 await page.click('.evrow >> text=Texte'); await page.waitForSelector('.astext');
-assert.match(await page.inputValue('.astext'), /compétition UNSS de Futsal/);
+assert.match(await page.inputValue('.astext'), /Nous emmenons une équipe de handball garçons à un match\./); // 2.2 : modèle de l'enseignant
 await page.click('.dlg >> text=Fermer');
 log('AS : équipe de compétition et texte à copier pour les familles');
 

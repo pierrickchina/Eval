@@ -165,3 +165,10 @@ export function inlineEditor(value, edit, commit) {
 }
 
 export { btn, icon, h };
+
+/** 2.2 : bloc de réglages (titre discret) ; more = true → bloc « Plus de réglages » replié par défaut. */
+export function block(title, children, { more = false } = {}) {
+  const kids = [children].flat(9).filter(Boolean);
+  if (more) return h('details', { class: 'kblock more' }, h('summary', null, title || 'Plus de réglages'), h('div', { class: 'kbody' }, kids));
+  return h('section', { class: 'kblock' }, title ? h('div', { class: 'ktitle' }, title) : null, h('div', { class: 'kbody' }, kids));
+}

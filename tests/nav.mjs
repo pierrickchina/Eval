@@ -33,7 +33,7 @@ export async function newEvaluation(page, { cls = 0, activity = null, modelText 
 /** Dans le carnet de bord : déplie la liste d'évaluations de l'activité (utile à partir de 2 évaluations). */
 export async function openEvalList(page, activity = null) {
   const frame = activity ? page.locator('.actframe', { hasText: activity }).first() : page.locator('.actframe').first();
-  if (!(await frame.locator('.evlist').count())) await frame.locator('.tooltile').first().click();
+  if (!(await frame.locator('.evlist').count())) await frame.locator('.acthbtn').first().click();
   await frame.locator('.evlist').waitFor();
   return frame;
 }
@@ -41,8 +41,8 @@ export async function openEvalList(page, activity = null) {
 export async function openFirstEval(page, { cls = 0, activity = null, nth = 0 } = {}) {
   await openClass(page, cls);
   const frame = activity ? page.locator('.actframe', { hasText: activity }).first() : page.locator('.actframe').first();
-  const single = /1 évaluation/.test(await frame.locator('.tooltile').first().textContent());
-  if (single) await frame.locator('.tooltile').first().click();
+  const single = /^Évaluation$/.test((await frame.locator('.acthbtn').first().textContent()).trim());
+  if (single) await frame.locator('.acthbtn').first().click();
   else { await openEvalList(page, activity); await frame.locator('.evrow').nth(nth).click(); }
   await page.waitForSelector('table.grid');
 }
@@ -53,4 +53,18 @@ export async function goHome(page) {
     await page.click('[aria-label="Retour"]');
     await page.waitForTimeout(120);
   }
+}
+/** 2.2 : « Nouvelle grille » et « Importer un tableau » sont dans chaque modèle d'activité (Réglages › Modèles). */
+export async function inModel(page, button, act = 'Atelier test') {
+  await page.click('button:has-text("Nouvelle activité")');
+  await page.fill('.dlg input[type=text]', act);
+  await page.click('.dlg-foot >> text=Créer');
+  await page.click(`text=${button}`);
+}
+/** 2.2 : déplacer un élève par glisser-déposer (tables, rings, terrains). */
+export async function dragEl(page, from, to) {
+  const a = await from.boundingBox(); const b = await to.boundingBox();
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await page.mouse.down();
+  await page.mouse.move(a.x + a.width / 2 + 25, a.y + a.height / 2 + 25, { steps: 4 });
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 10 }); await page.mouse.up();
 }

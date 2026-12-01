@@ -2,6 +2,7 @@
 // rôles (tableau, rotation), matériel interdit, Tables & Rings (séances, inapte, classement, montée-descente, Résultats,
 // proposition dans l'évaluation), compteur Mario Kart, chrono Circuit training.
 import { createRequire } from 'node:module';
+import { dragEl } from './nav.mjs';
 import assert from 'node:assert/strict';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const URL = process.argv[2] || 'http://127.0.0.1:8765/index.html';
@@ -44,7 +45,7 @@ const ids = await page.evaluate(async () => {
   return { c4: c4.id, c3: c3.id, c5: c5.id, a4: c4.activities[0].id, box: c3.activities[0].id, tt: c3.activities[1].id, bk: c5.activities[0].id };
 });
 await home(); await page.click(`.home-grid >> text=4e A`); await page.waitForSelector('.actframe');
-await page.click('.tooltile:has-text("Évaluation")');
+await page.click('.acthbtn:has-text("valuation")');
 await page.selectOption('.dlg select >> nth=1', { label: 'Duathlon — Projet EPS' });
 await page.click('.dlg-foot >> text=Créer');
 await page.click('button.nm >> nth=0'); await page.waitForSelector('.perfrow');
@@ -106,7 +107,7 @@ log('matériel interdit : point rouge à côté du prénom');
 // 5. Rings (boxe 3e) : séances, inapte, classement, montée-descente
 await home(); await page.click('.home-grid >> text=3e B'); await unfoldTool('Rings'); await page.click('.tooltile:has-text("Rings")');
 await page.click('.empty >> text=Nouvelle séance');
-await page.click('.dlg-foot >> text=Créer la séance'); await page.waitForSelector('.ldgrid');
+await page.click('.dlg label.radio:has-text("Par niveau moyen")'); await page.click('.dlg-foot >> text=Créer la séance'); await page.waitForSelector('.ldgrid');
 const sizes = await page.locator('.ldcard').evaluateAll((els) => els.map((e) => e.querySelectorAll('.ldchip').length));
 assert.deepEqual(sizes, [3, 3, 3]);
 log('rings : 9 élèves → 3 rings de 3');
@@ -119,14 +120,15 @@ assert.ok(Object.values(ranking).length === 3 && Object.values(ranking).every((x
 await page.click('.topbar >> text=Terminé');
 // inapte : un élève du ring 2 sort, le ring reste à 2
 await page.locator('.ldcard').nth(1).locator('.ldchip').first().click();
-await page.click('.popmenu >> text=/inapte/');
+assert.equal(await page.locator('.popmenu').count(), 0, '2.2 : toucher un élève ne fait rien');
+await dragEl(page, page.locator('.ldcard').nth(1).locator('.ldchip').first(), page.locator('.ldbox.inapte'));
 await page.waitForSelector('.ldbox.inapte .ldchip');
 assert.equal(await page.locator('.ldcard').nth(1).locator('.ldchip').count(), 2);
 log('inapte : l\'élève va dans la case « Inapte », son ring se réorganise');
 const s1 = await page.evaluate((ids) => window.__app.repo.get('classes', ids.c3).activities[0].ladders.rings.sessions[0], ids);
 // séance suivante d'après les résultats
 await page.click('[aria-label="Retour"]'); await page.click('.toolbar >> text=Nouvelle séance');
-assert.ok(await page.locator('.dlg input[name=place]:checked').evaluate((e) => e.parentElement.textContent.includes('résultats')));
+assert.ok(await page.locator('.dlg input[name=place]:checked').evaluate((e) => e.parentElement.textContent.includes('libres'))); await page.click('.dlg label.radio:has-text("résultats")'); // 2.2 : libre présélectionné
 await page.click('.dlg-foot >> text=Créer la séance'); await page.waitForSelector('.ldgrid');
 const s2 = await page.evaluate((ids) => window.__app.repo.get('classes', ids.c3).activities[0].ladders.rings.sessions.at(-1), ids);
 const r = s1.ranking;
@@ -144,7 +146,7 @@ await page.click('.toolbar .seg >> text=Résultats'); await page.waitForSelector
 assert.equal(await page.locator('.ldover tbody tr').count(), 9);
 log('onglet Résultats : tableau général des rings');
 await page.click('.toolbar .seg >> text=Carnet de bord');
-await unfold('Boxe'); await page.locator('.actframe:has-text("Boxe") .tooltile:has-text("Évaluation")').click();
+await unfold('Boxe'); await page.locator('.actframe:has-text("Boxe") .acthbtn:has-text("valuation")').click();
 await page.selectOption('.dlg select >> nth=1', { label: 'Boxe française — Projet EPS' });
 await page.click('.dlg-foot >> text=Créer'); await page.click('button.nm >> nth=0'); await page.waitForSelector('.compcard');
 await page.waitForSelector('.perfrow >> text=Tables & Rings');
@@ -155,7 +157,7 @@ log('évaluation boxe : niveau « Performance » proposé d\'après les rings');
 // 6. Tables (tennis de table) en duos
 await home(); await page.click('.home-grid >> text=3e B'); await unfold('Tennis de table'); await page.click('.tooltile:has-text("Tables")');
 await page.click('.empty >> text=Nouvelle séance'); await page.click('.dlg .seg >> text=Duos');
-await page.click('.dlg-foot >> text=Créer la séance'); await page.waitForSelector('.ldplan');
+await page.click('.dlg label.radio:has-text("Par niveau moyen")'); await page.click('.dlg-foot >> text=Créer la séance'); await page.waitForSelector('.ldplan');
 const duoSizes = await page.locator('.ldcard').evaluateAll((els) => els.map((e) => e.querySelectorAll('.ldchip').length));
 assert.deepEqual(duoSizes, [3, 2]); // 5 duos : jamais un duo seul à une table
 assert.ok((await page.locator('.ldchip').allTextContents()).some((t) => t.includes('+')));
@@ -183,7 +185,7 @@ log('Circuit training : préréglage 5 min Workout (3 × 3 exercices, 20 s / 20 
 await home(); await page.click('.toolbar .seg >> text=Outils');
 const secs = await page.locator('h3.toolsec').allTextContents();
 assert.deepEqual(secs, ['Pour toutes les activités', 'Spécifiques à une activité']); // 2.0
-assert.ok(await page.locator('.tooltiles.big >> nth=0 >> .tooltile:has-text("Certificat de rôle")').count());
+assert.ok(await page.locator('.tooltiles.big.compact >> nth=0 >> .tooltile.onlycls:has-text("Certificat de rôle")').count()); // 2.2 : outils du carnet en version compacte
 log('1.13 : rubriques Outils, Certificat de rôle dans « Pour toutes les activités »');
 
 assert.deepEqual(errors, []);

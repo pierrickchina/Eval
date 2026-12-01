@@ -46,10 +46,10 @@ log('outils : deux rubriques, activité écrite sur la tuile, titre dans la coul
 // 3. Icône de classe : symbole et couleurs choisis séparément
 await go('classEdit', { id: ids.c, from: 'classPage' }); await page.waitForSelector('.iconpick');
 await page.click('.iconpick >> nth=0 >> [aria-label="Montagne de droite"]');
-await page.click('.iconpick >> nth=1 >> [aria-label="Couleurs Menthe"]');
-await page.waitForFunction((id) => window.__app.repo.get('classes', id).icon?.palette === 'menthe', ids.c);
-assert.deepEqual(await page.evaluate((id) => window.__app.repo.get('classes', id).icon, ids.c), { shape: 'right', palette: 'menthe' });
-log('icône de classe : 5 symboles × 5 couleurs, choisis séparément');
+await page.waitForFunction((id) => window.__app.repo.get('classes', id).icon?.shape === 'right', ids.c);
+assert.equal(await page.locator('.iconpick').count(), 1, '2.2 : une seule rangée d\'icônes, couleurs tirées de la classe');
+assert.deepEqual(await page.evaluate((id) => window.__app.repo.get('classes', id).icon, ids.c), { shape: 'right' });
+log('icône de classe : symbole choisi, couleurs tirées de la couleur de la classe');
 
 // 4. Retour unique : accueil → classe → outil → Retour → classe → Retour → accueil
 await home(); await page.click('.toolbar .seg >> text=Classes'); await page.click('.clscard'); await page.waitForSelector('[aria-label="Options de la classe"]');

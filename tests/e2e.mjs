@@ -9,7 +9,7 @@ const URL = process.argv[2] || 'http://127.0.0.1:8765/index.html';
 const SHOTS = process.env.SHOTS || '/tmp/claude-0/-home-claude/7c20a5a1-b5cf-5e73-87c9-df7896a28ca7/scratchpad/shots';
 mkdirSync(SHOTS, { recursive: true });
 
-import { newEvaluation, openClass, openEvalList, openFirstEval } from './nav.mjs';
+import { newEvaluation, openClass, openEvalList, openFirstEval, inModel, goHome } from './nav.mjs';
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true, locale: 'fr-FR', acceptDownloads: true });
 const page = await ctx.newPage();
@@ -47,7 +47,7 @@ await page.click('text=Terminer');
 
 // ---------- Modèle ----------
 await page.click('.seg >> text=Modèles');
-await page.click("text=Nouvelle grille d'évaluation");
+await inModel(page, "Nouvelle grille d'évaluation");
 await page.fill('input[placeholder^="ex. Badminton – "]', 'Badminton cycle 3');
 await page.fill('input[placeholder="ex. Badminton"]', 'Badminton');
 await page.click('.chip >> text=6e');
@@ -81,7 +81,7 @@ await page.waitForSelector('text=Badminton');
 log('modèle enregistré une fois la somme égale à 20');
 
 // ---------- Nouvelle évaluation ----------
-await page.click('[aria-label="Retour"]');
+await goHome(page);
 await newEvaluation(page, { activity: 'Badminton' });
 assert.equal(await page.locator('tbody tr').count(), 4);
 assert.equal(await page.locator('thead th').count(), 6); // élève + 4 compétences + note
@@ -142,7 +142,7 @@ await page.click('.dlg >> text=Ajouter une équipe');
 await page.click('.dlg >> text=Ajouter une équipe');
 await page.locator('.dlg table select').first().selectOption({ index: 1 });
 await page.click('.dlg >> text=Terminé');
-await page.click('.seg >> text=Équipes');
+await page.click('[aria-label="Trier les élèves"]'); await page.click('.popmenu >> text=Par équipes');
 assert.match(await page.locator('tbody tr:nth-child(1) .tag.team').textContent(), /Équipe 1/);
 log('équipes créées, élève affecté, tri par équipes');
 

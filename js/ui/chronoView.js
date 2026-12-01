@@ -2,9 +2,10 @@
 // Utilisable seul (onglet Outils) ou comme raccourci dans une activité : même écran dans les deux cas.
 // Préréglage (2.0) : les durées rapides proposées et le pas du bouton « + min ».
 import { registerView, render } from '../app.js';
-import { h, btn, iconBtn, openDialog, confirmDialog } from './dom.js';
+import { h, btn, iconBtn, openDialog } from './dom.js';
 import { uid } from '../util.js';
 import { buzz } from './foundations.js';
+import { floatSet, floatClear } from './floatTimer.js';
 import { registerPreset, presetOrDefault } from './presets.js';
 import { clk, clockText, setText, heartbeat, keepAwake, toolScreen, toolMenu, stepper, optRow, settingsDialog, presetSave } from './kit.js';
 
@@ -83,10 +84,13 @@ registerView('chrono', (r) => {
   heartbeat(tick, 200);
   const P = presetOrDefault('chrono');
   const anyRunning = C.panels.some(clk.on);
+  for (const p of C.panels) if (p.mode === 'timer' && remaining(p) <= 0) p.ack = true; // revenu dans l'outil : fin vue
+  floatClear('chrono');
   const onBack = async (leave) => {
     if (C.display) { C.display = false; render(); return; }
-    if (anyRunning && !(await confirmDialog('Un chronomètre tourne encore. Quitter l\'outil l\'arrête et efface tous les panneaux.', 'Quitter', { danger: true }))) return;
-    C.panels = []; leave(); // « aucune mémoire » : tout s'efface en quittant
+    // 2.2 : un temps tourne → on garde les panneaux et une pastille flottante reste affichée partout
+    if (anyRunning) { floatChrono({ ...r }); leave(); return; }
+    C.panels = []; leave(); // rien ne tourne : tout s'efface en quittant
   };
   const menu = toolMenu({
     settings: () => settingsDialog({ title: 'Réglages · Chronomètre (pour toute l\'équipe EPS)', value: P, edit: chronoEdit, onSave: (S) => presetSave('chrono', S) }),
@@ -105,13 +109,8 @@ registerView('chrono', (r) => {
         h('div', { class: 'row wrap', style: { justifyContent: 'center' } }, btn('Chronomètre', { icon: 'chrono', cls: 'primary', onClick: () => add('chrono', 0) }),
           P.quick.map((m) => btn(`Minuteur ${m} min`, { onClick: () => add('timer', m * 60000) })), btn('Autre…', { icon: 'plus', onClick: addDialog }))),
   });
-  if (C.display) { // appui long (1 s) n'importe où pour sortir du mode affichage
-    let timer = null;
-    const clear = () => { clearTimeout(timer); timer = null; };
-    screen.addEventListener('pointerdown', () => { clear(); timer = setTimeout(() => { C.display = false; render(); }, 1000); });
-    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) screen.addEventListener(ev, clear);
-    screen.append(h('div', { class: 'cexit' }, 'Maintenez 1 seconde pour revenir aux boutons'),
-      h('button', { type: 'button', class: 'sr-back', 'data-back': '1', onClick: () => { C.display = false; render(); }, 'aria-label': 'Quitter le mode affichage' }));
+  if (C.display) { // 2.2 : un petit bouton discret pour revenir aux boutons (l'appui long ne marchait pas sur la tablette)
+    screen.append(h('button', { type: 'button', class: 'cexitbtn', 'data-back': '1', onClick: () => { C.display = false; render(); }, 'aria-label': 'Quitter le mode affichage' }, '✕ Boutons'));
   }
   return screen;
 });
@@ -128,3 +127,35 @@ function chronoEdit(S, repaint) {
 }
 registerPreset('chrono', { def: () => ({ quick: [1, 2, 3, 5, 10], plusMin: 1 }), edit: chronoEdit,
   summary: (p) => `Minuteurs rapides : ${p.quick.join(', ')} min · bouton +${p.plusMin} min` });
+
+// ---------- 2.2 : pastille flottante et petit chrono de la Séance du jour ----------
+const shown = (p, t = Date.now()) => (p.mode === 'timer' ? clockText(Math.max(0, remaining(p, t)), false) : clockText(elapsed(p, t)));
+/** Panneau le plus parlant : un minuteur fini non vu, sinon le minuteur qui finit le plus tôt, sinon un chrono qui tourne. */
+function mainPanel() {
+  const t = Date.now();
+  const done = C.panels.find((p) => p.mode === 'timer' && remaining(p, t) <= 0 && !p.ack);
+  if (done) return done;
+  const timers = C.panels.filter((p) => p.mode === 'timer' && clk.on(p)).sort((a, b) => remaining(a, t) - remaining(b, t));
+  return timers[0] || C.panels.find(clk.on) || null;
+}
+export function floatChrono(route, hidden) {
+  floatSet('chrono', {
+    route, hidden, active: () => !!mainPanel(),
+    label: (() => { const p = mainPanel(); return p ? p.name : 'Chrono'; })(),
+    text: () => { const p = mainPanel(); return p ? (panelState(p) === 'done' ? 'Terminé' : shown(p)) : ''; },
+    state: () => { const p = mainPanel(); return p ? panelState(p) : 'idle'; },
+  });
+}
+/** Petit chrono / minuteur pour la Séance du jour (mêmes panneaux que l'outil Chronomètre). */
+export const miniChrono = {
+  panel: () => C.panels[0] || null,
+  add: (mode, ms) => { C.panels.unshift(newPanel(mode, ms)); C.panels = C.panels.slice(0, MAX); },
+  toggle: (p) => { if (clk.on(p)) clk.pause(p); else start(p); },
+  reset: (p) => { clk.reset(p); p.ack = false; },
+  remove: (p) => { C.panels = C.panels.filter((x) => x !== p); },
+  plus: (p, ms) => { if (p.mode === 'timer') p.duration += ms; },
+  text: (p) => shown(p),
+  state: (p) => panelState(p),
+  running: () => C.panels.some(clk.on),
+  float: (route, hidden) => floatChrono(route, hidden),
+};

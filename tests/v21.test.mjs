@@ -68,7 +68,7 @@ test('AS : catégorie selon la classe, sport collectif, appel (attendus), import
   assert.equal(L[0].initial, 'M'); assert.equal(L[0].main, 'Sport collectif'); assert.deepEqual(L[0].sec, ['Handball']); assert.equal(L[0].image, false);
   assert.ok(!JSON.stringify(L).includes('0600000000') && !JSON.stringify(L).includes('2013') && !JSON.stringify(L).includes('MARTIN'));
   const txt = AS.teamText({ ...AS.newTeam('Futsal', 'M'), piquenique: true, members: [{ sid: '1', roles: ['cap'] }] }, () => 'A Z.');
-  assert.match(txt, /pique-nique/); assert.match(txt, /A Z\. \(capitaine\)/);
+  assert.match(txt, /pique-nique/); assert.doesNotMatch(txt, /A Z./); // 2.2 : modèle de l'enseignant, sans liste de noms
 });
 
 test('Circuit training : projets 12 / 8 min et circuits de l\'équipe (exercices existants)', () => {

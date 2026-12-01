@@ -4,12 +4,17 @@
 /** Circuits livrés avec PEPS (lecture seule ; « Dupliquer » pour les modifier). cfg = réglages du chrono à appliquer. */
 const WO5 = { work: 20, rest: 20, stations: 3, rounds: 3, roundRest: 20, relay: 0 };
 const WO8 = { work: 30, rest: 10, stations: 12, rounds: 1, roundRest: 0, relay: 0 };
+const WO8N = { work: 40, rest: 20, stations: 4, rounds: 2, roundRest: 20, relay: 0 };
 export const BUILTIN_CIRCUITS = [
   { id: 'b-wo5-1', name: '5 min Workout 1 · haut du corps', axe: 'haut', ids: ['pompes', 'gainage-inverse', 'gainage-militaire'], cfg: WO5 },
   { id: 'b-wo5-2', name: '5 min Workout 2 · bas du corps', axe: 'bas', ids: ['squats', 'high-kick', 'extensions-mollet'], cfg: WO5 },
   { id: 'b-wo5-3', name: '5 min Workout 3 · gainage', axe: 'gainage', ids: ['planche', 'superman', 'gainage-lateral'], cfg: WO5 },
   { id: 'b-wo5-4', name: '5 min Workout 4 · cardio', axe: 'cardio', ids: ['mountain-climbers', 'course-sur-place', 'jumping-jacks'], cfg: WO5 },
   { id: 'b-wo8-1', name: '8 min Workout 1', ids: ['jumping-jacks', 'chaise', 'pompes', 'crunchs', 'hip-thrust', 'squats', 'dips', 'planche', 'course-sur-place', 'fentes', 'pompes-ouverture', 'gainage-lateral'], cfg: WO8 },
+  { id: 'b-wo8-ha', name: '8 min Workout · haut du corps', axe: 'haut', ids: ['pompes', 'gainage-inverse', 'crunchs-lateraux', 'superman'], cfg: WO8N },
+  { id: 'b-wo8-ba', name: '8 min Workout · bas du corps', axe: 'bas', ids: ['high-kick', 'extensions-mollet', 'fentes', 'chaise'], cfg: WO8N },
+  { id: 'b-wo8-ga', name: '8 min Workout · gainage', axe: 'gainage', ids: ['planche', 'gainage-lateral', 'gainage-militaire', 'superman'], cfg: WO8N },
+  { id: 'b-wo8-ca', name: '8 min Workout · cardio', axe: 'cardio', ids: ['jumping-jacks', 'mountain-climbers', 'burpees', 'course-sur-place'], cfg: WO8N },
   { id: 'b-wo8-2', name: '8 min Workout 2.0', ids: ['crunchs-lateraux', 'gainage-inverse', 'pompes', 'extension-hanches', 'gainage-militaire', 'squats', 'crunchs', 'planche', 'extensions-mollet', 'burpees', 'superman', 'mountain-climbers'], cfg: WO8 },
 ];
 
@@ -22,6 +27,12 @@ export const PROJECTS = [
   { id: 'tonification', label: 'Tonification', speed: 'Dynamique', level: '1', color: '#2e9b4f',
     d: { 12: { rounds: 5, work: 25, rest: 25 }, 8: { rounds: 4, work: 25, rest: 20 } } },
 ];
+/** 8 min Workout (présentation « Circuit Training ») : 4 exercices × 2 tours, 1 minute par exercice partagée selon le niveau. */
+export const WO8_LEVELS = [{ n: 1, work: 35, rest: 25 }, { n: 2, work: 40, rest: 20 }, { n: 3, work: 45, rest: 15 }];
+export function wo8Cfg(level = 2) {
+  const L = WO8_LEVELS.find((x) => x.n === level) || WO8_LEVELS[1];
+  return { work: L.work, rest: L.rest, stations: 4, rounds: 2, roundRest: L.rest, relay: 0 };
+}
 export const projectOf = (id) => PROJECTS.find((p) => p.id === id) || PROJECTS[2];
 /** Réglages du chrono pour un projet et une durée (12 ou 8 min), avec n exercices par circuit (3 par défaut). */
 export function projectCfg(id, minutes = 12, n = 3) {
@@ -50,3 +61,28 @@ export const CONSEILS = [
   { k: 'dietetique', t: 'Bien dormir', x: 'Pour lutter contre la fatigue et bien dormir : des repas légers le soir, et éviter les perturbateurs nocturnes (excès de tabac, de café ou d\'alcool, écrans).' },
 ];
 export const CONSEIL_KINDS = { entrainement: { label: 'Entraînement', color: '#2f6fe0', soft: '#d9e6fb' }, dietetique: { label: 'Diététique', color: '#2e9b4f', soft: '#d8f0df' } };
+
+/**
+ * 2.2 · Quiz « Vrai ou faux » (3e), écrit à partir des conseils d'entraînement et diététiques ci-dessus.
+ * a = bonne réponse (true = vrai), c = titre du conseil qui donne l'explication.
+ */
+export const QUIZ = [
+  { k: 'entrainement', q: 'Les courbatures montrent que des fibres musculaires se sont cassées et vont se reconstruire plus fortes.', a: true, c: 'Les courbatures' },
+  { k: 'entrainement', q: 'Avec des courbatures, je peux retravailler les mêmes muscles dès le lendemain, sans problème.', a: false, c: 'Les courbatures' },
+  { k: 'entrainement', q: 'J\'expire quand je pousse ou quand je tire, et j\'inspire quand je relâche.', a: true, c: 'La respiration' },
+  { k: 'entrainement', q: 'Pour qu\'un muscle se développe, il faut attendre qu\'il soit complètement reposé avant la série suivante.', a: false, c: 'Récupération' },
+  { k: 'entrainement', q: 'Pendant la récupération d\'une série, je peux travailler un autre groupe musculaire.', a: true, c: 'Optimiser la récupération' },
+  { k: 'entrainement', q: 'Plus la charge est lourde, plus la récupération doit être longue.', a: true, c: 'Charge et récupération' },
+  { k: 'entrainement', q: 'Un seul exercice suffit pour travailler tout un groupe musculaire.', a: false, c: 'Varier les exercices' },
+  { k: 'entrainement', q: 'Au début de la musculation, je progresse vite surtout parce que mon corps apprend à mieux utiliser ses fibres musculaires.', a: true, c: 'Les premiers progrès' },
+  { k: 'entrainement', q: 'Pour « brûler » des graisses, les efforts très courts et très intenses sont les plus efficaces.', a: false, c: 'Sucres, graisses, protéines' },
+  { k: 'entrainement', q: 'Pendant l\'effort, mon corps utilise d\'abord les sucres.', a: true, c: 'Sucres, graisses, protéines' },
+  { k: 'dietetique', q: 'Pendant l\'effort, j\'attends d\'avoir soif pour boire.', a: false, c: 'Boire' },
+  { k: 'dietetique', q: 'Pendant l\'effort, il vaut mieux boire beaucoup d\'eau d\'un coup, une seule fois.', a: false, c: 'Boire' },
+  { k: 'dietetique', q: 'Le dernier repas avant un effort important se prend si possible 3 heures avant.', a: true, c: 'Le dernier repas' },
+  { k: 'dietetique', q: 'Les boissons « light » n\'ont aucun inconvénient : je peux en boire à toute heure.', a: false, c: 'Les édulcorants' },
+  { k: 'dietetique', q: 'Les régimes brutaux aident à se débarrasser durablement des réserves de graisses.', a: false, c: 'Les réserves de graisses' },
+  { k: 'dietetique', q: 'Avant un effort, on privilégie les sucres lents : pâtes, pain, céréales.', a: true, c: 'Les glucides' },
+  { k: 'dietetique', q: 'Des amandes ou des noix à la place de sucreries apportent de bonnes graisses au cerveau.', a: true, c: 'Les bonnes graisses' },
+  { k: 'dietetique', q: 'Les écrans le soir peuvent perturber le sommeil.', a: true, c: 'Bien dormir' },
+];

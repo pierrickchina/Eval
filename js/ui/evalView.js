@@ -127,14 +127,8 @@ function tableMode() {
   const list = V.toPlace ? all.filter((x) => toPlaceCount(ev, x.id) > 0) : all;
   const stats = classStats(ev);
 
-  const sorts = [['list', 'Liste'], ['alpha', 'A → Z'], ['teams', 'Équipes'], ['levels', 'Niveaux'], ['results', 'Résultats']];
+  // 2.2 : plus d'onglets de tri ; on trie avec la flèche de « Élève » ou en touchant le titre d'une colonne
   const toolbar = h('div', { class: 'toolbar' },
-    h('div', { class: 'seg' }, sorts.map(([k, l]) => h('button', { class: V.sort === k ? 'on' : '', onClick: () => { V.sort = k; render(); } }, l))),
-    V.sort === 'results' ? [
-      h('select', { 'aria-label': 'Trier selon', value: V.key, onChange: (e) => { V.key = e.target.value; render(); } },
-        h('option', { value: 'total' }, 'Note globale'), comps.map((c) => h('option', { value: c.id }, c.name))),
-      iconBtn(V.dir === 'desc' ? 'down' : 'up', V.dir === 'desc' ? 'Du plus haut au plus bas' : 'Du plus bas au plus haut', () => { V.dir = V.dir === 'desc' ? 'asc' : 'desc'; render(); }, 'boxed'),
-    ] : null,
     ev.groups.length ? h('select', { 'aria-label': 'Filtrer', value: V.filter ? `${V.filter.type}:${V.filter.id}` : '', onChange: (e) => {
       const [t, i] = e.target.value.split(':'); V.filter = t ? { type: t, id: i } : null; render(); } },
     h('option', { value: '' }, 'Tous les élèves'),
@@ -145,9 +139,9 @@ function tableMode() {
     h('span', { class: 'muted small' }, V.filter || V.toPlace ? `${list.length} / ${ev.students.length} élèves` : ''));
 
   const head = h('tr', null,
-    h('th', { class: 'sticky' }, h('div', { style: { padding: '0 12px' } }, 'Élève')),
-    comps.map((c) => h('th', { title: c.name + (c.afc ? ` — ${c.afc}` : '') }, h('div', { class: 'cn' }, c.name), h('div', { class: 'cm' }, ev.model.noScore ? '' : `/${fmt(c.max)}`))),
-    h('th', { class: 'totalh' }, h('div', { class: 'cn' }, ev.model.noScore ? 'Niveaux' : 'Note'), h('div', { class: 'cm' }, ev.model.noScore ? '' : '/20')));
+    h('th', { class: 'sticky' }, sortMenuBtn()),
+    comps.map((c) => h('th', { title: c.name + (c.afc ? ` — ${c.afc}` : ''), class: 'sorth', onClick: () => sortBy(c.id) }, h('div', { class: 'cn' }, c.name, sortMark(c.id)), h('div', { class: 'cm' }, ev.model.noScore ? '' : `/${fmt(c.max)}`))),
+    h('th', { class: 'totalh sorth', onClick: () => sortBy('total') }, h('div', { class: 'cn' }, ev.model.noScore ? 'Niveaux' : 'Note', sortMark('total')), h('div', { class: 'cm' }, ev.model.noScore ? '' : '/20')));
 
   const foot = h('tr', null,
     h('th', { class: 'sticky' }, h('div', { style: { padding: '0 6px' } }, 'Moyenne de classe')),
@@ -162,6 +156,27 @@ function tableMode() {
   ensureVisible();
   return h('div', { class: 'main' }, toolbar, wrap, sheet());
 }
+
+// ---------- 2.2 : tri par la flèche « Élève » et par les titres de colonnes ----------
+const SORT_LABEL = { list: 'ordre de la liste', alpha: 'A → Z', teams: 'équipes', levels: 'niveaux', results: 'résultats' };
+function sortMenuBtn() {
+  const b = h('button', { type: 'button', class: 'sortbtn', 'aria-label': 'Trier les élèves' }, h('span', null, 'Élève'), icon('down', 16),
+    h('small', null, V.sort === 'alpha' && V.dir === 'desc' ? 'Z → A' : SORT_LABEL[V.sort] || ''));
+  b.addEventListener('click', () => popMenu(b, [
+    { label: 'A → Z', onClick: () => { V.sort = 'alpha'; V.dir = 'asc'; render(); } },
+    { label: 'Z → A', onClick: () => { V.sort = 'alpha'; V.dir = 'desc'; render(); } },
+    { label: 'Ordre de la liste', onClick: () => { V.sort = 'list'; V.dir = 'asc'; render(); } },
+    V.ev.groups.some((g) => g.type === 'team') ? { label: 'Par équipes', onClick: () => { V.sort = 'teams'; render(); } } : null,
+    V.ev.groups.some((g) => g.type === 'level') ? { label: 'Par groupes de niveau', onClick: () => { V.sort = 'levels'; render(); } } : null,
+    { label: 'Par résultats (note)', onClick: () => { V.sort = 'results'; V.key = 'total'; V.dir = 'desc'; render(); } }].filter(Boolean)));
+  return b;
+}
+function sortBy(key) {
+  if (V.sort === 'results' && V.key === key) V.dir = V.dir === 'desc' ? 'asc' : 'desc';
+  else { V.sort = 'results'; V.key = key; V.dir = 'desc'; }
+  render();
+}
+const sortMark = (key) => (V.sort === 'results' && V.key === key ? h('span', { class: 'sortmark' }, V.dir === 'desc' ? ' ↓' : ' ↑') : null);
 
 /** Activité de l'évaluation (pour le sifflet d'arbitre à côté du prénom). */
 function evAct(ev) { const c = app.repo.get('classes', ev.classId); return c?.activities?.find((a) => a.id === ev.activityId) || null; }
@@ -245,7 +260,8 @@ function draftBtn(sid, cid, l, cell) {
 /** Ligne des observations déjà notées : toucher un symbole le retire. */
 function obsRow(sid, cid, cell) {
   const obs = cell?.obs || [];
-  if (!obs.length) return null;
+  // 2.2 : la ligne garde sa place même vide, pour que le panneau ne change pas de hauteur
+  if (!obs.length) return h('div', { class: 'obsrow empty' }, h('span', { class: 'muted small' }, 'Brouillon : aucun symbole'));
   const c = obsCounts(obs);
   const summary = LEVELS.filter((l) => c[l.key]).map((l) => `${c[l.key]} ${l.symbol}`).join('  ');
   return h('div', { class: 'obsrow' },
@@ -306,7 +322,7 @@ function sheet() {
       h('div', { class: 'grow' }, h('span', { class: 'who' }, studentLabel(s)), h('span', { class: 'muted' }, ` — ${c.name} (/${fmt(c.max)})`),
         c.afc ? h('span', { class: 'muted small' }, ` · ${c.afc}`) : null),
       state !== 'empty' ? h('span', { class: `statepill ${state}` }, state === 'validated' ? 'Validée' : 'Non validée') : null,
-      iconBtn('close', 'Fermer la saisie', () => { V.sel = null; render(); }, 'sm')),
+      iconBtn('close', 'Fermer la saisie', () => { V.sel = null; render(); }, 'sm', { 'data-sheet-close': '1' })),
     lvButtons,
     obsRow(sid, cid, cell),
     selfLine(sid, cid),

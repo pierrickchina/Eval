@@ -39,8 +39,8 @@ assert.equal((await route()).name, 'vma', 'Retour depuis Allures : onglet Test')
 await page.click('[aria-label="Retour"]'); await page.waitForSelector('[aria-label="Options de la classe"]');
 log('onglets sous le bandeau ; Retour : Allures → Test → classe');
 await page.click('.toolbar .seg >> text=Oublis');
-await page.goBack(); await page.waitForSelector('.actframe'); // bouton Précédent de la tablette
-assert.equal((await route()).name, 'classPage');
+await page.goBack(); await page.waitForSelector('.home-grid'); // bouton Précédent de la tablette
+assert.equal((await route()).name, 'home'); // 2.2 : la page d'une classe revient toujours à l'accueil
 await go('home', { tab: 'tools' }); await page.waitForSelector('h3.toolsec');
 await page.goBack(); await page.waitForSelector('.clscard');
 log('Précédent de la tablette : onglet secondaire → onglet principal (classe, accueil)');

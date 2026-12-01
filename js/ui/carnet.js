@@ -47,7 +47,7 @@ function foldedFrame(cls, act) {
   return h('section', { class: 'actframe folded', style: { '--ac': activityColor(act) } },
     h('button', { type: 'button', class: 'acthead foldhead', 'aria-expanded': 'false', onClick: unfold },
       h('h2', { class: 'grow' }, `${act.name} · ${cls.name}`),
-      h('span', { class: 'foldicons' }, act.tools.filter((t) => TOOLS[t.type]).map((t) => h('i', { style: { '--tc': toolColor(t.type) }, title: toolLabel(t.type) }, icon(TOOLS[t.type].icon, 18)))),
+      h('span', { class: 'foldicons' }, act.tools.filter((t) => TOOLS[t.type] && t.type !== 'sequence').map((t) => h('i', { style: { '--tc': toolColor(t.type) }, title: toolLabel(t.type) }, icon(TOOLS[t.type].icon, 18)))),
       icon('down', 22)));
 }
 
@@ -55,7 +55,8 @@ function activityFrame(cls, act) {
   const evals = app.repo.list('evaluations');
   const { shown, hidden } = visibleTools(act.tools);
   const showAll = true; // 1.13 : activité dépliée = toutes ses cartes
-  const tools = showAll ? [...shown, ...hidden] : shown;
+  // 2.2 : Évaluation et Séquence sont dans le bandeau de l'activité, pas parmi les outils
+  const tools = (showAll ? [...shown, ...hidden] : shown).filter((t) => t.type !== 'evaluation' && t.type !== 'sequence');
   const add = iconBtn('plus', 'Ajouter un outil', () => addToolDialog(cls, act), 'boxed');
   const more = iconBtn('more', 'Options de l\'activité', () => popMenu(more, [
     { label: 'Nom et couleur…', onClick: () => editActivityDialog(cls, act) },
@@ -88,12 +89,29 @@ function activityFrame(cls, act) {
       icon(TOOLS[t.type]?.icon || 'file'), h('b', null, toolLabel(t.type)), h('span', { class: 'muted small' }, 'plus tard'));
   };
   return h('section', { class: 'actframe', style: { '--ac': activityColor(act) } },
-    h('div', { class: 'acthead' }, h('h2', { class: 'grow' }, `${act.name} · ${cls.name}`), add, more),
+    h('div', { class: 'acthead' }, h('h2', { class: 'grow' }, `${act.name} · ${cls.name}`), headBtns(cls, act, evals), add, more),
     h('div', { class: 'tooltiles' }, tools.map(tile),
       null),
     hidden.length ? h('button', { type: 'button', class: 'linkbtn', onClick: () => { showAll ? E.all.delete(act.id) : E.all.add(act.id); render(); } },
       showAll ? 'Masquer les outils peu utilisés' : `Afficher ${hidden.length} outil${hidden.length > 1 ? 's' : ''} peu utilisé${hidden.length > 1 ? 's' : ''}`) : null,
-    E.open.has(act.id) && hasTool(act, 'evaluation') && activityEvals(evals, cls, act).length > 1 ? evalList(cls, act) : null);
+    E.open.has(act.id) && activityEvals(evals, cls, act).length > 1 ? evalList(cls, act) : null);
+}
+
+/** 2.2 : boutons Évaluation et Séquence du bandeau d'une activité dépliée. */
+function headBtns(cls, act, evals) {
+  const list = activityEvals(evals, cls, act), n = list.length;
+  const pressEval = () => {
+    if (n === 0) return addEvaluation(cls, act);
+    if (n === 1) return openEval(cls, list[0]);
+    if (E.open.has(act.id)) E.open.delete(act.id); else E.open.add(act.id);
+    render();
+  };
+  const seq = act.sequence?.seances?.length;
+  return h('span', { class: 'acthbtns' },
+    h('button', { type: 'button', class: `acthbtn ${E.open.has(act.id) && n > 1 ? 'on' : ''}`, style: tintVars(toolColor('evaluation')), onClick: pressEval },
+      icon(TOOLS.evaluation.icon, 18), h('span', null, n === 0 ? 'Nouvelle évaluation' : n === 1 ? 'Évaluation' : `Évaluations (${n})`)),
+    h('button', { type: 'button', class: 'acthbtn', style: tintVars(toolColor('sequence')), onClick: () => useTool(cls, act, 'sequence') },
+      icon(TOOLS.sequence.icon, 18), h('span', null, seq ? `Séquence · ${seq} séances` : 'Séquence')));
 }
 
 /** « + » d'une activité : grille d'icônes des outils pas encore présents (l'évaluation est toujours proposée). */

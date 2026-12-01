@@ -90,7 +90,7 @@ function ringArrows(n, small) {
       p.setAttribute('class', 'rshaft'); svg.append(p);
     }
     // pointe : triangle orienté dans le sens des aiguilles d'une montre, au bout de l'arc (ou au milieu s'il n'y a pas la place)
-    const tipA = e - gap < 0 ? (a0 + a1) / 2 + 2 : e;
+    const tipA = e - s < 4 ? (a0 + a1) / 2 + 2 : e; // 2.2 : la pointe est toujours au bout de l'arc (avant : au milieu pour la 1re flèche)
     const [tx, ty] = pt(tipA);
     const tan = rad(tipA + 90), nor = rad(tipA);
     const bx = tx - head * Math.cos(tan) * 1.2, by = ty - head * Math.sin(tan) * 1.2;

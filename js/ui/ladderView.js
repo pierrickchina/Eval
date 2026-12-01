@@ -80,7 +80,8 @@ function setupDialog(r, c) {
   const P = presetOrDefault(c.kind); // préréglage de l'équipe EPS (1re séance)
   const st = {
     date: todayISO(), format: last?.format && (c.K.duos || last.format === 'simple') ? last.format : c.K.duos && P.format ? P.format : 'simple',
-    place: last ? 'resultats' : 'niveau', duoMode: c.L.duos.length ? 'keep' : 'mixte',
+    place: 'libre', duoMode: // 2.2 : placement libre présélectionné
+    c.L.duos.length ? 'keep' : 'mixte',
     count: last ? last.tables.filter((t) => t.units.length).length : P.count || 0, absent: new Set(c.students.filter((x) => !practices(c.cls, x.id)).map((x) => x.id)), // 1.13 : Séance du jour
   };
   const body = h('div', { class: 'dlg-body ld-setup' });
@@ -162,6 +163,7 @@ function sessionView(r, c, s) {
     { label: `Ajouter ${c.kind === 'rings' ? 'un ring' : 'une table'}`, disabled: tables.length >= LD.MAX_TABLES, onClick: () => apply(() => { s.tables.push({ n: (Math.max(0, ...s.tables.map((t) => t.n)) + 1), units: [] }); }) },
     { label: `Retirer les ${c.K.ones} vides`, onClick: () => apply(() => { s.tables = s.tables.filter((t) => t.units.length); s.tables.forEach((t, i) => { if (t.n !== i + 1) { if (s.ranking[t.n]) { s.ranking[i + 1] = s.ranking[t.n]; delete s.ranking[t.n]; } t.n = i + 1; } }); }) },
     c.kind === 'tables' ? { label: plan ? 'Affichage : grille' : 'Affichage : plan de salle', onClick: () => apply(() => { c.L.view = plan ? 'grid' : 'plan'; }) } : null,
+    { label: 'Matériel interdit…', onClick: () => forbiddenDialog(c, apply) },
     { label: 'Date de la séance…', onClick: () => dateDialog(s, apply) },
     { label: 'Toutes les séances et tableau général', onClick: () => go(c.kind, { ...r, sid: undefined, direct: undefined }) }],
     danger: [{ label: 'Supprimer la séance', danger: true, onClick: () => { deleteSession(c, s); go(c.kind, { ...r, sid: undefined }); } }],
@@ -174,7 +176,8 @@ function sessionView(r, c, s) {
     : h('div', { class: 'ldgrid scroll', 'data-keep': 'ldgrid' }, tables.map(card));
   const root = toolScreen(r, { cls: `ladder ${plan ? 'plan' : ''}`, title: `${c.K.label} · ${fmtDate(s.date)}`, sub: `${c.act.name} · ${c.cls.name} · ${LD.FORMATS[s.format].label}`, menu,
     fallback: r.direct ? undefined : () => go(c.kind, { ...r, sid: undefined }),
-    bar: [btn(V.rank ? 'Terminé' : 'Classement final', { icon: V.rank ? 'check' : 'trophy', cls: V.rank && !allRanked ? 'primary' : '', onClick: () => { V.rank = !V.rank; render(); } }),
+    bar: [V.rank && !allRanked && anyRanked ? btn('Enregistrer, finir plus tard', { icon: 'check', cls: 'soft', onClick: () => { V.rank = false; render(); toast('Classement enregistré : vous pourrez le terminer plus tard.'); } }) : null,
+      btn(V.rank ? 'Terminé' : 'Classement final', { icon: V.rank ? 'check' : 'trophy', cls: V.rank && !allRanked ? 'primary' : '', onClick: () => { V.rank = !V.rank; render(); } }),
       isLast && anyRanked ? btn('Séance suivante', { icon: 'next', cls: allRanked ? 'primary' : '', onClick: () => { V.rank = false; setupDialog({ ...r, sid: undefined }, c); } }) : null],
     body: [V.rank ? h('div', { class: 'ldhint' }, `Touchez les joueurs de chaque ${c.K.one.toLowerCase()} dans l'ordre du classement final (1er, 2e…) ; le dernier se range tout seul. Rien ne bouge aujourd'hui : à la séance suivante, ↑ le 1er monte, ↓ le dernier descend.`) : null,
       h('div', { class: 'ldlayout' }, board, side)] });
@@ -183,14 +186,22 @@ function sessionView(r, c, s) {
     if (zone === 'inapte') { for (const sid of LD.membersOf(c.L, u)) LD.setInapte(c.L, s, sid, true); return; }
     LD.moveUnit(s, u, zone === 'pool' ? 'pool' : Number(zone));
   }), (u, el) => {
-    if (u.startsWith('x:')) { const sid = u.slice(2); popMenu(el, [{ label: `${c.name(sid)} : de retour`, onClick: () => apply(() => LD.setInapte(c.L, s, sid, false)) }]); return; }
+    // 2.2 : toucher un élève ne fait rien (on le glisse) ; seul le classement final se fait au toucher
     const t = el.dataset.t ? Number(el.dataset.t) : null;
-    if (V.rank && t) apply(() => LD.rankTap(s, t, u)); else unitMenu(el, c, s, u, apply);
+    if (V.rank && t && !u.startsWith('x:')) apply(() => LD.rankTap(s, t, u));
   }, { chip: '.ldchip[data-u]', key: 'u' });
   return root;
 }
 
-function unitMenu(anchor, c, s, u, apply) {
+/** 2.2 : matériel interdit jusqu'à la fin de la séquence (avant : menu au toucher d'un élève). */
+function forbiddenDialog(c, apply) {
+  const box = h('div', { class: 'chips' });
+  const paint = () => box.replaceChildren(...c.students.map((x) => h('button', { type: 'button', class: `chipbtn ${c.forbidden(x.id) ? 'on' : ''}`, onClick: () => { apply(() => c.toggleForbidden(x.id)); paint(); } }, c.name(x.id))));
+  paint();
+  openDialog({ title: 'Matériel interdit (jusqu\'à la fin de la séquence)', body: box, actions: [{ label: 'Terminé', primary: true }] });
+}
+
+export function unitMenu(anchor, c, s, u, apply) {
   const ms = LD.membersOf(c.L, u);
   const here = s.tables.find((t) => t.units.includes(u))?.n;
   popMenu(anchor, [
