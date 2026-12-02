@@ -3,8 +3,9 @@
 import { app, go, render  } from '../app.js';
 import { h, btn, icon, openDialog, toast, download } from './dom.js';
 import { uid, schoolYear } from '../util.js';
-import { newActivity, activitiesOf, TOOLS, activityEvals, activityColor } from '../logic/activities.js';
-import { classIconSvg, classIconOf } from './classIcon.js';
+import { newActivity, activitiesOf, TOOLS, activityEvals } from '../logic/activities.js';
+import { classIconSvg, classIconOf, asLogo as asMiniLogo } from './classIcon.js';
+import { openActivity } from './carnet.js';
 
 // ---------- Affichage et confort (réglages généraux, mémorisés sur cette tablette) ----------
 
@@ -276,14 +277,44 @@ function welcome(route) {
 
 // ---------- En-tête d'un outil de classe (1.13) : couleur de l'activité + petite icône de la classe ----------
 export function decorateTopbar(view, route) {
-  if (!route.classId || !route.actId || route.name === 'classPage') return;
   const bar = view.querySelector?.('.topbar');
   if (!bar || bar.classList.contains('actbar')) return;
+  // 2.3 : la page d'une classe et tous ses outils prennent la couleur de la classe
+  if (route.name === 'classPage') {
+    const cls = app.repo.get('classes', route.id);
+    if (!cls || cls.as) return;
+    bar.classList.add('actbar', 'clsbar'); bar.style.setProperty('--ac', classTint(cls.color));
+    const title = bar.querySelector('.evtitle');
+    if (title) title.before(h('span', { class: 'barcls' }, classIconSvg(classIconOf(cls), 34)));
+    return;
+  }
+  if (!route.classId) return;
   const cls = app.repo.get('classes', route.classId);
-  const act = cls?.activities?.find((a) => a.id === route.actId);
-  if (!act) return;
-  bar.classList.add('actbar');
-  bar.style.setProperty('--ac', activityColor(act));
+  if (!cls) return;
+  const act = route.actId ? cls.activities?.find((a) => a.id === route.actId) : null;
+  bar.classList.add('actbar'); bar.style.setProperty('--ac', cls.as ? '#e59a7a' : classTint(cls.color));
   const title = bar.querySelector('.evtitle, h1')?.closest('.grow') || bar.querySelector('.grow');
-  if (title) title.before(h('span', { class: 'barcls', title: cls.name }, classIconSvg(classIconOf(cls), 34)));
+  if (title) title.before(h('span', { class: 'barcls', title: cls.name }, cls.as ? asMiniLogo(34) : classIconSvg(classIconOf(cls), 34)));
+  // 2.3 : fil d'Ariane « 4e A › Handball » : chaque mot ramène à son écran
+  const sub = bar.querySelector('.evtitle .sub');
+  const toClass = () => go('classPage', { id: cls.id, tab: 'hub' });
+  const toAct = () => { if (act) openActivity(cls.id, act.id); go('classPage', { id: cls.id, tab: 'hub' }); };
+  const crumbs = h('nav', { class: 'crumbs', 'aria-label': 'Fil d\'Ariane' },
+    h('button', { type: 'button', class: 'crumb', onClick: toClass }, cls.as ? 'AS' : cls.name),
+    act ? [h('span', { class: 'crumbsep' }, '›'), h('button', { type: 'button', class: 'crumb', onClick: toAct }, act.name.replace(/\s*·\s*AS$/, ''))] : null);
+  // ce que disait le sous-titre en plus de l'activité et de la classe (durée, date…) reste affiché après le fil
+  if (sub) {
+    const drop = new Set([cls.name, act?.name, 'AS'].filter(Boolean));
+    const rest = sub.textContent.split(' · ').map((x) => x.trim()).filter((x) => x && !drop.has(x));
+    if (rest.length) crumbs.append(h('span', { class: 'crumbrest' }, `· ${rest.join(' · ')}`));
+    sub.replaceWith(crumbs);
+  } else bar.querySelector('.evtitle')?.append(crumbs);
+}
+/** Couleur de bandeau : celle de la classe, un peu plus soutenue si elle est très claire (jaune, gris…). */
+export function classTint(color = '#a5d0f2') {
+  const m = /^#?([0-9a-f]{6})$/i.exec(color || '');
+  if (!m) return color;
+  const n = parseInt(m[1], 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  return lum > 0.82 ? `color-mix(in srgb, ${color} 78%, #6b6b6b)` : color;
 }

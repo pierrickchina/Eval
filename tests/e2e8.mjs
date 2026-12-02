@@ -71,15 +71,15 @@ await page.click('.dlg-foot >> text=Fermer');
 await page.locator('.mrow.done').first().click(); await page.click('.popmenu >> text=Corriger');
 await page.click('.dlg-foot >> text=Enregistrer');
 // retour liste, duplication, suppression + annulation
-await page.click('[aria-label="Retour"]'); await page.waitForSelector('.evrow');
-assert.match(await page.textContent('.evrow'), /terminé/);
-await page.locator('.evrow [aria-label="Actions"]').click(); await page.click('.popmenu >> text=Dupliquer');
-await page.waitForSelector('.tn-board'); await page.click('[aria-label="Retour"]'); await page.waitForSelector('.evrow');
-assert.equal(await page.locator('.evrow').count(), 2);
-await page.locator('.evrow [aria-label="Actions"]').first().click(); await page.click('.popmenu >> text=Supprimer');
-await page.waitForFunction(() => document.querySelectorAll('.evrow').length === 1);
+await page.click('[aria-label="Retour"]'); await page.waitForSelector('.sescard');
+assert.match(await page.textContent('.sescard'), /Terminée/); // 2.3 : cartes de séances
+await page.locator('.sescard [aria-label="Actions"]').click(); await page.click('.popmenu >> text=Dupliquer');
+await page.waitForSelector('.tn-board'); await page.click('[aria-label="Retour"]'); await page.waitForSelector('.sescard');
+assert.equal(await page.locator('.sescard').count(), 2);
+await page.locator('.sescard [aria-label="Actions"]').first().click(); await page.click('.popmenu >> text=Supprimer');
+await page.waitForFunction(() => document.querySelectorAll('.sescard').length === 1);
 await page.click('.toast >> text=Annuler');
-await page.waitForFunction(() => document.querySelectorAll('.evrow').length === 2);
+await page.waitForFunction(() => document.querySelectorAll('.sescard').length === 2);
 log('liste : correction de score, duplication, suppression annulable');
 
 // Deux tournois en parallèle (libre)
@@ -90,7 +90,7 @@ await page.click('.topbar >> text=Créer le tournoi'); await page.waitForSelecto
 assert.equal(await page.locator('.tn-panel').count(), 2);
 assert.equal(await page.locator('.tn-rank').count(), 0, 'pas de classement en direct');
 log('2 tournois en parallèle : vue partagée sans classement en direct');
-await page.click('[aria-label="Retour"]'); await page.waitForSelector('.evrow');
+await page.click('[aria-label="Retour"]'); await page.waitForSelector('.sescard');
 
 // 2 terrains
 await page.click('.topbar >> text=Nouveau tournoi'); await page.waitForSelector('.setup');
@@ -99,7 +99,7 @@ await page.click('.opt:has-text("Terrains") .seg >> text=2');
 await page.click('.topbar >> text=Créer le tournoi'); await page.waitForSelector('.tn-stage.n2');
 assert.equal(await page.locator('.tn-board').count(), 2);
 log('2 terrains : deux tables de marque côte à côte');
-await page.click('[aria-label="Retour"]'); await page.waitForSelector('.evrow');
+await page.click('[aria-label="Retour"]'); await page.waitForSelector('.sescard');
 await page.click('[aria-label="Retour"]'); await page.waitForSelector('.toolbar .seg');
 await page.click('.toolbar .seg >> text=Classes'); await page.waitForSelector('.home-grid');
 
@@ -150,8 +150,8 @@ for (let guard = 0; guard < 40; guard++) {
 }
 assert.equal(await page.locator('.tn-podium').count(), 2);
 log('les deux tournois du club sont joués jusqu\'au bout');
-await page.click('[aria-label="Retour"]'); await page.waitForSelector('.evrow');
-assert.match(await page.textContent('.evrow'), /en parallèle/);
+await page.click('[aria-label="Retour"]'); await page.waitForSelector('.sescard');
+assert.match(await page.textContent('.sescard'), /en parallèle/);
 await page.click('[aria-label="Retour"]'); await page.waitForSelector('[aria-label="Options de la classe"]');
 
 // Suivi des résultats

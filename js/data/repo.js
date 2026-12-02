@@ -7,7 +7,7 @@ export const DATA_STORES = ['models', 'classes', 'evaluations', 'freetools'];
 export const keyOf = (store, id) => `${store}:${id}`;
 // v1.12 : réglages « partagés » (préréglages, circuits, compteurs d'outils, favoris…) recopiés dans un enregistrement
 // freetools {type:'meta'} pour partir dans la sauvegarde et la synchronisation Drive. Les clés propres à l'appareil restent locales.
-export const LOCAL_META = new Set(['deviceId', 'syncBase', 'lastSync', 'driveConnected', 'safetyBackup', 'lastBackup', 'appVersion', 'levelRule', 'libraryVersion', 'tourDone', 'mig112']);
+export const LOCAL_META = new Set(['deviceId', 'syncBase', 'lastSync', 'driveConnected', 'safetyBackup', 'safetyBackups', 'deviceName', 'lastBackup', 'appVersion', 'levelRule', 'libraryVersion', 'tourDone', 'mig112']);
 export const metaRecId = (key) => `meta:${key}`;
 const isMetaRec = (name, rec) => name === 'freetools' && rec?.type === 'meta';
 
@@ -118,6 +118,7 @@ export class Repo {
       schema: SCHEMA_VERSION,
       exportedAt: new Date().toISOString(),
       deviceId: this.deviceId,
+      deviceName: this.getMeta('deviceName', null) || null, // 2.3 : « Tablette », « Téléphone »… (affiché à la réception)
       models: this.all('models').map(clone),
       classes: this.all('classes').map(clone),
       evaluations: this.all('evaluations').map(clone),

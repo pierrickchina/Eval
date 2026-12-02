@@ -34,7 +34,12 @@ export function goBack() {
   if (hasDialog()) { closeTopDialog(); return true; }
   const sheet = root?.querySelector('[data-sheet-close]'); // 2.2 : panneau de saisie d'un élève ouvert → retour à la liste
   if (sheet) { sheet.click(); return true; }
-  if (app.route.name === 'classPage') { go('home'); return true; } // 2.2 : la page d'une classe (quel que soit l'onglet) revient à l'accueil
+  // 2.3 : page d'une classe : onglet ouvert → Carnet de bord → accueil
+  if (app.route.name === 'classPage') {
+    if (app.tabs && app.route.tab && app.route.tab !== app.tabs.first) { const { name: _n, tab: _t, ...p } = app.route; go('classPage', { ...p, tab: app.tabs.first }, { isBack: true }); }
+    else go('home', {}, { isBack: true });
+    return true;
+  }
   if (app.tabs && app.route.tab && app.route.tab !== app.tabs.first) { back(); return true; } // onglet secondaire → onglet principal
   // 2.2 : l'application ne se ferme que depuis l'accueil (la page d'une classe revient à l'accueil).
   if (app.route.name === 'home') return false;

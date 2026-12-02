@@ -41,7 +41,7 @@ import { defaultLevels } from './data/schema.js';
 import { uid } from './util.js';
 import { initZoom } from './ui/zoom.js';
 
-window.__APP_VERSION = '2.2';
+window.__APP_VERSION = '2.3';
 applyDisplay(); // taille du texte / contraste choisis dans les réglages
 const rootEl = document.getElementById('app');
 mount(rootEl);

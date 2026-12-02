@@ -37,7 +37,7 @@ registerView('classPage', (r) => {
   if (cls.as) { // 2.1 : classe AS
     const T2 = [['appel', 'Appel'], ['hub', 'Activités'], ['inscrits', 'Inscrits'], ['competitions', 'Compétitions']];
     const t2 = T2.some(([k]) => k === r.tab) ? r.tab : 'appel';
-    return toolScreen(r, { cls: 'classpage asclass', title: h('div', { class: 'astitle' }, asLogo(36), h('h1', null, 'Association sportive')), sub: `${activeStudents(cls).length} inscrits`, tabs: T2, fallback: () => go('home'),
+    return toolScreen(r, { cls: 'classpage asclass', title: h('div', { class: 'astitle' }, asLogo(36), h('h1', null, 'Association sportive')), tabs: T2, fallback: () => go('home'),
       menu: toolMenu({ items: [{ label: 'Exporter (tableur) : inscrits, appels', onClick: () => shareXlsx('PEPS AS', asSheets(cls)) }] }),
       tools: t2 === 'hub' ? btn('Nouvelle activité', { icon: 'plus', cls: 'primary', onClick: () => newActivityDialog(cls) }) : null,
       body: t2 === 'hub' ? hubTab(cls) : t2 === 'inscrits' ? asListTab(cls) : t2 === 'competitions' ? asTeamsTab(cls) : asAppelTab(cls) });

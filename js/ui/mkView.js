@@ -1,6 +1,7 @@
 // Outil Compteur Mario Kart (fiches MK V1, V2, V3) : chrono de course, tours, malus, objectif, pièces, cadeaux tirés au hasard, total.
 // Mémorisé sur la tablette (par activité, ou pour l'outil libre) jusqu'à « Remettre à zéro ».
 import { app, registerView, render } from '../app.js';
+import { archiveItem, archiveScreen } from './archive.js';
 import { h, btn, icon, iconBtn, popMenu, toast } from './dom.js';
 import { clone } from '../util.js';
 import { vestOf, VEST_COLORS } from '../logic/teams.js';
@@ -9,7 +10,7 @@ import { buzz, getDisplay } from './foundations.js';
 import { registerPreset, presetOrDefault } from './presets.js';
 import { activitiesOf } from '../logic/activities.js';
 import * as MK from '../logic/mariokart.js';
-import { clk, clockText, heartbeat, keepAwake, toolScreen, toolMenu, stepper, settingsDialog } from './kit.js';
+import { clk, clockText, heartbeat, keepAwake, toolScreen, toolMenu, stepper, settingsDialog, block } from './kit.js';
 
 const V = { fix: false };
 const keyOf = (r) => `mk:${r.scope === 'act' ? r.actId : 'free'}`;
@@ -76,14 +77,23 @@ registerView('mariokart', (r) => {
         h('span', null, b), h('b', null, String(g.bonus[b] || 0))))),
       h('div', { class: 'mktotal' }, h('span', { class: 'muted small' }, `Groupe performant : ${levelInfo(MK.lapsLevel(g.laps)).label.toLowerCase()}`), h('b', null, `${MK.totalOf(st, g)} pts`)));
   };
+  // 2.3 : séances enregistrées (copie datée), onglet « Toutes les séances »
+  const mkSummary = (x) => ({ title: `Mario Kart ${MK.MK_VERSIONS[x.version]?.label || ''} · ${x.groups.length} groupes`, lines: [x.groups.map((g) => `${g.name} ${MK.totalOf(x, g)} pts`).join(' · ')] });
+  const tabs = [['course', 'Course'], ['seances', 'Toutes les séances']];
+  if (r.tab === 'seances') {
+    return archiveScreen({ tool: 'mariokart', r, cls: 'mk', title: `Mario Kart ${MK.MK_VERSIONS[ver].label}`, sub: act ? act.name : 'Compteur de course', tabs,
+      current: st.groups.some((g) => g.laps || g.malus) ? mkSummary(st) : null, currentData: () => clone(st),
+      restore: async (data) => { Object.assign(st, data); await save(); } });
+  }
   const menu = toolMenu({
+    items: [archiveItem({ tool: 'mariokart', r, data: () => clone(st), summary: mkSummary, empty: () => !st.groups.some((g) => g.laps || g.malus), reset: () => { MK.resetMK(st); return save(); } })],
     settings: () => mkSettingsDialog(st, (S) => { Object.assign(st, S); save(); }),
     preset: { tool: 'mariokart', value: () => Object.fromEntries(PRESET_KEYS.map((k) => [k, st[k]])) },
     danger: [{ label: 'Remettre à zéro', danger: true, onClick: () => { const snap = clone(st); MK.resetMK(st); save(); render(); toast('Compteurs remis à zéro.', { action: 'Annuler', ms: 9000, onAction: () => { Object.assign(st, snap); save(); render(); } }); } }],
     help: 'mariokart',
   });
   const started = clk.ms(st.clock) > 0;
-  return toolScreen(r, { cls: 'mk', title: `Mario Kart ${MK.MK_VERSIONS[ver].label}`, sub: act ? act.name : 'Compteur de course', menu,
+  return toolScreen(r, { cls: 'mk', title: `Mario Kart ${MK.MK_VERSIONS[ver].label}`, sub: act ? act.name : 'Compteur de course', menu, tabs,
     bar: [h('div', { class: `mkclock ${left <= 60000 ? 'warn' : ''} ${left <= 0 ? 'done' : ''}` }, h('b', null, clockText(Math.max(0, left), false)),
       btn(running ? 'Pause' : left <= 0 ? 'Terminé' : started ? 'Reprendre' : 'Départ', { icon: running ? 'pause' : 'play', cls: `mkgo ${running ? '' : 'primary'}`, disabled: left <= 0, onClick: () => apply(() => clk.toggle(st.clock), 'change') }),
       started && !running ? iconBtn('reset', 'Remettre le chrono à zéro', () => apply(() => clk.reset(st.clock), 'undo')) : null)],
@@ -129,9 +139,11 @@ function mkEdit(S, repaint) {
       h('output', null, v == null ? '—' : String(v)),
       h('button', { type: 'button', 'aria-label': 'Plus', onClick: () => { S.objectives[cc][n] = v == null ? 6 : Math.min(40, v + 1); repaint(); } }, '+'));
   };
-  return [
+  // 2.3 : réglages en blocs
+  return [block('Course', [
     h('div', { class: 'field' }, 'Version', h('div', { class: 'seg' }, Object.entries(MK.MK_VERSIONS).map(([k, x]) => h('button', { type: 'button', class: S.version === k ? 'on' : '', onClick: () => { S.version = k; repaint(); } }, x.label))), h('span', { class: 'muted small' }, MK.MK_VERSIONS[S.version].hint)),
     h('div', { class: 'field' }, 'Durée de la course', stepper('Durée', S.durationMin, (v) => { S.durationMin = v; repaint(); }, { min: 1, max: 60, unit: ' min' })),
+  ]), block('Plus de réglages', [
     h('div', { class: 'field' }, 'Objectifs : tours à faire (vide = à valider à la main)',
       h('table', { class: 'edit mkobjtab' }, h('thead', null, h('tr', null, h('th', null, ''), MK.CC.map((cc) => h('th', null, `${cc}cc`, h('div', { class: 'muted small' }, `${MK.CC_POINTS[cc]} pt · VMA ${MK.CC_VMA[cc]}`))))),
         h('tbody', null, [3, 4, 5].map((n) => h('tr', null, h('th', null, `${n} élèves`), MK.CC.map((cc) => h('td', null, cell(cc, n)))))))),
@@ -140,7 +152,7 @@ function mkEdit(S, repaint) {
       h('span', { class: 'muted small', style: { flex: 2 } }, MK.MK_BONUS_DESC[b] || ''),
       iconBtn('trash', 'Retirer', () => { S.bonus.splice(i, 1); repaint(); }, 'sm'))),
       h('div', { class: 'row' }, btn('Ajouter un bonus', { icon: 'plus', cls: 'small soft', onClick: () => { S.bonus.push('Nouveau bonus'); repaint(); } }), btn('Liste d\'origine', { cls: 'small soft', onClick: () => { S.bonus = MK.MK_BONUS.slice(); repaint(); } }))),
-  ];
+  ], { more: true })];
 }
 const mkPick = (st) => ({ version: st.version || 'v1', durationMin: st.durationMin || 12, bonus: st.bonus || MK.MK_BONUS.slice(), objectives: st.objectives || MK.emptyObjectives() });
 const cleanBonus = (S) => { S.bonus = S.bonus.map((x) => x.trim()).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i); return S; };

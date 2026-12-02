@@ -3,11 +3,12 @@
 // repliable. À côté : brouillon, tirage au sort, dernières équipes (repliables) et « Fin de séance ».
 // Les caractéristiques de la classe (points d'appui, vigilances…) ne s'affichent jamais ici.
 import { app, go, render } from '../app.js';
-import { h, btn, icon, iconBtn, toast, openDialog } from './dom.js';
+import { h, btn, icon, iconBtn, toast, openDialog, tintVars } from './dom.js';
 import { collator, fmtDate, todayISO, debounce } from '../util.js';
 import { studentLabel, genderRank } from '../data/schema.js';
 import { planBadges } from './badges.js';
-import { activitiesOf } from '../logic/activities.js';
+import { activitiesOf, TOOLS, toolColor, toolLabel, toolFits, hasTool } from '../logic/activities.js';
+import { useTool } from './carnet.js';
 import { teamsOnly, teamLabel, teamColorId, vestOf } from '../logic/teams.js';
 import { buzz } from './foundations.js';
 import { seg, heartbeat, setText } from './kit.js';
@@ -17,7 +18,7 @@ import * as SQ from '../logic/sequence.js';
 
 const D = { last: null, shown: null, sort: 'name' };
 // Panneaux repliables : le choix est gardé sur la tablette
-const FOLD = { mini: 'eps-mini-fold', draw: 'eps-draw-fold', teams: 'eps-teams-fold', list: 'eps-list-fold', fiche: 'eps-fiche-fold', draft: 'eps-draft-fold' };
+const FOLD = { tools: 'eps-tools-fold', mini: 'eps-mini-fold', draw: 'eps-draw-fold', teams: 'eps-teams-fold', list: 'eps-list-fold', fiche: 'eps-fiche-fold', draft: 'eps-draft-fold' };
 const folded = (k) => { try { return localStorage.getItem(FOLD[k]) === '1'; } catch { return false; } };
 const setFolded = (k, v) => { try { localStorage.setItem(FOLD[k], v ? '1' : '0'); } catch { /* */ } };
 
@@ -160,13 +161,57 @@ export function todayTab(cls) {
       : h('div', { class: 'row wrap' }, btn('Chrono', { icon: 'chrono', cls: 'small', onClick: () => mcApply(() => MC.add('chrono', 0)) }),
         [1, 3, 5, 10].map((m) => btn(`${m} min`, { cls: 'small', onClick: () => mcApply(() => MC.add('timer', m * 60000)) }))) });
 
+  // 2.3 · Outils de la séance : raccourcis vers les outils choisis pour aujourd'hui (ajoutés au carnet au besoin)
+  T.tools ??= [];
+  const linked = T.tools.filter((x) => TOOLS[x.type] && activitiesOf(cls).some((a) => a.id === x.actId));
+  const toolsPanel = foldPanel('tools', 'Outils de la séance', { cls: 'tdtools',
+    mini: linked.length ? h('b', { class: 'mcmini' }, String(linked.length)) : null,
+    body: h('div', { class: 'tdtoolgrid' },
+      linked.map((x) => { const a = activitiesOf(cls).find((y) => y.id === x.actId);
+        return h('button', { type: 'button', class: 'tdtool', style: tintVars(toolColor(x.type)), onClick: () => useTool(cls, a, x.type) },
+          icon(TOOLS[x.type].icon, 22), h('span', { class: 'tdtoolt' }, h('b', null, toolLabel(x.type)), h('small', null, toolStatus(cls, a, x.type) || a.name))); }),
+      act ? h('button', { type: 'button', class: 'tdtool add', onClick: () => addTodayTool(cls, act) }, icon('plus', 22), h('b', null, 'Outil')) : null) });
   const done = SQ.journalOf(cls).some((j) => j.date === todayISO() && j.actId === (act?.id || null));
   return h('div', { class: 'today grow' },
     h('div', { class: 'tdmain scroll', 'data-keep': 'td-main' }, fiche, list),
     h('aside', { class: 'tdside scroll', 'data-keep': 'td-side' },
       btn(done ? 'Séance terminée · modifier le bilan' : 'Fin de séance', { icon: 'check', cls: `${done ? '' : 'primary'} tdend`, onClick: () => endDialog(cls, act, students) }),
-      mini, draft, draw, teams,
+      toolsPanel, mini, draft, draw, teams,
       c.absent + c.inapte ? btn('Tout le monde présent', { cls: 'small soft', onClick: () => { const snap = { ...T.status }; T.status = {}; save(); render(); toast('Tout le monde est présent aujourd\'hui (les inaptitudes longues restent).', { action: 'Annuler', ms: 8000, onAction: () => { T.status = snap; save(); render(); } }); } }) : null));
+}
+
+/** État court d'un outil pour son raccourci (Kivaou : groupes dehors ; Tables : séance du jour…). */
+function toolStatus(cls, act, type) {
+  const today = todayISO();
+  if (type === 'kivaou') { const s = act.kivaou?.sessions?.find((x) => x.date === today); if (!s?.groups.length) return ''; const out = s.groups.filter((g) => g.start && !g.end).length; return out ? `${out} dehors` : `${s.groups.length} groupe(s)`; }
+  if (type === 'tables' || type === 'rings') { const L = act.ladders?.[type]; const s = L?.sessions?.find((x) => x.date === today); return s ? `séance du jour · ${s.tables.filter((t) => t.units.length).length} ${type === 'rings' ? 'rings' : 'tables'}` : ''; }
+  if (type === 'terrains') { const n = Object.keys(act.terrains?.place || {}).length; return act.terrains?.date === today && n ? `${n} élèves placés` : ''; }
+  if (type === 'evaluation') { const n = app.repo.list('evaluations').filter((e) => e.classId === cls.id && e.activityId === act.id).length; return n ? `${n} évaluation${n > 1 ? 's' : ''}` : ''; }
+  return '';
+}
+
+/** « + Outil » : d'abord les outils déjà dans le carnet de l'activité, puis (« Voir tous les outils ») ceux qui conviennent. */
+function addTodayTool(cls, act, all = false) {
+  const T = TD.todayOf(cls);
+  const ok = (t) => TOOLS[t]?.available && !TOOLS[t].freeOnly && !['sequence', 'evaluation'].includes(t);
+  const inCarnet = act.tools.map((t) => t.type).filter(ok);
+  const fitting = Object.keys(TOOLS).filter((t) => ok(t) && !inCarnet.includes(t) && toolFits(t, act.name));
+  const others = Object.keys(TOOLS).filter((t) => ok(t) && !inCarnet.includes(t) && !fitting.includes(t));
+  const pick = async (type) => {
+    dlg.close();
+    if (!hasTool(act, type)) { const t0 = Date.now(); act.tools.push({ type, addedAt: t0, lastUsed: t0 }); }
+    T.tools ??= [];
+    if (!T.tools.some((x) => x.type === type && x.actId === act.id)) T.tools.push({ type, actId: act.id });
+    await app.repo.save('classes', cls); render();
+  };
+  const tile = (type) => h('button', { type: 'button', class: 'addtile', style: tintVars(toolColor(type)), onClick: () => pick(type) }, icon(TOOLS[type].icon, 30), h('b', null, toolLabel(type)));
+  const dlg = openDialog({ title: `Ajouter un outil à la séance · ${act.name}`, wide: true, body: [
+    h('div', { class: 'ktitle' }, 'Dans le carnet de cette activité'),
+    inCarnet.length ? h('div', { class: 'addgrid' }, inCarnet.map(tile)) : h('p', { class: 'muted small' }, 'Aucun outil pour l\'instant.'),
+    all || !fitting.length ? [fitting.length ? [h('div', { class: 'ktitle' }, 'Autres outils pour cette activité (ajoutés aussi au carnet)'), h('div', { class: 'addgrid' }, fitting.map(tile))] : null,
+      others.length ? [h('div', { class: 'ktitle' }, 'Tous les autres outils'), h('div', { class: 'addgrid' }, others.map(tile))] : null]
+      : btn(`Voir tous les outils (${fitting.length + others.length})`, { icon: 'more', onClick: () => { dlg.close(); addTodayTool(cls, act, true); } })],
+  actions: [{ label: 'Fermer' }] });
 }
 
 /** Fin de séance : appel enregistré (taux de présence), brouillon rangé dans le bilan, « à ajuster » rappelé la prochaine fois. */

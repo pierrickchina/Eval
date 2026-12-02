@@ -7,7 +7,7 @@ import { uid } from '../util.js';
 import { buzz } from './foundations.js';
 import { floatSet, floatClear } from './floatTimer.js';
 import { registerPreset, presetOrDefault } from './presets.js';
-import { clk, clockText, setText, heartbeat, keepAwake, toolScreen, toolMenu, stepper, optRow, settingsDialog, presetSave } from './kit.js';
+import { clk, clockText, setText, heartbeat, keepAwake, toolScreen, toolMenu, stepper, optRow, settingsDialog, presetSave, block } from './kit.js';
 
 export { clockText } from './kit.js'; // compatibilité (anciens imports)
 const MAX = 4;
@@ -117,13 +117,12 @@ registerView('chrono', (r) => {
 
 // ---------- Préréglage : durées rapides et pas du bouton « + » ----------
 function chronoEdit(S, repaint) {
-  return [
+  return [block('Minuteurs', [
     h('div', { class: 'field' }, 'Durées rapides des minuteurs',
       h('div', { class: 'row wrap' }, S.quick.map((m, i) => stepper(`Durée ${i + 1}`, m, (v) => { S.quick[i] = v; repaint(); }, { min: 1, max: 90, unit: ' min' })),
         S.quick.length < 6 ? btn('Ajouter', { icon: 'plus', cls: 'small soft', onClick: () => { S.quick.push(15); repaint(); } }) : null,
         S.quick.length > 1 ? btn('Retirer la dernière', { cls: 'small soft', onClick: () => { S.quick.pop(); repaint(); } }) : null)),
-    optRow('Bouton « + » des minuteurs', stepper('Pas', S.plusMin, (v) => { S.plusMin = v; repaint(); }, { min: 1, max: 10, unit: ' min' })),
-  ];
+  ]), block('Plus de réglages', [optRow('Bouton « + » des minuteurs', stepper('Pas', S.plusMin, (v) => { S.plusMin = v; repaint(); }, { min: 1, max: 10, unit: ' min' }))], { more: true })];
 }
 registerPreset('chrono', { def: () => ({ quick: [1, 2, 3, 5, 10], plusMin: 1 }), edit: chronoEdit,
   summary: (p) => `Minuteurs rapides : ${p.quick.join(', ')} min · bouton +${p.plusMin} min` });

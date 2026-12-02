@@ -55,8 +55,9 @@ function classesTab(list, classes, evals) {
   const asCls = classes.find((c) => c.as);
   // 2.1 : la classe AS, toujours en bas, avec son logo
   const asCard = h('div', { class: `card big clscard ascard ${asCls ? '' : 'new'}`, role: 'button', tabindex: 0, onClick: () => openAS(), onKeydown: (e) => { if (e.key === 'Enter') openAS(); } },
+    // 2.3 : bandeau fin (logo + nom), toujours en bas, logo de la même taille que les icônes des classes
     h('div', { class: 'clshead' }, asLogo(64), h('div', { class: 'body' }, h('div', { class: 't' }, 'Association sportive'),
-      h('div', { class: 'd' }, asCls ? `${asCls.students.filter((x) => x.active !== false).length} inscrits · appel, inscrits, compétitions` : 'Toucher pour créer la classe AS'))));
+      asCls ? null : h('div', { class: 'd' }, 'Toucher pour créer la classe AS'))));
   return h('div', { class: 'home-grid scroll grow', 'data-keep': 'home' }, list.filter((c) => !c.as).map((c) => {
     const nEl = c.students.filter((x) => x.active !== false).length;
     const open = () => go('classPage', { id: c.id });
@@ -77,7 +78,8 @@ function toolsTab() {
   const pins = pinnedTools();
   const tile = ([type, t]) => {
     const pinned = pins.includes(type);
-    const act = toolActivityLabel(type);
+    // 2.3 : sur les tuiles compactes du carnet, abréviations courtes (TT, CO)
+    const act = t.free ? toolActivityLabel(type) : toolActivityLabel(type).replace('Tennis de table', 'TT').replace('Course d\'orientation', 'CO');
     const star = t.available && t.free ? h('button', { type: 'button', class: `pinbtn ${pinned ? 'on' : ''}`, 'aria-label': pinned ? 'Retirer des favoris' : 'Mettre en favori (en tête des outils)', 'aria-pressed': String(pinned),
       onClick: async (e) => { e.stopPropagation(); await togglePin(type); render(); } }, icon('star', 20)) : null;
     return h('div', { class: `tooltile big ${t.available ? '' : 'soon'} ${t.available && !t.free ? 'onlycls' : ''}`, role: 'button', tabindex: 0, style: tintVars(toolColor(type)),

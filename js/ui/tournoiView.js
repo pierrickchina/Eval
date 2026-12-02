@@ -9,7 +9,7 @@ import * as TN from '../logic/tournament.js';
 import { printNode } from './printView.js';
 import { buzz } from './foundations.js';
 import { registerPreset, presetFor } from './presets.js';
-import { clockText, setText, heartbeat, keepAwake, toolScreen, toolMenu, stepper as kStepper, optRow, seg as kSeg } from './kit.js';
+import { clockText, setText, heartbeat, keepAwake, toolScreen, toolMenu, stepper as kStepper, optRow, seg as kSeg, sessionCards, block } from './kit.js';
 
 const K = { active: [], setup: null, lastCur: {}, chgSig: {} };
 const saveClass = (cls) => app.repo.save('classes', cls);
@@ -87,22 +87,19 @@ registerView('tournoi', (r) => {
   const all = ctx.list();
   const groups = []; const seen = new Set();
   for (const t of all) { if (seen.has(t.id)) continue; seen.add(t.id); const p = partnerOf(ctx, t); if (p) seen.add(p.id); groups.push(p ? [t, p].sort((a, b) => (a.side || '').localeCompare(b.side || '')) : [t]); }
-  const row = (g) => {
+  // 2.3 : cartes de séances (liste commune à tous les outils)
+  const card = (g) => {
     const t = g[0];
-    const more = iconBtn('more', 'Actions', (e) => { e.stopPropagation(); popMenu(more, [
-      { label: 'Dupliquer (mêmes équipes, nouveaux matchs)', onClick: () => duplicate(r, ctx, g) },
-      { label: 'Supprimer', danger: true, onClick: () => deleteGroup(ctx, g) },
-    ]); }, 'sm');
     const st = g.every((x) => statusOf(x) === 'done') ? 'done' : g.some((x) => statusOf(x) !== 'setup') ? 'running' : 'setup';
-    const open = () => go('tournoi', { ...r, tid: t.id });
-    return h('div', { class: 'evrow comprow', role: 'button', tabindex: 0, onClick: open, onKeydown: (e) => { if (e.key === 'Enter') open(); } },
-      h('div', { class: 'grow' }, h('div', { class: 't' }, g.length > 1 ? g.map((x) => x.name).join(' + ') : t.name),
-        h('div', { class: 'muted small' }, [fmtDate(t.date), TN.SPORTS[t.sport]?.label, g.map((x) => `${x.teams.length} équipes`).join(' + '), g.length > 1 ? 'en parallèle' : '', STATE[st]].filter(Boolean).join(' · '))),
-      h('span', { class: 'shirts' }, g.flatMap((x) => x.teams.slice(0, 8).map((tm) => shirtIcon(tm.color)))), more);
+    return { id: t.id, date: t.date, title: g.length > 1 ? g.map((x) => x.name).join(' + ') : t.name, done: st === 'done' ? true : st === 'running' ? false : undefined,
+      lines: [TN.SPORTS[t.sport]?.label, g.map((x) => `${x.teams.length} équipes`).join(' + '), g.length > 1 ? 'en parallèle' : '', st === 'setup' ? STATE.setup : null],
+      extra: h('span', { class: 'shirts' }, g.flatMap((x) => x.teams.slice(0, 8).map((tm) => shirtIcon(tm.color)))),
+      open: () => go('tournoi', { ...r, tid: t.id }),
+      menu: [{ label: 'Dupliquer (mêmes équipes, nouveaux matchs)', onClick: () => duplicate(r, ctx, g) }, { label: 'Supprimer', danger: true, onClick: () => deleteGroup(ctx, g) }] };
   };
   const newBtn = () => btn('Nouveau tournoi', { icon: 'plus', cls: 'primary', onClick: () => { K.setup = initSetup(ctx); go('tournoi', { ...r, tid: undefined, setup: true }); } });
   return toolScreen(r, { title: 'Tournois', sub: ctx.title, menu: toolMenu({ help: 'tournoi' }), bar: groups.length ? newBtn() : null,
-    body: groups.length ? h('div', { class: 'scroll grow listpad', 'data-keep': 'tournois' }, groups.map(row))
+    body: groups.length ? h('div', { class: 'scroll grow listpad', 'data-keep': 'tournois' }, sessionCards(groups.map(card)))
       : h('div', { class: 'empty' }, h('h2', null, 'Aucun tournoi'),
         h('p', null, 'Choisissez les équipes, le sport et la durée : l\'outil prépare un calendrier équilibré (matchs, arbitrages, repos) et tient la table de marque.'), newBtn()) });
 });
@@ -649,18 +646,20 @@ export { balanceNote };
 function tournoiEdit(S, repaint) {
   S.pts ??= { w: 3, d: 2, l: 1 };
   const set = (k) => (v) => { S[k] = v; repaint(); };
-  return [
+  return [block('Matchs', [
     optRow('Mi-temps', kSeg([[1, 'Une'], [2, 'Deux']], S.halves || 1, set('halves'))),
     optRow(S.halves === 2 ? 'Durée d\'une mi-temps' : 'Durée du match', kStepper('Durée', S.halfMin, set('halfMin'), { min: 1, max: 30, unit: ' min' })),
+  ]), block('Organisation', [
     optRow('Changement entre matchs', kSeg([[1, '1 min'], [2, '2 min'], [3, '3 min']], S.changeover || 2, set('changeover'))),
     optRow('Terrains', kSeg([[1, '1'], [2, '2']], S.courts || 1, set('courts'))),
     optRow('Format', kSeg([['single', 'Chacun contre chacun'], ['double', 'Aller-retour']], S.format || 'single', set('format'), 'wrap')),
     optRow('Finale', kSeg([['none', 'Aucune'], ['final', 'Finale'], ['both', '+ petite finale']], S.finals || 'none', set('finals'), 'wrap')),
+  ]), block('Plus de réglages', [
     optRow('Table de marque', kSeg([['table', 'Sur la tablette'], ['suivi', 'Sans']], S.board || 'table', set('board'))),
     optRow('Points : victoire / nul / défaite', h('div', { class: 'row wrap' }, [['w', 'V'], ['d', 'N'], ['l', 'D']].map(([k, l]) => h('span', { class: 'row', style: { gap: '4px' } }, h('b', null, l),
       kStepper(`Points ${l}`, S.pts[k], (v) => { S.pts[k] = v; repaint(); }, { min: 0, max: 10 }))))),
     h('p', { class: 'muted small' }, 'Le sport se choisit d\'après le nom de l\'activité. Un nouveau tournoi reprend d\'abord les réglages du dernier tournoi de l\'activité.'),
-  ];
+  ], { more: true })];
 }
 registerPreset('tournoi', { def: () => { const { sport: _s, ...p } = JSON.parse(JSON.stringify(TN.DEFAULT_SETTINGS)); return p; }, edit: tournoiEdit,
   summary: (p) => `${p.halves === 2 ? `2 × ${p.halfMin}` : p.halfMin} min · ${p.courts || 1} terrain(s) · ${p.format === 'double' ? 'aller-retour' : 'chacun contre chacun'} · ${p.board === 'suivi' ? 'sans table de marque' : 'table de marque'} · V ${p.pts?.w ?? 3} / N ${p.pts?.d ?? 2} / D ${p.pts?.l ?? 1}` });

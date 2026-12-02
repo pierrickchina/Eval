@@ -2,6 +2,7 @@
 // Un toucher sur le prénom (dans une classe) ou sur « Arrêt » (outil libre) note le palier atteint et la VMA.
 // Onglet Allures : distance à parcourir selon le % de VMA.
 import { app, registerView, go, render } from '../app.js';
+import { archiveItem, archiveScreen } from './archive.js';
 import { h, btn, popMenu, toast, confirmDialog } from './dom.js';
 import { collator } from '../util.js';
 import { studentLabel } from '../data/schema.js';
@@ -71,12 +72,23 @@ registerView('vma', (r) => {
     const snap = { ...c.results }; for (const k of Object.keys(c.results)) delete c.results[k]; c.save(); render();
     toast('Résultats effacés.', { action: 'Annuler', ms: 8000, onAction: () => { Object.assign(c.results, snap); c.save(); render(); } });
   };
+  // 2.3 : chaque test peut être gardé dans « Toutes les séances »
+  const getData = () => (c.free ? { list: c.st.list.slice() } : { results: JSON.parse(JSON.stringify(c.results)) });
+  const vmSummary = (x) => { const v = (x.list || Object.values(x.results || {})).map((y) => y.vma).filter(Boolean); return { title: `Test VMA · ${v.length} résultat${v.length > 1 ? 's' : ''}`, lines: v.length ? [`VMA de ${Math.min(...v)} à ${Math.max(...v)} km/h`] : [] }; };
+  const empty = () => (c.free ? !c.st.list.length : !Object.keys(c.results).length);
+  const resetData = () => { if (c.free) c.st.list = []; else for (const k of Object.keys(c.results)) delete c.results[k]; return c.save(); };
   const menu = toolMenu({
-    items: [c.free ? null : { label: 'Voir les résultats de la classe', onClick: () => { stop(); go('classPage', { id: c.cls.id, tab: 'results' }); } }],
+    items: [archiveItem({ tool: 'vma', r, data: getData, summary: vmSummary, empty, reset: resetData }),
+      c.free ? null : { label: 'Voir les résultats de la classe', onClick: () => { stop(); go('classPage', { id: c.cls.id, tab: 'results' }); } }],
     danger: [{ label: c.free ? 'Effacer la liste des arrêts' : 'Effacer les résultats de la classe', danger: true, disabled: c.free ? !c.st.list.length : !Object.keys(c.results).length, onClick: clear }],
     help: 'vma',
   });
-  const tabs = [['test', 'Test'], ['allures', 'Allures']];
+  const tabs = [['test', 'Test'], ['allures', 'Allures'], ['seances', 'Toutes les séances']];
+  if (r.tab === 'seances') {
+    return archiveScreen({ tool: 'vma', r, cls: 'vma', title: 'Test VMA', sub: 'Léger navette 20 m', tabs, onBack,
+      current: empty() ? null : vmSummary(getData()), currentData: getData,
+      restore: async (data) => { if (c.free) c.st.list = data.list || []; else { for (const k of Object.keys(c.results)) delete c.results[k]; Object.assign(c.results, data.results || {}); } await c.save(); } });
+  }
   return toolScreen(r, {
     cls: 'vma', title: 'Test VMA', sub: `Léger navette 20 m${c.act ? ` · ${c.act.name} · ${c.cls.name}` : ''}`, tabs, menu, onBack,
     body: r.tab === 'allures' ? allures(c) : h('div', { class: 'vmlayout' }, testPanel(s, run, start, finish), c.free ? freeList(c, mark, run) : classList(c, mark, run)),

@@ -7,7 +7,7 @@ import { h, btn, icon, iconBtn, toast, tintVars } from './dom.js';
 import { clone } from '../util.js';
 import { buzz } from './foundations.js';
 import { registerPreset, presetOrDefault } from './presets.js';
-import { clk, clockText, setText, heartbeat, keepAwake, toolScreen, toolMenu, stepper, optRow, settingsDialog } from './kit.js';
+import { clk, clockText, setText, heartbeat, keepAwake, toolScreen, toolMenu, stepper, optRow, settingsDialog, block } from './kit.js';
 
 /** 8 couleurs d'atelier, toutes différentes (pastel, comme le reste de l'appli). */
 export const ROT_COLORS = ['#cfe0f7', '#f7d3cf', '#d3ecd4', '#f6e3a0', '#e4dbf8', '#fbd9c0', '#cdeef0', '#f6d6e6'];
@@ -169,27 +169,30 @@ function rotationEdit(S, repaint) {
     repaint();
   };
   const setGroups = (n) => { while (S.groups.length < n) S.groups.push(LETTERS[S.groups.length]); S.groups.length = n; repaint(); };
-  return [
+  return [block('Temps', [
     optRow('Temps sur un atelier', stepper('Temps', S.durationMin, (v) => { S.durationMin = v; repaint(); }, { min: 1, max: 30, unit: ' min' })),
+  ]), block('Ateliers', [
     optRow('Ateliers', stepper('Ateliers', S.ateliers.length, setAteliers, { min: 2, max: 8 })),
     h('div', { class: 'rotlist' }, S.ateliers.map((a, i) => h('div', { class: 'rotrow', style: { '--a': a.color } },
       h('b', null, String(i + 1)),
       h('input', { type: 'text', value: a.title, 'aria-label': `Titre de l'atelier ${i + 1}`, onChange: (e) => { a.title = e.target.value.trim() || a.title; } }),
       h('div', { class: 'rotsw' }, ROT_COLORS.map((c) => h('button', { type: 'button', class: `sw ${a.color === c ? 'on' : ''}`, style: { background: c }, 'aria-label': `Couleur ${c}`, onClick: () => { a.color = c; repaint(); } })))))),
+  ]), block('Groupes', [
     optRow('Groupes', stepper('Groupes', S.groups.length, setGroups, { min: 1, max: S.ateliers.length })),
     h('div', { class: 'rotgroups' }, S.groups.map((g, i) => h('input', { type: 'text', value: g, maxLength: 12, style: { '--g': GCOLORS[i % 8] }, 'aria-label': `Nom du groupe ${i + 1}`, onChange: (e) => { S.groups[i] = e.target.value.trim() || g; } }))),
-  ];
+  ])];
 }
 function boxeEdit(S, repaint) {
-  return [
+  return [block('Rotation', [
     optRow('Durée d\'une rotation', stepper('Durée', S.durationMin, (v) => { S.durationMin = v; repaint(); }, { min: 1, max: 15, unit: ' min' })),
-    h('div', { class: 'field' }, 'Ateliers (un groupe par atelier)', ...S.ateliers.map((a, i) => h('div', { class: 'listrow' }, h('b', { style: { width: '6em' } }, `Atelier ${i + 1}`),
+  ]), block('Ateliers', [
+    h('div', { class: 'field' }, 'Un groupe par atelier', ...S.ateliers.map((a, i) => h('div', { class: 'listrow' }, h('b', { style: { width: '6em' } }, `Atelier ${i + 1}`),
       h('input', { type: 'text', value: a, style: { flex: 1 }, onChange: (e) => { S.ateliers[i] = e.target.value.trim() || a; } }),
       iconBtn('trash', 'Retirer', () => { S.ateliers.splice(i, 1); repaint(); }, 'sm', { disabled: S.ateliers.length <= 2 }))),
     h('div', { class: 'row' },
       btn('Ajouter un atelier', { icon: 'plus', cls: 'small soft', disabled: S.ateliers.length >= 6, onClick: () => { S.ateliers.push('Atelier'); repaint(); } }),
       btn('Ateliers du Projet EPS', { cls: 'small soft', onClick: () => { S.ateliers = BX_ATELIERS.slice(); repaint(); } }))),
-  ];
+  ])];
 }
 const PRESET_EDIT = { rotation: rotationEdit, boxefps: boxeEdit };
 

@@ -133,10 +133,12 @@ await page.waitForSelector('.asappel .tdgrid');
 assert.equal(await page.locator('.asappel .tdgrid').first().locator('.tdst').count(), 1, 'seul l\'élève de futsal est affiché');
 await page.click('.asothers'); assert.equal(await page.locator('.asappel .tdst').count(), 3);
 log('AS : appel futsal = seuls les élèves de futsal, les autres derrière la flèche');
-await page.click('.toolbar .seg >> text=Compétitions'); await page.click('text=Nouvelle équipe de compétition');
-await page.waitForSelector('.astmpick'); await page.locator('.astmname').first().click(); await page.click('.dlg >> text=Enregistrer');
-await page.click('.evrow >> text=Texte'); await page.waitForSelector('.astext');
+await page.click('.toolbar .seg >> text=Compétitions'); await page.click('button:has-text("Nouvelle équipe")');
+await page.waitForSelector('.aspool'); await page.locator('.aspoolbtn').first().click(); await page.waitForSelector('.astmember'); // 2.3 : l'élève monte dans l'équipe
+await page.click('.astmember'); await page.click('.popmenu >> text=Capitaine'); await page.waitForSelector('.astmember .asrole');
+await page.click('button:has-text("Mot aux familles")'); await page.click('.dlg-foot >> text=Voir le mot'); await page.waitForSelector('.astext');
 assert.match(await page.inputValue('.astext'), /Nous emmenons une équipe de handball garçons à un match\./); // 2.2 : modèle de l'enseignant
+assert.match(await page.inputValue('.astext'), /Élèves convoqués : /); // 2.3
 await page.click('.dlg >> text=Fermer');
 log('AS : équipe de compétition et texte à copier pour les familles');
 

@@ -7,7 +7,7 @@ import { fmtDate, todayISO, uid, collator } from '../util.js';
 import { vestOf } from '../logic/teams.js';
 import * as TN from '../logic/tournament.js';
 import * as IC from '../logic/interclasses.js';
-import { toolScreen, toolMenu, stepper, optRow, seg, checkRow } from './kit.js';
+import { toolScreen, toolMenu, stepper, optRow, seg, checkRow, block } from './kit.js';
 import { registerPreset, presetOrDefault } from './presets.js';
 
 const recs = () => app.repo.list('freetools').filter((x) => x.type === 'interclasses').sort((a, b) => (b.ic.createdAt || 0) - (a.ic.createdAt || 0));
@@ -70,16 +70,17 @@ function setupDialog() {
 /** Réglages de jeu d'un interclasse (fenêtre de création et Réglages › Préréglages : même éditeur). */
 function icEdit(S, repaint) {
   const set = (k) => (v) => { S[k] = v; repaint(); };
-  return [
+  return [block('Matchs', [
     h('div', { class: 'field' }, 'Terrain', seg([[true, '1 seul terrain : les tournois alternent'], [false, '1 terrain par tournoi']], S.shared, set('shared'), 'wrap')),
     S.shared ? checkRow('Égaliser le temps entre les deux tournois', !!S.equalize, (v) => { S.equalize = v; }) : null,
     h('div', { class: 'field' }, 'Saisie des scores', seg([['suivi', 'Sans table de marque (résultats seulement)'], ['table', 'Table de marque sur la tablette']], S.board, set('board'), 'wrap')),
     optRow('Durée d\'un match', stepper('Durée', S.halfMin, set('halfMin'), { min: 2, max: 30, unit: ' min' })),
+  ]), block('Plus de réglages', [
     optRow('Points : victoire', stepper('Victoire', S.w, set('w'), { min: 0, max: 10 })),
     optRow('Points : nul', stepper('Nul', S.d, set('d'), { min: 0, max: 10 })),
     optRow('Points : défaite', stepper('Défaite', S.l, set('l'), { min: 0, max: 10 })),
     optRow('Bonus sponsor', stepper('Bonus sponsor', S.sponsor, set('sponsor'), { min: 0, max: 10, unit: ' pt' })),
-  ];
+  ], { more: true })];
 }
 registerPreset('interclasses', { def: () => ({ shared: true, equalize: true, halfMin: 6, board: 'suivi', w: 3, d: 2, l: 1, sponsor: 1 }), edit: icEdit,
   summary: (p) => `${p.halfMin} min · ${p.shared ? '1 terrain, en alternance' : '1 terrain par tournoi'} · ${p.board === 'table' ? 'table de marque' : 'sans table de marque'} · V ${p.w} / N ${p.d} / D ${p.l} · sponsor +${p.sponsor}` });

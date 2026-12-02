@@ -38,7 +38,7 @@ await page.evaluate(async () => {
 await page.reload();
 await page.waitForSelector('.card');
 log('copie de sécurité interne créée au 1er lancement avec des données');
-assert.ok(await page.evaluate(() => !!window.__app.repo.getMeta('safetyBackup')));
+assert.ok(await page.evaluate(() => (window.__app.repo.getMeta('safetyBackups') || []).length >= 1)); // 2.3 : les 3 dernières copies
 
 // ---------- Bouton Précédent ----------
 await openFirstEval(page);

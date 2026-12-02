@@ -78,14 +78,52 @@ export async function downloadBackup() {
   toast('Sauvegarde téléchargée.');
 }
 
-// ---------- Copie de sécurité interne (avant une mise à jour ou un « Remplacer tout ») ----------
-
-export async function makeSafetyCopy(reason) {
-  await app.repo.setMeta('safetyBackup', { at: Date.now(), reason, data: app.repo.exportAll() });
+// ---------- Copies de sécurité internes (2.3 : les 3 dernières, avant chaque mise à jour ou « Remplacer tout ») ----------
+// Gardées seulement dans cet appareil (jamais dans les sauvegardes partagées).
+const KEEP = 3;
+export function safetyList() {
+  const list = app.repo.getMeta('safetyBackups', null);
+  if (Array.isArray(list)) return list;
+  const one = app.repo.getMeta('safetyBackup', null); // ancienne copie unique (≤ 2.2)
+  return one?.data ? [one] : [];
 }
-export const safetyInfo = () => { const b = app.repo.getMeta('safetyBackup'); return b ? { at: b.at, reason: b.reason } : null; };
-export async function restoreSafetyCopy() {
-  const b = app.repo.getMeta('safetyBackup');
+export async function makeSafetyCopy(reason) {
+  const list = [{ at: Date.now(), reason, data: app.repo.exportAll() }, ...safetyList()].slice(0, KEEP);
+  await app.repo.setMeta('safetyBackups', list);
+  await app.repo.removeMeta?.('safetyBackup');
+}
+export const safetyInfo = () => { const b = safetyList()[0]; return b ? { at: b.at, reason: b.reason } : null; };
+export async function restoreSafetyCopy(at = null) {
+  const b = at ? safetyList().find((x) => x.at === at) : safetyList()[0];
   if (!b?.data) throw new Error('Aucune copie de sécurité.');
+  await makeSafetyCopy('avant de revenir à une copie'); // on peut toujours revenir en arrière
   return app.repo.importAll(b.data, { mode: 'replace' });
+}
+
+// ---------- 2.3 · Envoyer à mon autre appareil (Quick Share, Bluetooth… via le menu de partage Android) ----------
+/** Nom de cet appareil (affiché sur l'autre appareil à la réception) ; deviné à partir de la taille de l'écran. */
+export function deviceName() {
+  return app.repo.getMeta('deviceName', null) || (Math.min(screen.width, screen.height) < 600 ? 'Téléphone' : 'Tablette');
+}
+export async function sendToOtherDevice() {
+  if (!app.repo.getMeta('deviceName', null)) await app.repo.setMeta('deviceName', deviceName());
+  const json = JSON.stringify(app.repo.exportAll(), null, 1);
+  const name = `peps-${deviceName().toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${stamp()}.txt`;
+  try {
+    const file = new File([json], name, { type: 'text/plain' });
+    if (navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'PEPS · données à fusionner' });
+      toast('Envoyé. Sur l\'autre appareil : Réglages › Sauvegarde › « Recevoir d\'un autre appareil », puis Fusionner.', { ms: 9000 });
+      return true;
+    }
+  } catch (e) { if (e?.name === 'AbortError') return false; console.warn(e); }
+  download(name, json, 'text/plain');
+  toast('Partage indisponible : fichier téléchargé. Envoyez-le avec Quick Share depuis « Mes fichiers ».', { ms: 9000 });
+  return true;
+}
+/** Date de la donnée la plus récente de cet appareil (pour prévenir si on reçoit plus ancien). */
+export function newestLocal() {
+  let t = 0;
+  for (const s of DATA_STORES) for (const r of app.repo.all(s)) t = Math.max(t, r.updatedAt || 0);
+  return t;
 }

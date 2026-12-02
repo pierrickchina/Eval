@@ -172,3 +172,27 @@ export function block(title, children, { more = false } = {}) {
   if (more) return h('details', { class: 'kblock more' }, h('summary', null, title || 'Plus de réglages'), h('div', { class: 'kbody' }, kids));
   return h('section', { class: 'kblock' }, title ? h('div', { class: 'ktitle' }, title) : null, h('div', { class: 'kbody' }, kids));
 }
+
+/**
+ * 2.3 · Liste commune des séances enregistrées d'un outil (Tables, Rings, Terrains, Kivaou, Défi…).
+ * items : [{ id, date, title?, lines: [texte…], done?: bool, current?: bool, open(), remove()?, extra? }]
+ * Une carte par séance : date en gros, résumé, badge « En cours » / « Terminée », ⋮ Supprimer.
+ */
+export function sessionCards(items, { empty = 'Pas encore de séance enregistrée.' } = {}) {
+  if (!items.length) return h('div', { class: 'empty' }, h('p', null, empty));
+  const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+  const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+  const card = (x) => {
+    const d = x.date ? new Date(`${x.date}T12:00:00`) : null;
+    const items = x.menu || (x.remove ? [{ label: 'Supprimer la séance', danger: true, onClick: x.remove }] : null);
+    const more = items ? iconBtn('more', 'Actions', (e) => { e.stopPropagation(); popMenu(more, items); }, 'sm') : null;
+    return h('div', { class: `sescard ${x.current ? 'current' : ''}`, role: 'button', tabindex: 0, onClick: x.open, onKeydown: (e) => { if (e.key === 'Enter') x.open(); } },
+      d ? h('div', { class: 'sesdate' }, h('small', null, JOURS[d.getDay()]), h('b', null, String(d.getDate())), h('small', null, MOIS[d.getMonth()])) : null,
+      h('div', { class: 'sesbody' }, h('div', { class: 'sestitle' }, x.title || 'Séance',
+        x.current ? h('span', { class: 'sesbadge cur' }, 'Aujourd\'hui') : null,
+        x.done === true ? h('span', { class: 'sesbadge done' }, 'Terminée') : x.done === false ? h('span', { class: 'sesbadge open' }, 'En cours') : null),
+      (x.lines || []).filter(Boolean).length ? h('div', { class: 'seslines' }, x.lines.filter(Boolean).map((l) => h('span', null, l))) : null, x.extra || null),
+      more, h('span', { class: 'seschev' }, icon('next', 20)));
+  };
+  return h('div', { class: 'sescards' }, items.map(card));
+}

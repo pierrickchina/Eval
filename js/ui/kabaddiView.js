@@ -1,5 +1,6 @@
 // Outil Kabaddi : attaques de 2 minutes, un bouton par attaquant (+100 puis +10), Ace +1000, faute −1, tableau Attaque × Défense.
 import { app, registerView, go, render } from '../app.js';
+import { archiveItem, archiveScreen } from './archive.js';
 import { h, btn, icon, toast } from './dom.js';
 import { clone, uid } from '../util.js';
 import { vestOf, VEST_COLORS, teamsOnly, teamLabel, teamColorId } from '../logic/teams.js';
@@ -9,7 +10,7 @@ import { practices } from '../logic/today.js';
 import { buzz } from './foundations.js';
 import * as KB from '../logic/kabaddi.js';
 import { registerPreset, presetOrDefault } from './presets.js';
-import { clk, clockText, heartbeat, keepAwake, toolScreen, toolMenu, stepper, optRow, settingsDialog } from './kit.js';
+import { clk, clockText, heartbeat, keepAwake, toolScreen, toolMenu, stepper, optRow, settingsDialog, block } from './kit.js';
 
 const keyOf = (r) => `kab:${r.scope === 'act' ? r.actId : 'free'}`;
 const stateOf = (r) => app.repo.getMeta(keyOf(r), null) || fromTeams(r) || fresh();
@@ -52,7 +53,17 @@ registerView('kabaddi', (r) => {
   const left = a ? st.attackMin * 60000 - KB.elapsedMs(a) : 0;
   const running = clk.on(a?.clock);
   if (running) keepAwake();
+  // 2.3 : séances enregistrées
+  const kbSummary = (x) => ({ title: `Kabaddi · ${x.teams.length} équipes`, lines: [x.teams.map((t) => `${t.name} ${KB.teamTotal(x, t.id)} pts`).join(' · '), `${x.attacks.filter((y) => y.done).length}/${x.attacks.length} attaques jouées`] });
+  const played = () => st.attacks.some((x) => x.events.length || x.done);
+  const tabs = [['partie', 'Partie'], ['seances', 'Toutes les séances']];
+  if (r.tab === 'seances') {
+    return archiveScreen({ tool: 'kabaddi', r, cls: 'kabaddi', title: 'Kabaddi', sub: `${st.teams.length} équipes`, tabs,
+      current: played() ? kbSummary(st) : null, currentData: () => clone(st),
+      restore: async (data) => { Object.keys(st).forEach((k) => delete st[k]); Object.assign(st, data); await save(); } });
+  }
   const menu = toolMenu({ items: [
+    archiveItem({ tool: 'kabaddi', r, data: () => clone(st), summary: kbSummary, empty: () => !played(), reset: () => { st.attacks.forEach((x) => { x.events = []; x.done = false; x.clock = { base: 0, startedAt: null }; }); st.current = st.attacks[0]?.id; return save(); } }),
     r.scope === 'act' ? { label: 'Reprendre les équipes de la séquence', disabled: !seqTeams(r), onClick: () => { const snap = clone(st); const nx = fromTeams(r); Object.keys(st).forEach((k) => delete st[k]); Object.assign(st, nx); save(); render(); toast('Équipes reprises de l\'outil Équipes (scores remis à zéro).', { action: 'Annuler', ms: 8000, onAction: () => { Object.keys(st).forEach((k) => delete st[k]); Object.assign(st, snap); save(); render(); } }); } } : null,
     r.scope === 'act' ? { label: 'Changer les équipes (glisser-déposer)…', onClick: () => go('equipes', { from: 'classPage', classId: r.classId, scope: 'act', actId: r.actId, latest: 1 }) } : null,
   ],
@@ -90,7 +101,7 @@ registerView('kabaddi', (r) => {
           return h('td', { class: `${x?.id === st.current ? 'cur' : ''} ${x?.done ? 'done' : ''}`, role: 'button', onClick: () => apply(() => { st.current = x.id; }) }, x && (x.done || x.events.length) ? String(KB.scoreOf(x)) : '·'); }),
         h('td', null, h('b', null, String(KB.teamTotal(st, ta.id))))))))
     , h('p', { class: 'muted small' }, 'Touchez une case pour (re)jouer cette attaque.'));
-  return toolScreen(r, { cls: 'kabaddi', title: 'Kabaddi', sub: `${st.teams.length} équipes · ${st.attacks.filter((x) => x.done).length}/${st.attacks.length} attaques jouées`, menu,
+  return toolScreen(r, { cls: 'kabaddi', title: 'Kabaddi', sub: `${st.teams.length} équipes · ${st.attacks.filter((x) => x.done).length}/${st.attacks.length} attaques jouées`, menu, tabs,
     body: h('div', { class: 'kblayout' }, attackPanel(), matrix) });
 });
 
@@ -109,7 +120,7 @@ function teamsDialog(st, done) {
 }
 
 function kabaddiPresetEdit(S, repaint) {
-  return [optRow('Nombre d\'équipes', stepper('Équipes', S.teams, (v) => { S.teams = v; repaint(); }, { min: 2, max: 6 })),
-    optRow('Durée d\'une attaque', stepper('Durée', S.attackMin, (v) => { S.attackMin = v; repaint(); }, { min: 1, max: 10, unit: ' min' }))];
+  return [block('Partie', [optRow('Nombre d\'équipes', stepper('Équipes', S.teams, (v) => { S.teams = v; repaint(); }, { min: 2, max: 6 })),
+    optRow('Durée d\'une attaque', stepper('Durée', S.attackMin, (v) => { S.attackMin = v; repaint(); }, { min: 1, max: 10, unit: ' min' }))])];
 }
 registerPreset('kabaddi', { def: () => ({ teams: 3, attackMin: 2 }), edit: kabaddiPresetEdit, summary: (p) => `${p.teams} équipes · attaques de ${p.attackMin} min` });

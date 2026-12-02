@@ -12,23 +12,7 @@ import { buzz } from './foundations.js';
 const save = (cls) => app.repo.save('classes', cls);
 const V = { sort: 'first', filter: 'Tous', showOthers: false, appelId: null };
 
-/** Logo de l'AS (2.2) : le logo PEPS (montagnes) dans un anneau orange et bleu. */
-export function asLogo(size = 56) {
-  const NS = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 512 512'); svg.setAttribute('width', size); svg.setAttribute('height', size); svg.setAttribute('aria-hidden', 'true');
-  const id = `asc${Math.random().toString(36).slice(2, 7)}`; // identifiant unique : plusieurs logos par page
-  svg.innerHTML = `<defs><clipPath id="${id}"><circle cx="256" cy="256" r="196"/></clipPath></defs>`
-    + '<circle cx="256" cy="256" r="250" fill="#f08a24"/>' // anneau orange
-    + '<circle cx="256" cy="256" r="212" fill="#2563b8"/>' // anneau bleu
-    + '<circle cx="256" cy="256" r="196" fill="#D4EBF2"/>'
-    + `<g clip-path="url(#${id})" stroke-linejoin="round" stroke-linecap="round" transform="translate(40 20) scale(.85)">`
-    + '<polygon points="196,150 283.9,287.4 109.4,560 -66.4,560" fill="#F6E3A0" stroke="#F6E3A0" stroke-width="24"/>'
-    + '<polygon points="336,206 562.6,560 458.4,560 283.9,287.4" fill="#DE8E6C" stroke="#DE8E6C" stroke-width="24"/>'
-    + '<polygon points="283.9,287.4 458.4,560 109.4,560" fill="#EDAA88" stroke="#EDAA88" stroke-width="24"/>'
-    + '<path d="M109.4 560 L336 206 L562.6 560" fill="none" stroke="#EDAA88" stroke-width="34"/>'
-    + '<path d="M-66.4 560 L196 150 L458.4 560" fill="none" stroke="#EDAA88" stroke-width="34"/></g>';
-  return svg;
-}
+export { asLogo } from './classIcon.js'; // 2.3 : le logo vit avec les icônes de classe
 
 const active = (cls) => cls.students.filter((s) => s.active !== false);
 const catBadge = (s) => { const c = AS.catCode(s); return c ? h('span', { class: `ascat c-${(AS.catOf(s) || '').toLowerCase()}` }, c) : null; };
@@ -168,55 +152,69 @@ async function importInscriptions(cls) {
 // =====================================================================
 // Équipes de compétition
 // =====================================================================
+// ---------- 2.3 · Compétitions : l'équipe en visuel en haut, les inscrits en dessous ----------
+const TV = { team: null }; // équipe affichée
+const ROLE_SHORT = { cap: 'C', jo: 'JO', coach: 'JC' };
 export function asTeamsTab(cls) {
   const T = AS.teamsOf(cls);
   const nameOf = (sid) => { const s = cls.students.find((x) => x.id === sid); return s ? studentLabel(s) : '?'; };
-  const card = (t) => h('div', { class: 'evrow', role: 'button', tabindex: 0, onClick: () => teamDialog(cls, t) },
-    h('div', { class: 'grow' }, h('div', { class: 't' }, t.name, t.date ? h('span', { class: 'tag' }, fmtDate(t.date)) : null),
-      h('div', { class: 'muted small' }, [t.sport, AS.CATS[t.cat], t.lieu, `${t.members.length} élève${t.members.length > 1 ? 's' : ''}`].filter(Boolean).join(' · ')),
-      h('div', { class: 'astm' }, t.members.map((m) => h('span', { class: 'aschip' }, nameOf(m.sid), m.roles?.map((r) => h('i', { class: `asrole r-${r}` }, { cap: 'C', jo: 'JO', coach: 'JC' }[r])))))),
-    btn('Texte', { icon: 'copy', cls: 'small', onClick: (e) => { e.stopPropagation(); textDialog(t); } }),
-    iconBtn('more', 'Actions', (e) => { e.stopPropagation(); popMenu(e.currentTarget, [
-      { label: 'Dupliquer', onClick: async () => { T.push({ ...JSON.parse(JSON.stringify(t)), id: uid(), name: `${t.name} (copie)` }); await save(cls); render(); } },
-      { label: 'Supprimer', danger: true, onClick: async () => { const i = T.indexOf(t); T.splice(i, 1); await save(cls); render(); toast('Équipe supprimée.', { action: 'Annuler', ms: 8000, onAction: async () => { T.splice(i, 0, t); await save(cls); render(); } }); } }]); }, 'sm'));
-  return h('div', { class: 'scroll grow listpad', 'data-keep': 'as-teams' },
-    h('div', { class: 'row wrap', style: { marginBottom: '10px' } }, btn('Nouvelle équipe de compétition', { icon: 'plus', cls: 'primary', onClick: async () => { const t = AS.newTeam(); T.push(t); await save(cls); teamDialog(cls, t); } }),
-      h('span', { class: 'muted small' }, 'Composition, rôles (capitaine, jeune officiel, jeune coach) et texte prêt à copier pour les familles.')),
-    T.length ? [...T].sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).map(card) : h('div', { class: 'empty' }, h('h2', null, 'Aucune équipe'), h('p', null, 'Créez une équipe pour une compétition UNSS.')));
+  const apply = (fn) => { fn(); render(); return save(cls); }; // rendu immédiat : plusieurs touchers rapides comptent tous
+  const sorted = [...T].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  let t = T.find((x) => x.id === TV.team) || sorted[0] || null;
+  const create = () => apply(() => { const n = AS.newTeam(); T.push(n); TV.team = n.id; });
+  const picker = h('div', { class: 'astpick' },
+    sorted.map((x) => h('button', { type: 'button', class: `astpickbtn ${x === t ? 'on' : ''}`, onClick: () => { TV.team = x.id; render(); } },
+      h('b', null, x.name || 'Équipe'), h('small', null, [x.date ? fmtDate(x.date) : null, `${x.members.length} élève${x.members.length > 1 ? 's' : ''}`].filter(Boolean).join(' · ')))),
+    btn('Nouvelle équipe', { icon: 'plus', cls: sorted.length ? '' : 'primary', onClick: create }));
+  if (!t) return h('div', { class: 'scroll grow listpad', 'data-keep': 'as-teams' }, picker,
+    h('div', { class: 'empty' }, h('h2', null, 'Aucune équipe'), h('p', null, 'Créez une équipe : choisissez les élèves, leurs rôles, puis écrivez le mot aux familles.')));
+  AS.teamDefaults(t);
+  const pool = active(cls).filter((s) => AS.doesSport(s, t.sport) && (t.cat === 'all' || !t.cat || AS.catOf(s) === t.cat) && !t.members.some((m) => m.sid === s.id))
+    .sort((a, b) => collator.compare(studentLabel(a), studentLabel(b)));
+  const memberCard = (m) => h('button', { type: 'button', class: 'astmember', onClick: (e) => popMenu(e.currentTarget, [
+    ...Object.entries(AS.ROLES).map(([k, l]) => ({ label: `${m.roles.includes(k) ? '✓ ' : ''}${l}`, onClick: () => apply(() => { m.roles = m.roles.includes(k) ? m.roles.filter((r) => r !== k) : [...m.roles, k]; }) })),
+    { label: 'Retirer de l\'équipe', danger: true, onClick: () => apply(() => { t.members = t.members.filter((x) => x !== m); }) }]) },
+    h('b', null, nameOf(m.sid)), h('span', { class: 'astroles' }, m.roles.map((r) => h('i', { class: `asrole r-${r}` }, ROLE_SHORT[r]))));
+  const field = (k, label, ph = '', type = 'text') => h('label', { class: 'field' }, label, h('input', { type, value: t[k] || '', placeholder: ph, onChange: (e) => apply(() => { t[k] = e.target.value; }) }));
+  return h('div', { class: 'scroll grow listpad astab', 'data-keep': 'as-teams' }, picker,
+    h('section', { class: 'kblock asteam' },
+      h('div', { class: 'row wrap asteamhead' },
+        field('name', 'Nom de l\'équipe'),
+        h('label', { class: 'field' }, 'Sport', h('select', { onChange: (e) => apply(() => { t.sport = e.target.value; }) }, ['Sport collectif', ...AS.AS_SPORTS].map((x) => h('option', { value: x, selected: t.sport === x }, x)))),
+        h('div', { class: 'field' }, 'Catégorie', seg([['B', 'Benjamins'], ['M', 'Minimes'], ['all', 'Tous']], t.cat || 'all', (k) => apply(() => { t.cat = k; }), 'sm')),
+        h('div', { class: 'field' }, 'Équipe', seg([['G', 'Garçons'], ['F', 'Filles'], ['X', 'Mixte']], t.genre, (k) => apply(() => { t.genre = k; }), 'sm')),
+        h('span', { class: 'grow' }),
+        btn('Mot aux familles', { icon: 'megaphone', cls: 'primary', onClick: () => wordDialog(cls, t, nameOf) }),
+        iconBtn('more', 'Équipe', (e) => popMenu(e.currentTarget, [
+          { label: 'Dupliquer l\'équipe', onClick: () => apply(() => { const c = { ...JSON.parse(JSON.stringify(t)), id: uid(), name: `${t.name} (copie)`, createdAt: Date.now() }; T.push(c); TV.team = c.id; }) },
+          { label: 'Supprimer l\'équipe', danger: true, onClick: () => { const i = T.indexOf(t); apply(() => { T.splice(i, 1); TV.team = null; }); toast('Équipe supprimée.', { action: 'Annuler', ms: 8000, onAction: () => apply(() => { T.splice(i, 0, t); TV.team = t.id; }) }); } }]), 'sm')),
+      h('div', { class: 'ktitle' }, `L'équipe · ${t.members.length} élève${t.members.length > 1 ? 's' : ''} — touchez un élève pour son rôle`),
+      t.members.length ? h('div', { class: 'astmembers' }, t.members.map(memberCard)) : h('p', { class: 'muted' }, 'Touchez les inscrits ci-dessous pour les ajouter.')),
+    h('div', { class: 'ktitle' }, `Inscrits · ${t.sport}${t.cat && t.cat !== 'all' ? ` · ${AS.CATS[t.cat]}` : ''}`),
+    pool.length ? h('div', { class: 'aspool' }, pool.map((s) => h('button', { type: 'button', class: 'aspoolbtn', onClick: () => apply(() => { t.members.push({ sid: s.id, roles: [] }); }) }, icon('plus', 18), h('b', null, studentLabel(s)), catBadge(s))))
+      : h('p', { class: 'muted small' }, 'Plus personne à ajouter pour ce sport et cette catégorie.'));
 }
 
-function teamDialog(cls, t) {
+/** Mot aux familles : on demande les détails de la compétition à ce moment-là, puis on montre le texte à copier. */
+function wordDialog(cls, t, nameOf) {
   const S = AS.teamDefaults(JSON.parse(JSON.stringify(t)));
   const box = h('div', { class: 'col' });
   const inp = (k, label, ph = '', type = 'text', w = null) => h('label', { class: 'field', style: w ? { width: w } : { flex: 1 } }, label, h('input', { type, value: S[k] || '', placeholder: ph, onChange: (e) => { S[k] = e.target.value; } }));
-  const paint = () => {
-    const pool = active(cls).filter((s) => AS.doesSport(s, S.sport) && (S.cat === 'all' || !S.cat || AS.catOf(s) === S.cat)).sort((a, b) => collator.compare(studentLabel(a), studentLabel(b)));
-    const isIn = (sid) => S.members.find((m) => m.sid === sid);
-    box.replaceChildren(...[
-      h('div', { class: 'row wrap' }, inp('name', 'Nom de l\'équipe'),
-        h('label', { class: 'field' }, 'Sport', h('select', { onChange: (e) => { S.sport = e.target.value; paint(); } }, ['Sport collectif', ...AS.AS_SPORTS].map((x) => h('option', { value: x, selected: S.sport === x }, x)))),
-        h('div', { class: 'field' }, 'Catégorie', seg([['B', 'Benjamins'], ['M', 'Minimes'], ['all', 'Tous']], S.cat || 'all', (k) => { S.cat = k; paint(); }, 'sm'))),
-      h('div', { class: 'field' }, 'Équipe', seg([['G', 'Garçons'], ['F', 'Filles'], ['X', 'Mixte']], S.genre, (k) => { S.genre = k; }, 'sm')),
-      h('div', { class: 'row wrap' }, inp('date', 'Date du match', '', 'date', '170px'), inp('lieu', 'Lieu du match', 'Gymnase des Lilas')),
-      h('div', { class: 'row wrap' }, inp('rdvLieu', 'Rendez-vous (lieu)', 'devant le collège'), inp('rdv', 'Heure', '12h15', 'text', '110px'), inp('retour', 'Retour prévu', 'entre 16h et 16h30')),
-      h('div', { class: 'field' }, 'Repas', seg([['both', 'Pique-nique ou déjà déjeuné'], ['pn', 'Pique-nique'], ['done', 'Déjeuner avant'], ['none', 'Ne pas en parler']], S.repas, (k) => { S.repas = k; paint(); }, 'sm')),
-      S.repas === 'both' || S.repas === 'pn' ? inp('repasLieu', 'Pique-nique mangé à l\'arrivée…', 'aux Lilas') : null,
-      inp('materiel', 'Pensez à prévoir…'),
-      h('h3', null, `Composition (${S.members.length})`),
-      h('div', { class: 'astmpick' }, pool.map((s) => { const m = isIn(s.id);
-        return h('div', { class: `astmrow ${m ? 'on' : ''}` },
-          h('button', { type: 'button', class: 'astmname', onClick: () => { if (m) S.members = S.members.filter((x) => x.sid !== s.id); else S.members.push({ sid: s.id, roles: [] }); paint(); } }, icon(m ? 'check' : 'plus', 16), studentLabel(s), catBadge(s)),
-          m ? h('span', { class: 'row' }, Object.entries(AS.ROLES).map(([k, l]) => { const on = m.roles.includes(k); return h('button', { type: 'button', class: `chipbtn ${on ? 'on' : ''}`, onClick: () => { m.roles = on ? m.roles.filter((r) => r !== k) : [...m.roles, k]; paint(); } }, l); })) : null); })),
-      pool.length ? null : h('p', { class: 'muted small' }, 'Aucun inscrit pour ce sport et cette catégorie.')].filter(Boolean));
-  };
+  const paint = () => box.replaceChildren(...[
+    h('div', { class: 'row wrap' }, inp('date', 'Date du match', '', 'date', '170px'), inp('lieu', 'Lieu du match', 'Gymnase des Lilas')),
+    h('div', { class: 'row wrap' }, inp('rdvLieu', 'Rendez-vous (lieu)', 'devant le collège'), inp('rdv', 'Heure', '12h15', 'text', '110px'), inp('retour', 'Retour prévu', 'entre 16h et 16h30')),
+    h('div', { class: 'field' }, 'Repas', seg([['both', 'Pique-nique ou déjà déjeuné'], ['pn', 'Pique-nique'], ['done', 'Déjeuner avant'], ['none', 'Ne pas en parler']], S.repas, (k) => { S.repas = k; paint(); }, 'sm')),
+    S.repas === 'both' || S.repas === 'pn' ? inp('repasLieu', 'Pique-nique mangé à l\'arrivée…', 'aux Lilas') : null,
+    inp('materiel', 'Pensez à prévoir…')].filter(Boolean));
   paint();
-  openDialog({ title: 'Équipe de compétition', wide: true, body: box, actions: [{ label: 'Annuler' }, { label: 'Enregistrer', primary: true, onClick: async () => { Object.assign(t, S); await save(cls); render(); } }] });
+  openDialog({ title: `Mot aux familles · ${t.name}`, wide: true, body: box, actions: [{ label: 'Annuler' },
+    { label: 'Voir le mot', primary: true, onClick: async () => { Object.assign(t, S); await save(cls); render(); textDialog(t, nameOf); } }] });
 }
 
-function textDialog(t) {
-  const txt = AS.teamText(AS.teamDefaults({ ...t }));
-  const ta = h('textarea', { class: 'astext', rows: 14, value: txt });
-  openDialog({ title: `Texte · ${t.name}`, wide: true, body: [h('p', { class: 'muted small' }, 'Modifiable avant de copier, puis à coller dans votre mail aux familles.'), ta],
+function textDialog(t, nameOf = null) {
+  const txt = AS.teamText(AS.teamDefaults({ ...t }), nameOf);
+  const ta = h('textarea', { class: 'astext', rows: 15, value: txt });
+  openDialog({ title: `Mot aux familles · ${t.name}`, wide: true, body: [h('p', { class: 'muted small' }, 'Modifiable avant de copier, puis à coller dans votre mail aux familles.'), ta],
     actions: [{ label: 'Fermer' }, { label: 'Copier le texte', primary: true, onClick: async () => {
       try { await navigator.clipboard.writeText(ta.value); toast('Texte copié : collez-le dans votre messagerie.'); } catch { ta.select(); document.execCommand?.('copy'); toast('Texte sélectionné : copiez-le.'); }
       return false;

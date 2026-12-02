@@ -39,8 +39,35 @@ export function addDuel(K, s, sidsA, sidsB, course) {
   return [addGroup(K, s, sidsA, course, { pair }), addGroup(K, s, sidsB, course, { pair })];
 }
 export const partnerOf = (s, g) => (g.pair ? s.groups.find((x) => x.pair === g.pair && x !== g) || null : null);
-/** Un groupe est « rentré » pour l'affichage quand lui (et son adversaire de défi) est arrivé. */
-export const settled = (s, g) => !!g.end && (!partnerOf(s, g) || !!partnerOf(s, g).end);
+/** Un groupe est « rentré » pour l'affichage quand lui (et son adversaire de défi, ou toute sa répartition) est arrivé. */
+export const settled = (s, g) => !!g.end && (!partnerOf(s, g) || !!partnerOf(s, g).end) && (!g.rep || batchOf(s, g).every((x) => !!x.end));
+
+// ---------- 2.3 · Répartition : chaque équipe a son parcours, les élèves partent en duos ----------
+// Un GO commun pour toutes les équipes ; un chrono et un STOP par duo (sécurité : on voit qui est dehors) ;
+// la performance de l'équipe est le temps du dernier duo rentré.
+export const REP_BALISES = 10;
+/** Duos dans l'ordre de sélection ; un élève restant rejoint le dernier duo (trio). */
+export function duosOf(sids) {
+  const out = [];
+  for (let i = 0; i < sids.length; i += 2) out.push(sids.slice(i, i + 2));
+  if (out.length > 1 && out.at(-1).length === 1) out.at(-2).push(...out.pop());
+  return out;
+}
+export const batchOf = (s, g) => (g.rep ? s.groups.filter((x) => x.rep === g.rep) : [g]);
+/** teams : [{ sids, course }] → une équipe (groupe) par entrée, toutes liées par le même identifiant de répartition. */
+export function addRepartition(K, s, teams) {
+  const rep = uid();
+  return teams.map((t) => {
+    const duos = duosOf(t.sids);
+    return addGroup(K, s, duos.flat(), t.course, { rep, duos, dend: duos.map(() => null), sought: REP_BALISES });
+  });
+}
+export function arriveDuo(g, i, t = now()) {
+  if (!g.start || g.dend[i]) return;
+  g.dend[i] = t;
+  if (g.dend.every(Boolean)) g.end = Math.max(...g.dend);
+}
+export function undoDuo(g, i) { g.dend[i] = null; g.end = null; }
 /** 2.2 · Relais : 1er orientation (vert), 2e sprint (rouge), 3e distance (bleu). */
 export const RELAY_LEGS = [{ k: 'orientation', label: 'Orientation', color: '#2e9e5b' }, { k: 'sprint', label: 'Sprint', color: '#d64545' }, { k: 'distance', label: 'Distance', color: '#2f6fd1' }];
 /** Arrivée trop rapide (moins d'une minute) : sans doute une fausse manipulation. */

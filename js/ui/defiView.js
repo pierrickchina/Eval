@@ -8,7 +8,7 @@ import { h, btn, iconBtn, confirmDialog } from './dom.js';
 import { uid, todayISO, fmtDate } from '../util.js';
 import { activitiesOf, touchTool } from '../logic/activities.js';
 import { registerPreset, presetOrDefault } from './presets.js';
-import { toolScreen, toolMenu, settingsDialog, stepper, optRow } from './kit.js';
+import { toolScreen, toolMenu, settingsDialog, stepper, optRow, sessionCards, block } from './kit.js';
 
 const ex = (name, goal) => ({ id: uid(), name, goal });
 export const DEFI_DEFAULT = () => ({
@@ -61,13 +61,13 @@ registerView('defi', (r) => {
   settings: () => settingsDialog({ title: 'Réglages · Défi de classe', value: S, edit: defiEdit, preset: 'defi', onSave: (v) => { D.settings = v; c.save(); } }),
   danger: ses ? [{ label: 'Effacer la saisie de ce défi', danger: true, onClick: async () => { if (await confirmDialog('Effacer toutes les répétitions saisies pour ce défi ?', 'Effacer', { danger: true })) apply(() => { ses.results = {}; }); } }] : [],
   help: 'defi' });
-  const screen = (body) => toolScreen(r, { cls: 'defi', title: S.title || 'Défi de classe', sub: `${c.sub}${ses ? ` · ${fmtDate(ses.date)}` : ''}`, tabs: [['defi', 'Défi'], ['histo', 'Historique']], menu, body });
+  const screen = (body) => toolScreen(r, { cls: 'defi', title: S.title || 'Défi de classe', sub: `${c.sub}${ses ? ` · ${fmtDate(ses.date)}` : ''}`, tabs: [['defi', 'Défi'], ['histo', 'Toutes les séances']], menu, body });
 
   if (tab === 'histo') {
     const list = [...D.sessions].sort((a, b) => (a.date < b.date ? 1 : -1));
-    return screen(h('div', { class: 'scroll grow listpad' }, list.length ? list.map((s) => { const R = defiResult(S, s.results); return h('div', { class: 'evrow', role: 'button', tabindex: 0, onClick: () => { D.currentId = s.id; c.save(); go('defi', { ...r, tab: undefined }); } },
-      h('div', { class: 'grow' }, h('div', { class: 't' }, fmtDate(s.date)), h('div', { class: 'muted small' }, `${R.total} / ${R.goal} répétitions`)),
-      h('b', { class: `dflv ${LV_CLASS[R.level] || ''}` }, `${R.pct} % · ${R.note}/20`)); }) : h('div', { class: 'empty' }, h('h2', null, 'Aucun défi pour l\'instant'))));
+    // 2.3 : cartes de séances (liste commune)
+    return screen(h('div', { class: 'scroll grow listpad' }, sessionCards(list.map((x) => { const R = defiResult(S, x.results); return { id: x.id, date: x.date, title: `${R.total} / ${R.goal} répétitions`, current: x.id === D.currentId,
+      lines: [`${R.pct} % · ${R.note}/20`], done: R.total > 0 ? true : undefined, open: () => { D.currentId = x.id; c.save(); go('defi', { ...r, tab: undefined }); } }; }), { empty: 'Aucun défi pour l\'instant.' })));
   }
   if (!ses) ses = newSession();
   const R = defiResult(S, ses.results);
@@ -90,23 +90,26 @@ registerView('defi', (r) => {
 });
 
 function defiEdit(S, repaint) {
-  return [
+  // 2.3 : réglages en blocs
+  return [block('Défi', [
     h('label', { class: 'field' }, 'Nom du défi', h('input', { type: 'text', value: S.title, onChange: (e) => { S.title = e.target.value; } })),
     optRow('Groupes', stepper('Groupes', S.groups, (v) => { S.groups = v; repaint(); }, { min: 1, max: 10 })),
     optRow('Travail par élève', stepper('Travail', S.work, (v) => { S.work = v; repaint(); }, { min: 10, max: 120, step: 5, unit: ' s' })),
     optRow('Transition', stepper('Transition', S.transition, (v) => { S.transition = v; repaint(); }, { min: 0, max: 120, step: 5, unit: ' s' })),
-    h('div', { class: 'field' }, 'Exercices et objectifs (répétitions pour toute la classe)'),
+  ]), block('Exercices et objectifs', [
+    h('div', { class: 'muted small' }, 'Répétitions pour toute la classe'),
     ...S.exercises.map((e, i) => h('div', { class: 'row' },
       h('input', { type: 'text', value: e.name, style: { flex: 1 }, onChange: (ev) => { e.name = ev.target.value; } }),
       h('input', { type: 'number', inputmode: 'numeric', value: e.goal, style: { width: '110px' }, onChange: (ev) => { e.goal = Math.max(0, parseInt(ev.target.value, 10) || 0); repaint(); } }),
       iconBtn('trash', 'Retirer', () => { S.exercises.splice(i, 1); repaint(); }, 'sm'))),
     btn('Ajouter un exercice', { icon: 'plus', cls: 'small', onClick: () => { S.exercises.push(ex('Exercice', 100)); repaint(); } }),
     h('p', { class: 'muted small' }, `Objectif total : ${S.exercises.reduce((a, e) => a + (Number(e.goal) || 0), 0)} répétitions.`),
+  ]), block('Plus de réglages', [
     h('div', { class: 'field' }, 'Barème (réussite ≥ … % → note sur 20)'),
     h('div', { class: 'row wrap' }, S.bareme.map((b) => h('span', { class: 'dfbrow' },
       h('input', { type: 'number', value: b[0], style: { width: '70px' }, onChange: (ev) => { b[0] = parseInt(ev.target.value, 10) || 0; S.bareme.sort((x, y) => y[0] - x[0]); } }), ' % → ',
       h('input', { type: 'number', value: b[1], style: { width: '64px' }, onChange: (ev) => { b[1] = parseFloat(ev.target.value) || 0; } })))),
-  ];
+  ], { more: true })];
 }
 registerPreset('defi', { def: DEFI_DEFAULT, edit: defiEdit,
   summary: (p) => `${p.title} · ${p.groups} groupes · ${p.exercises.length} exercices · objectif ${p.exercises.reduce((a, e) => a + (Number(e.goal) || 0), 0)}` });

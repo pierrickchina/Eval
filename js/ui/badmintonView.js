@@ -1,13 +1,13 @@
 // 2.1 — Badminton : Terrains (qui joue où, simple ou double), Raquettes (une raquette numérotée par élève, état au prêt),
 // Zones de chute (carte de chaleur des volants tombés). Les absents et inaptes de la Séance du jour ne sont jamais placés.
 import { raquetteSheets, shareXlsx } from './exports.js';
-import { app, registerView, render } from '../app.js';
-import { h, btn, iconBtn, openDialog, popMenu, confirmDialog } from './dom.js';
+import { app, registerView, render, go } from '../app.js';
+import { h, btn, iconBtn, openDialog, popMenu, confirmDialog, toast } from './dom.js';
 import { uid, todayISO, fmtDate, collator } from '../util.js';
 import { studentLabel } from '../data/schema.js';
 import { activitiesOf, touchTool } from '../logic/activities.js';
 import { practices } from '../logic/today.js';
-import { toolScreen, toolMenu, stepper, optRow, seg, settingsDialog } from './kit.js';
+import { toolScreen, toolMenu, stepper, optRow, seg, settingsDialog, sessionCards } from './kit.js';
 import { registerPreset, presetOrDefault } from './presets.js';
 import { buzz } from './foundations.js';
 import { attachDrag } from './drag.js';
@@ -38,6 +38,16 @@ registerView('terrains', (r) => {
   const D = act.terrains;
   const S = D.settings;
   const apply = (fn) => { fn(); c.save(); render(); };
+  // 2.3 : une répartition par jour ; celle d'un jour précédent est rangée dans « Toutes les séances »,
+  // et la séance du jour repart en placement libre.
+  const today = todayISO();
+  D.sessions ??= [];
+  if (D.date && D.date !== today) {
+    if (Object.keys(D.place).length) D.sessions.push({ id: uid(), date: D.date, place: { ...D.place }, format: S.format, courts: S.courts });
+    D.place = {}; D.date = today; c.save();
+  }
+  D.date ||= today;
+  if (r.tab === 'sessions') return terrainsSessions(r, c, D, apply);
   // les élèves qui ne pratiquent pas aujourd'hui quittent leur terrain
   for (const sid of Object.keys(D.place)) if (!practices(c.cls, sid) || D.place[sid] > S.courts) delete D.place[sid];
   const present = students.filter((s) => practices(c.cls, s.id));
@@ -64,6 +74,7 @@ registerView('terrains', (r) => {
       preset: 'terrains', onSave: (v) => { D.settings = v; c.save(); } }),
     help: 'terrains' });
   return toolScreen(r, { cls: 'terrains', title: 'Terrains', sub: `${act.name} · ${c.cls.name} · ${S.format === 'double' ? 'double' : 'simple'}`, menu,
+    tabs: [['terrains', 'Séance du jour'], ['sessions', 'Toutes les séances']],
     tools: [seg([['simple', 'Simple'], ['double', 'Double']], S.format, (k) => apply(() => { S.format = k; })),
       stepper('Terrains', S.courts, (v) => apply(() => { S.courts = v; }), { min: 1, max: 12, text: `${S.courts} terrains` }),
       btn('Répartir au hasard', { icon: 'shuffle', cls: 'primary', onClick: shuffle })],
@@ -76,6 +87,25 @@ registerView('terrains', (r) => {
       return root;
     })() });
 });
+
+/** 2.3 · Terrains : les répartitions des séances précédentes ; on peut en reprendre une pour aujourd'hui. */
+function terrainsSessions(r, c, D, apply) {
+  const name = (sid) => { const s = c.cls.students.find((x) => x.id === sid); return s ? studentLabel(s) : '?'; };
+  const show = (x) => {
+    const courts = [...new Set(Object.values(x.place))].sort((a, b) => a - b);
+    openDialog({ title: `Terrains · ${fmtDate(x.date)}`, wide: true,
+      body: h('div', { class: 'bdgrid', style: { '--n': Math.min(courts.length, 4) } }, courts.map((n) => h('section', { class: 'bdcourt' }, h('header', null, h('b', null, `T${n}`)),
+        h('div', { class: 'bdplayers' }, Object.entries(x.place).filter(([, v]) => v === n).map(([sid]) => h('div', { class: 'schip' }, name(sid))))))),
+      actions: [{ label: 'Fermer' }, { label: 'Reprendre cette répartition aujourd\'hui', primary: true, onClick: () => { apply(() => { D.place = { ...x.place }; }); go('terrains', { ...r, tab: undefined }); } }] });
+  };
+  const items = [
+    Object.keys(D.place).length ? { id: 'today', date: D.date, title: 'Séance du jour', current: true, lines: [`${Object.keys(D.place).length} élèves placés`], open: () => go('terrains', { ...r, tab: undefined }) } : null,
+    ...[...D.sessions].sort((a, b) => (a.date < b.date ? 1 : -1)).map((x) => ({ id: x.id, date: x.date, title: `${new Set(Object.values(x.place)).size} terrains · ${x.format === 'double' ? 'double' : 'simple'}`,
+      lines: [`${Object.keys(x.place).length} élèves`], open: () => show(x),
+      remove: () => { const i = D.sessions.indexOf(x); apply(() => { D.sessions.splice(i, 1); }); toast('Séance supprimée.', { action: 'Annuler', ms: 8000, onAction: () => apply(() => { D.sessions.splice(i, 0, x); }) }); } }))].filter(Boolean);
+  return toolScreen(r, { cls: 'terrains', title: 'Terrains', sub: `${c.act.name} · ${c.cls.name}`, tabs: [['terrains', 'Séance du jour'], ['sessions', 'Toutes les séances']],
+    body: h('div', { class: 'scroll grow listpad', 'data-keep': 'bd-ses' }, sessionCards(items, { empty: 'Les répartitions des séances précédentes s\'afficheront ici.' })) });
+}
 
 // =====================================================================
 // Raquettes : un numéro par élève pour la séquence, état au prêt

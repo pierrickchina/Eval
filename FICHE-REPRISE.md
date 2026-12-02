@@ -1,4 +1,4 @@
-# PEPS — fiche de reprise (état : version 2.2, 01/12/2026)
+# PEPS — fiche de reprise (état : version 2.3, 02/12/2026)
 
 À lire en premier dans une nouvelle conversation. Elle remplace l'historique.
 
@@ -10,8 +10,8 @@
   - Pour que Claude publie lui-même, l'application Claude doit être installée sur le compte GitHub avec accès au dépôt Eval ; sinon livraison par zip.
 - **Technique** : JS vanilla (modules ES), sans framework ni build. Stockage IndexedDB, service worker `sw.js`.
 - **Tests** :
-  - `node --test tests/*.test.mjs` (167 tests) ;
-  - e2e Playwright `node tests/e2eN.mjs` (N = vide, 2 à 17), après `python3 -m http.server 8765` à la racine ;
+  - `node --test tests/*.test.mjs` (169 tests) ;
+  - e2e Playwright `node tests/e2eN.mjs` (N = vide, 2 à 18), après `python3 -m http.server 8765` à la racine ;
   - si Playwright est installé globalement : `NODE_PATH=<node_modules global> node tests/e2e15.mjs`.
 
 ## 2. Façon de travailler (préférences de l'enseignant)
@@ -83,6 +83,19 @@
 - **Sauvegarde** : `exportAll().prefs` = clés localStorage `eps-*` sauf route / reprise / verrou ; `writePrefs` (remplacement : toutes ; fusion : celles absentes).
 - **Tests** : `tests/v22.test.mjs`, `tests/e2e17.mjs` (+ `tests/fixtures/trame-test.docx`), helpers `inModel`, `dragEl` dans `tests/nav.mjs`.
 
+## 3 quater. Ajouts de la 2.3
+- **Bandeaux** : `foundations.decorateTopbar` teint la page d'une classe (`.clsbar`) et ses outils avec `classTint(cls.color)` (couleurs très claires assombries) ; fil d'Ariane `.crumbs` à la place du sous-titre (le reste du sous-titre : `.crumbrest`) ; `carnet.openActivity(clsId, actId)`.
+- **Précédent** (`app.goBack`) : page d'une classe → onglet principal (Carnet) → accueil.
+- **AS** : `asLogo` déplacé dans `ui/classIcon.js` (réexporté par asView) ; onglet Compétitions en ligne (`TV.team`), `wordDialog` (détails) → `textDialog` ; `teamText(t, nameOf)` ajoute « Élèves convoqués ».
+- **Séances communes** : `kit.sessionCards(items)` (cartes ; `menu` ou `remove`) ; `ui/archive.js` pour les outils à état unique (meta partagée `seances:<outil>:<actId|free>`, `archiveItem`, `archiveScreen`) : Mario Kart, Kabaddi, Montée, VMA. Tables / Rings : onglets Séance · Toutes les séances · Tableau général ; Terrains : `act.terrains.sessions[]` + `date` (le jour précédent est rangé à l'ouverture).
+- **Kivaou** : répartition `addRepartition` (groupes `rep`, `duos`, `dend[]`), `arriveDuo` / `undoDuo`, `batchOf`, `REP_BALISES = 10` ; reprise `session.resumedOn` ; onglet `seances`.
+- **Séance du jour** : `cls.today.tools = [{ type, actId }]` (raccourcis, remis à zéro chaque jour) ; `carnet.useTool` exporté.
+- **Réglages** : `block()` dans tous les éditeurs de préréglages.
+- **Sauvegarde** : meta locale `safetyBackups` (3 copies, remplace `safetyBackup`), `restoreSafetyCopy(at)` ; `sendToOtherDevice()` ; meta locale `deviceName` (aussi dans l'export) ; `newestLocal()`.
+- **Test guidé** : `ui/guidedTest.js` (Réglages › Général, jamais automatique ; coches dans localStorage `eps-guided-<version>`).
+- **Téléphone** : CSS `@media (max-width: 599px)` en fin de fichier ; harness `phone` (390 × 844).
+- **Pas fait (à rediscuter)** : clôture automatique des séances d'outils à la « Fin de séance ».
+
 ## 4. Outils (v2.0)
 - **Pour toutes les activités** : Évaluation, Chronomètre, Équipes, Tournoi, Interclasses, Rotation d'ateliers, Certificat de rôle.
   - Interclasses : outil libre, classes A–E (+), deux tournois (Frisbee / Disque ou Filles / Garçons, non nominatifs), cartes orange et violet, sponsor d'un toucher.
@@ -106,6 +119,7 @@
   - pack d'activité à partager entre collègues : il faut d'abord l'expliquer en détail à l'enseignant ;
   - Acrosport : fiche de figures et juge FIT / ART.
 - **Plus tard** : évaluation de course d'orientation reliée aux résultats de Kivaou (une grille, pas un nouvel outil) ; évaluation badminton.
+- **À valider (2.3)** : répartition Kivaou en vrai, Quick Share entre téléphone et tablette, lisibilité des bandeaux colorés.
 - **À valider (2.2)** : défi et relais Kivaou en vrai, lisibilité des tuiles compactes, import .docx de ses vraies trames.
 - **À venir (2.1)** : fichiers de séquences proposés d'après ses documents Drive, à importer lui-même (rien d'intégré à l'appli) ; bug « résultats qui se superposent » non reproduit (attendre une capture).
 - **Refusées** (ne pas reproposer) :

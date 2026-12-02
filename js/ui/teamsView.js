@@ -16,7 +16,7 @@ import {
   generate, levelScores, constraintText, copyIntoEvaluation, teamOfStudent, roleColor, setBasketClubs, BASKET_ROLES, teamsToClubs, clubsToTeams,
 } from '../logic/teams.js';
 import { printNode } from './printView.js';
-import { toolScreen, toolMenu, seg as kSeg, stepper, optRow } from './kit.js';
+import { toolScreen, toolMenu, seg as kSeg, stepper, optRow, block } from './kit.js';
 import { registerPreset, presetOrDefault } from './presets.js';
 import { attachDrag } from './drag.js';
 import { latestSet } from '../logic/tournament.js';
@@ -401,7 +401,7 @@ const MIX = [['none', 'Indifférente'], ['mixed', 'Mixité équilibrée'], ['sin
 // ---------- Préréglage : nombre d'équipes, chasubles, méthode et mixité de la génération ----------
 function equipesEdit(S, repaint) {
   const used = new Set(S.colors);
-  return [
+  return [block('Équipes', [
     optRow('Équipes créées d\'office', stepper('Équipes', S.teams, (v) => { S.teams = v; repaint(); }, { min: 0, max: 12, text: S.teams ? String(S.teams) : 'aucune' })),
     h('div', { class: 'field' }, 'Ordre des chasubles (touchez pour ajouter ou retirer)',
       h('div', { class: 'row wrap' }, VEST_COLORS.filter((c) => c.id !== 'sans').map((c) => {
@@ -409,9 +409,10 @@ function equipesEdit(S, repaint) {
         return h('button', { type: 'button', class: `vestpick ${used.has(c.id) ? 'on' : ''}`, style: { '--v': c.hex, '--vi': c.ink }, 'aria-pressed': String(used.has(c.id)), title: c.label,
           onClick: () => { if (i >= 0) S.colors.splice(i, 1); else S.colors.push(c.id); repaint(); } }, i >= 0 ? String(i + 1) : '');
       }))),
+  ]), block('Génération', [
     h('div', { class: 'field' }, 'Génération', kSeg([['random', 'Au hasard'], ['balanced', 'Équilibrées (niveau)'], ['levels', 'Groupes de niveau']], S.mode, (k) => { S.mode = k; repaint(); }, 'wrap')),
     h('div', { class: 'field' }, 'Mixité (si le genre des élèves est renseigné)', kSeg(MIX, S.mix, (k) => { S.mix = k; repaint(); }, 'wrap')),
-  ];
+  ])];
 }
 registerPreset('equipes', { def: () => ({ teams: 0, colors: ['rouge', 'bleu-clair', 'jaune', 'vert', 'orange', 'violet'], mode: 'random', mix: 'none' }), edit: equipesEdit,
   summary: (p) => `${p.teams ? `${p.teams} équipes d'office` : 'pas d\'équipe d\'office'} · chasubles : ${p.colors.map((id) => VEST_COLORS.find((c) => c.id === id)?.label.toLowerCase()).filter(Boolean).slice(0, 6).join(', ')} · ${({ random: 'au hasard', balanced: 'équilibrées', levels: 'groupes de niveau' })[p.mode] || 'au hasard'}${p.mix === 'mixed' ? ' · mixité équilibrée' : p.mix === 'single' ? ' · non mixte' : ''}` });

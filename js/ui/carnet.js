@@ -41,6 +41,8 @@ export function hubTab(cls) {
 }
 
 const OPEN = new Map(); // classe → activité dépliée
+/** 2.3 : fil d'Ariane → ouvrir le carnet sur une activité dépliée. */
+export function openActivity(clsId, actId) { OPEN.set(clsId, { id: actId, at: Date.now() }); }
 /** Bandeau d'une activité repliée : nom, petites icônes de ses outils ; toucher = déplier. */
 function foldedFrame(cls, act) {
   const unfold = () => { OPEN.set(cls.id, { id: act.id, at: Date.now() }); render(); };
@@ -131,7 +133,7 @@ function addToolDialog(cls, act, all = false) {
 }
 
 /** Ouvre un outil de l'activité (l'ajoute au cadre s'il n'y est pas encore). */
-async function useTool(cls, act, type) {
+export async function useTool(cls, act, type) {
   if (!hasTool(act, type)) {
     const t = Date.now();
     act.tools.push({ type, addedAt: t, lastUsed: t });

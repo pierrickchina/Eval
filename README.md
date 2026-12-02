@@ -25,6 +25,18 @@ L'installation en PWA, le mode hors connexion et la connexion Google exigent une
 
 Netlify, Cloudflare Pages ou tout hébergement statique HTTPS conviennent aussi.
 
+### Nouveautés de la version 2.3
+- **Navigation** : bandeaux à la couleur de la classe (page de la classe et tous ses outils) ; fil d'Ariane « 4e A › Handball » (chaque mot ramène à son écran) ; Précédent : onglet de l'outil → outil → page de la classe (onglet ouvert) → Carnet de bord → accueil.
+- **AS** : bandeau fin en bas de l'accueil, nouveau logo (anneau terre cuite) ; **Compétitions** : l'équipe en visuel en haut, les inscrits en dessous (un appui = dans l'équipe), rôle par appui sur l'élève, bouton **Mot aux familles** qui demande alors les détails et liste les élèves convoqués.
+- **Séances des outils** : onglet **Toutes les séances** (cartes par date, « Aujourd'hui », « En cours / Terminée ») dans Tables, Rings, Terrains, Kivaou, Tournoi, Défi, Mario Kart, Kabaddi, Montée de niveau, Test VMA ; enregistrer une séance, la rouvrir plus tard.
+- **Kivaou** : mode **Répartition** (une équipe par parcours A, B, C, élèves en duos, 10 balises, un GO commun, un STOP par duo, temps de l'équipe = dernier duo) ; reprise d'une séance d'un autre jour.
+- **Séance du jour** : panneau **Outils de la séance** (« + Outil » : raccourci, ajouté au carnet au besoin).
+- **Réglages en blocs** dans tous les outils et préréglages (essentiel en haut, « Plus de réglages » replié).
+- **Sauvegarde** : 3 copies de sécurité automatiques (avant chaque mise à jour), « Revenir à la sauvegarde d'avant la mise à jour » ; **Envoyer à mon autre appareil** (Quick Share) et « Recevoir », avec le nom de l'appareil et un avertissement si le fichier est plus ancien.
+- **Téléphone** : affichage adapté sous 600 px de large (la tablette ne change pas).
+- **Test guidé** : Réglages › Général › « Test guidé de la version ».
+- Préréglage du chrono du circuit training : « Aucun circuit » à l'ouverture ; tuiles du carnet « TT » et « CO ».
+
 ### Nouveautés de la version 2.2
 - **Carnet de bord** : boutons **Évaluation** et **Séquence** dans le bandeau de l'activité dépliée (la séquence n'est plus un outil à cocher) ; Précédent sur la page d'une classe revient toujours à l'accueil.
 - **Évaluation** : tri par la petite flèche à côté de « Élève » (A → Z, Z → A, ordre de la liste, équipes, groupes de niveau, résultats), onglets de tri retirés ; le panneau du bas ne bouge plus quand le brouillon se remplit ; Précédent ferme la fiche d'un élève.

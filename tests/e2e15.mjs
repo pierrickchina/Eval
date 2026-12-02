@@ -39,8 +39,10 @@ assert.equal((await route()).name, 'vma', 'Retour depuis Allures : onglet Test')
 await page.click('[aria-label="Retour"]'); await page.waitForSelector('[aria-label="Options de la classe"]');
 log('onglets sous le bandeau ; Retour : Allures → Test → classe');
 await page.click('.toolbar .seg >> text=Oublis');
-await page.goBack(); await page.waitForSelector('.home-grid'); // bouton Précédent de la tablette
-assert.equal((await route()).name, 'home'); // 2.2 : la page d'une classe revient toujours à l'accueil
+await page.goBack(); await page.waitForSelector('.hub'); // bouton Précédent de la tablette : onglet ouvert → Carnet de bord
+assert.equal((await route()).tab, 'hub'); // 2.3
+await page.goBack(); await page.waitForSelector('.home-grid'); // puis l'accueil
+assert.equal((await route()).name, 'home');
 await go('home', { tab: 'tools' }); await page.waitForSelector('h3.toolsec');
 await page.goBack(); await page.waitForSelector('.clscard');
 log('Précédent de la tablette : onglet secondaire → onglet principal (classe, accueil)');
@@ -64,7 +66,7 @@ await page.click('.dlg [aria-label="Temps : plus"]');
 await page.click('.dlg .checkrow input');
 await page.click('.dlg-foot >> text=Enregistrer');
 await page.waitForFunction(() => window.__app.repo.getMeta('toolPresets')?.rotation?.durationMin === 7);
-await page.waitForFunction(() => /7 min/.test(document.querySelector('.topbar .sub').textContent));
+await page.waitForFunction(() => /7 min/.test(document.querySelector('.topbar .crumbs').textContent)); // 2.3 : fil d'Ariane + reste du sous-titre
 log('réglages de l\'outil + « enregistrer aussi comme préréglage » (rotation : 7 min)');
 await go('settings', { tab: 'presets' }); await page.waitForSelector('.pracc');
 const tools = await page.locator('.prhead b').allTextContents();

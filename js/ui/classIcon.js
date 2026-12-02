@@ -77,3 +77,29 @@ export function paletteFromColor(color) {
 export function classIconOf(cls) {
   return { shape: cls?.icon?.shape || 'duo', color: cls?.color || '#a5d0f2' };
 }
+
+/**
+ * Logo de l'AS (2.3, d'après la proposition retenue par l'enseignant) : le logo PEPS (ciel bleu clair, deux montagnes)
+ * dans un anneau couleur terre cuite. Dessin vectoriel : net à toutes les tailles.
+ */
+export function asLogo(size = 56) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('width', size); svg.setAttribute('height', size); svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', 'aslogo');
+  const id = `asc${Math.random().toString(36).slice(2, 7)}`;
+  svg.innerHTML = `<defs><clipPath id="${id}"><circle cx="50" cy="50" r="40"/></clipPath></defs>`
+    + '<circle cx="50" cy="50" r="40" fill="#D7ECF3"/>'
+    + `<g clip-path="url(#${id})" stroke-linejoin="round">`
+    // montagne de gauche : face éclairée jaune, face ombrée terre cuite claire
+    + '<path d="M38 26 L70 96 L-4 96 Z" fill="#F6E3A0"/>'
+    + '<path d="M38 26 L53 58 L33 96 L70 96 Z" fill="#EDAA88"/>'
+    // montagne de droite : deux faces terre cuite
+    + '<path d="M62 38 L100 96 L33 96 Z" fill="#EDAA88"/>'
+    + '<path d="M62 38 L100 96 L78 96 L58 60 Z" fill="#DE8E6C"/>'
+    // arêtes arrondies (comme le logo PEPS)
+    + '<path d="M-4 96 L38 26 L53 58" fill="none" stroke="#EDAA88" stroke-width="5" stroke-linecap="round"/>'
+    + '<path d="M33 96 L62 38 L100 96" fill="none" stroke="#EDAA88" stroke-width="5" stroke-linecap="round"/></g>'
+    + '<circle cx="50" cy="50" r="43.5" fill="none" stroke="#E59A7A" stroke-width="7"/>';
+  return svg;
+}

@@ -9,7 +9,7 @@ import { buzz } from './foundations.js';
 import { practices } from '../logic/today.js';
 import { registerPreset, presetOrDefault } from './presets.js';
 import * as KV from '../logic/kivaou.js';
-import { heartbeat, keepAwake, setText, toolScreen, toolMenu, stepper as kStepper, checkRow, settingsDialog } from './kit.js';
+import { heartbeat, keepAwake, setText, toolScreen, toolMenu, stepper as kStepper, checkRow, settingsDialog, sessionCards, block } from './kit.js';
 
 const V = { showBack: false, sessionId: null, sortBy: 'rank', alarmed: new Set() };
 const saveClass = (cls) => app.repo.save('classes', cls);
@@ -56,8 +56,9 @@ registerView('kivaou', (r) => {
   const today = todayISO();
   // séance en cours (« ⋮ › Nouvelle séance » en ouvre une autre, la précédente reste dans le bilan)
   let s = c.K.sessions.find((x) => x.id === c.K.currentId);
-  if (!s || s.date !== today) { s = KV.todaySession(c.K, today); c.K.currentId = s.id; }
-  const tab = r.tab === 'bilan' ? 'bilan' : 'course';
+  // 2.3 : une séance d'un autre jour peut être reprise (« Toutes les séances › Reprendre »)
+  if (!s || (s.date !== today && s.resumedOn !== today)) { s = KV.todaySession(c.K, today); c.K.currentId = s.id; }
+  const tab = ['bilan', 'seances'].includes(r.tab) ? r.tab : 'course';
   if (tab === 'course' || !c.K.sessions.some((x) => x.id === V.sessionId)) V.sessionId = s.id;
   const shown = c.K.sessions.find((x) => x.id === V.sessionId) || s;
   heartbeat(tick, 500);
@@ -70,6 +71,12 @@ registerView('kivaou', (r) => {
     leave();
   };
   const ready = s.groups.filter((g) => !g.start);
+  const openSession = (x) => {
+    if (x.id === s.id) { go('kivaou', { ...r, tab: undefined }); return; }
+    openDialog({ title: `Séance du ${fmtDate(x.date)}`, body: h('p', null, 'Voir son bilan, ou la reprendre pour continuer aujourd\'hui (les groupes déjà rentrés sont gardés).'),
+      actions: [{ label: 'Voir le bilan', onClick: () => { V.sessionId = x.id; go('kivaou', { ...r, tab: 'bilan' }); } },
+        { label: 'Reprendre cette séance', primary: true, onClick: () => { apply(() => { x.resumedOn = today; c.K.currentId = x.id; }); go('kivaou', { ...r, tab: undefined }); } }] });
+  };
   const menu = toolMenu({ items: [
     { label: c.K.settings.grouped ? 'Départ groupé : activé' : 'Départ groupé : désactivé', active: c.K.settings.grouped, onClick: () => apply(() => { c.K.settings.grouped = !c.K.settings.grouped; }) },
     { label: 'Nouvelle séance (tout repart à zéro)', disabled: !s.groups.length, onClick: async () => {
@@ -83,12 +90,24 @@ registerView('kivaou', (r) => {
       onSave: (S) => { c.K.settings = S; c.save(); } }),
     help: 'kivaou' });
   const screen = (body) => toolScreen(r, { cls: 'kivaou', title: 'Kivaou', sub: `${c.act.name} · ${c.cls.name} · ${fmtDate(s.date)} · ${c.K.settings.maxMin} min max`, onBack, menu,
-    tabs: [['course', 'Course'], ['bilan', 'Bilan']],
+    tabs: [['course', 'Course'], ['bilan', 'Bilan'], ['seances', 'Toutes les séances']],
     tools: tab === 'course' ? [
       c.K.settings.grouped && ready.length ? btn(`GO pour tous (${ready.length})`, { icon: 'play', cls: 'primary kvgoall', onClick: () => apply(() => { const t0 = Date.now(); for (const g of ready) KV.go(g, t0); buzz('change'); }) }) : null,
       btn('Nouveau groupe', { icon: 'plus', cls: c.K.settings.grouped && ready.length ? '' : 'primary', onClick: () => groupDialog(c, s, apply) })] : [],
     body });
   if (tab === 'bilan') return screen(h('div', { class: 'scroll grow listpad', 'data-keep': 'kv-bilan' }, bilanNode(c, shown, true)));
+  if (tab === 'seances') {
+    // 2.3 : les séances sont enregistrées à chaque geste (et donc en quittant l'outil) ; on peut en reprendre une
+    const list = [...c.K.sessions].filter((x) => x.groups.length || x.id === s.id).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.createdAt || 0) - (a.createdAt || 0)));
+    return screen(h('div', { class: 'scroll grow listpad', 'data-keep': 'kv-ses' }, sessionCards(list.map((x) => {
+      const back = x.groups.filter((g) => g.end).length, outN = KV.outGroups(x).length;
+      return { id: x.id, date: x.date, title: x.id === s.id ? 'Séance en cours' : `${x.groups.length} groupe${x.groups.length > 1 ? 's' : ''}`, current: x.id === s.id,
+        done: x.groups.length ? !outN && back === x.groups.length && !x.groups.some((g) => !g.start) : undefined,
+        lines: [`${back} rentré${back > 1 ? 's' : ''}`, outN ? `${outN} dehors` : null, x.groups.some((g) => g.end && g.found == null) ? 'balises à saisir' : null],
+        open: () => openSession(x),
+        remove: x.id === s.id ? null : () => { const i = c.K.sessions.indexOf(x); apply(() => { c.K.sessions.splice(i, 1); }); toast('Séance supprimée.', { action: 'Annuler', ms: 9000, onAction: () => apply(() => { c.K.sessions.splice(i, 0, x); }) }); } };
+    }))));
+  }
 
   // bandeau de sécurité, toujours en haut
   const late = out.filter((g) => KV.stateOf(c.K, g, t) === 'over');
@@ -100,7 +119,7 @@ registerView('kivaou', (r) => {
   // 2.2 : ordre stable (numéro du groupe) : les cartes ne bougent plus toutes seules, seulement quand un groupe est validé
   const seen = new Set();
   const active = s.groups.filter((g) => !KV.settled(s, g)).sort((a, b) => a.n - b.n)
-    .filter((g) => { if (!g.pair) return true; if (seen.has(g.pair)) return false; seen.add(g.pair); return true; });
+    .filter((g) => { const k = g.pair || g.rep; if (!k) return true; if (seen.has(k)) return false; seen.add(k); return true; });
   const backs = s.groups.filter((g) => KV.settled(s, g)).sort((a, b) => b.end - a.end);
   // arrivée en moins d'une minute : groupe supprimé (fausse manipulation), avec annulation
   const arriveNow = (g) => {
@@ -116,6 +135,7 @@ registerView('kivaou', (r) => {
     const crs = KV.courseOf(c.K, g.course);
     const p = KV.partnerOf(s, g);
     if (p) return duelCard(g, p);
+    if (g.rep) return repCard(KV.batchOf(s, g));
     return h('section', { class: `kvcard ${st}`, 'data-gid': g.id, 'data-st': st },
       h('header', null, h('b', { class: 'kvcourse' }, crs.name), g.relay ? h('span', { class: 'kvn' }, 'Relais') : null,
         iconBtn('more', 'Groupe', (e) => popMenu(e.currentTarget, [
@@ -152,10 +172,32 @@ registerView('kivaou', (r) => {
       a.start ? null : (c.K.settings.grouped ? h('div', { class: 'kvmeta' }, 'En attente du départ groupé')
         : h('button', { type: 'button', class: 'kvbtn go', onClick: () => apply(() => { const t0 = Date.now(); KV.go(a, t0); KV.go(b, t0); buzz('tap'); }) }, icon('play', 26), 'GO')));
   };
+  // 2.3 · Répartition : toutes les équipes sur une carte, un GO commun ; un chrono et un STOP par duo
+  const repCard = (teams) => {
+    const started = teams[0].start;
+    const team = (g) => {
+      const st = KV.stateOf(c.K, g, t);
+      return h('div', { class: `kvteam ${st}`, 'data-gid': g.id, 'data-st': st },
+        h('header', null, h('b', null, KV.courseOf(c.K, g.course).name), g.start && !g.end ? h('span', { class: 'kvdigits' }, LEFT_TXT(c.K, g, t)) : null,
+          g.end ? h('span', { class: 'kvteamtime' }, `Équipe : ${mmss(g.end - g.start)}`) : null),
+        g.duos.map((d, i) => h('div', { class: `kvduo ${g.dend[i] ? 'in' : g.start ? 'out' : ''}` },
+          h('span', { class: 'kvduonames' }, d.map(c.name).join(' · ')),
+          g.dend[i] ? [h('b', { class: 'kvduotime' }, mmss(g.dend[i] - g.start)), h('button', { type: 'button', class: 'linkbtn', onClick: () => apply(() => KV.undoDuo(g, i)) }, 'annuler')]
+            : g.start ? h('button', { type: 'button', class: 'kvbtn arrive sm', onClick: () => apply(() => { KV.arriveDuo(g, i); buzz('tap'); }) }, icon('check', 18), 'STOP') : null)));
+    };
+    return h('section', { class: 'kvcard kvrep', 'data-rep': teams[0].rep },
+      h('header', null, h('b', { class: 'kvcourse' }, `Répartition · ${teams.length} équipe${teams.length > 1 ? 's' : ''}`),
+        iconBtn('more', 'Répartition', (e) => popMenu(e.currentTarget, [
+          started ? { label: 'Annuler le départ', onClick: () => apply(() => { for (const g of teams) { g.start = null; g.end = null; g.dend = g.dend.map(() => null); V.alarmed.delete(g.id); } }) } : null,
+          { label: 'Supprimer la répartition', danger: true, onClick: () => { const prev = s.groups.slice(); apply(() => { s.groups = s.groups.filter((g) => !teams.includes(g)); }); toast('Répartition supprimée.', { action: 'Annuler', ms: 8000, onAction: () => apply(() => { s.groups = prev; }) }); } },
+        ].filter(Boolean)), 'sm')),
+      h('div', { class: 'kvteams' }, teams.map(team)),
+      started ? null : h('button', { type: 'button', class: 'kvbtn go', onClick: () => apply(() => { const t0 = Date.now(); for (const g of teams) KV.go(g, t0); buzz('tap'); }) }, icon('play', 26), 'GO pour toutes les équipes'));
+  };
   const small = (g) => {
     const res = KV.resultOf(c.K, g);
     return h('button', { type: 'button', class: `kvsmall ${res.late ? 'late' : ''}`, onClick: () => resultDialog(c, g, apply, s) },
-      h('b', null, g.sids.map(c.name).join(' · ')), h('span', null, `${g.pair ? 'Défi · ' : g.relay ? 'Relais · ' : ''}${KV.courseOf(c.K, g.course).name}`),
+      h('b', null, g.sids.map(c.name).join(' · ')), h('span', null, `${g.pair ? 'Défi · ' : g.relay ? 'Relais · ' : g.rep ? 'Répartition · ' : ''}${KV.courseOf(c.K, g.course).name}`),
       h('span', null, `${mmss(res.time)}${res.late ? ' (hors temps)' : ''}`),
       h('span', { class: g.found == null ? 'todo' : '' }, g.found == null ? 'balises à saisir' : `${g.found}/${g.sought} balises`));
   };
@@ -179,10 +221,18 @@ registerView('kivaou', (r) => {
  */
 function groupDialog(c, s, apply, g = null) {
   const busy = KV.busyStudents(s);
-  const st = { mode: g?.relay ? 'relais' : 'group', side: 'a', sids: new Set(g ? g.sids : []), sidsB: new Set(), course: g ? g.course : (c.K.settings.lastCourse || c.K.settings.courses[0]?.id) };
+  const st = { mode: g?.relay ? 'relais' : 'group', side: 'a', sids: new Set(g ? g.sids : []), sidsB: new Set(), course: g ? g.course : (c.K.settings.lastCourse || c.K.settings.courses[0]?.id), teams: [], ti: 0 };
+  const repCourses = c.K.settings.courses.filter((x) => x.id !== 'defi');
+  const newTeam = () => ({ sids: [], course: repCourses[st.teams.length % Math.max(1, repCourses.length)]?.id || st.course });
   const body = h('div', { class: 'dlg-body kvdlg' });
   const legOf = (sid) => (st.mode === 'relais' ? [...st.sids].indexOf(sid) : -1);
   const tap = (x) => {
+    if (st.mode === 'repart') {
+      const T = st.teams[st.ti];
+      if (T.sids.includes(x.id)) T.sids = T.sids.filter((y) => y !== x.id);
+      else { for (const o of st.teams) o.sids = o.sids.filter((y) => y !== x.id); T.sids.push(x.id); }
+      paint(); return;
+    }
     const A = st.mode === 'defi' && st.side === 'b' ? st.sidsB : st.sids, O = A === st.sids ? st.sidsB : st.sids;
     if (A.has(x.id)) A.delete(x.id);
     else {
@@ -192,28 +242,43 @@ function groupDialog(c, s, apply, g = null) {
     paint();
   };
   const chip = (x) => {
+    if (st.mode === 'repart') {
+      const ti = st.teams.findIndex((T) => T.sids.includes(x.id));
+      return h('button', { type: 'button', class: `kvchip big ${ti === st.ti ? 'on' : ti >= 0 ? 'other' : ''}`, onClick: () => tap(x) }, ti >= 0 ? h('small', { class: 'kvleg' }, `É${ti + 1}`) : null, studentLabel(x));
+    }
     const inA = st.sids.has(x.id), inB = st.sidsB.has(x.id), leg = legOf(x.id);
     const L = leg >= 0 ? KV.RELAY_LEGS[leg] : null;
     return h('button', { type: 'button', class: `kvchip big ${inA ? 'on' : ''} ${inB ? 'onb' : ''}`, style: L ? { '--leg': L.color } : null, onClick: () => tap(x) },
       L ? h('small', { class: 'kvleg' }, `${leg + 1}. ${L.label}`) : null, studentLabel(x));
   };
   const paint = () => {
-    const pool = c.students.filter((x) => (!busy.has(x.id) && practices(c.cls, x.id)) || st.sids.has(x.id) || st.sidsB.has(x.id));
+    const pool = c.students.filter((x) => (!busy.has(x.id) && practices(c.cls, x.id)) || st.sids.has(x.id) || st.sidsB.has(x.id) || st.teams.some((T) => T.sids.includes(x.id)));
     body.replaceChildren(...[
-      g ? null : h('div', { class: 'seg' }, [['group', 'Groupe'], ['defi', 'Défi'], ['relais', 'Relais']].map(([k, l]) => h('button', { type: 'button', class: st.mode === k ? 'on' : '',
-        onClick: () => { st.mode = k; st.side = 'a'; st.sidsB.clear(); if (k === 'relais') st.sids = new Set([...st.sids].slice(0, 3)); paint(); } }, l))),
+      g ? null : h('div', { class: 'seg' }, [['group', 'Groupe'], ['defi', 'Défi'], ['relais', 'Relais'], ['repart', 'Répartition']].map(([k, l]) => h('button', { type: 'button', class: st.mode === k ? 'on' : '',
+        onClick: () => { st.mode = k; st.side = 'a'; st.sidsB.clear(); if (k === 'relais') st.sids = new Set([...st.sids].slice(0, 3)); if (k === 'repart' && !st.teams.length) { st.teams = [{ ...newTeam(), sids: [...st.sids] }]; st.ti = 0; } paint(); } }, l))),
+      st.mode === 'repart' ? h('div', { class: 'kvrepteams' }, st.teams.map((T, i) => h('div', { class: `kvrepteam ${i === st.ti ? 'on' : ''}`, onClick: () => { st.ti = i; paint(); } },
+        h('div', { class: 'row' }, h('b', null, `Équipe ${i + 1}`), h('div', { class: 'seg sm' }, repCourses.map((x) => h('button', { type: 'button', class: T.course === x.id ? 'on' : '', onClick: (e) => { e.stopPropagation(); T.course = x.id; st.ti = i; paint(); } }, x.name)))),
+        h('div', { class: 'kvrepduos' }, T.sids.length ? KV.duosOf(T.sids).map((d) => h('span', { class: 'kvrepduo' }, d.map(c.name).join(' + '))) : h('span', { class: 'muted small' }, 'Touchez les élèves, deux par deux'))),
+      ), h('button', { type: 'button', class: 'kvrepadd', onClick: () => { st.teams.push(newTeam()); st.ti = st.teams.length - 1; paint(); } }, icon('plus', 18), 'Équipe')) : null,
+      st.mode === 'repart' ? h('p', { class: 'muted small' }, `Les élèves partent en duos (dans l'ordre où vous les touchez). Un GO pour toutes les équipes, un STOP par duo ; le temps de l'équipe est celui du dernier duo rentré. ${KV.REP_BALISES} balises par parcours.`) : null,
       st.mode === 'defi' ? h('div', { class: 'kvsides' },
         h('button', { type: 'button', class: `kvside ${st.side === 'a' ? 'on' : ''}`, onClick: () => { st.side = 'a'; paint(); } }, h('b', null, `Équipe 1 (${st.sids.size})`), h('span', null, [...st.sids].map(c.name).join(', ') || 'touchez des élèves')),
         h('span', { class: 'kvvs' }, 'contre'),
         h('button', { type: 'button', class: `kvside b ${st.side === 'b' ? 'on' : ''}`, onClick: () => { st.side = 'b'; paint(); } }, h('b', null, `Équipe 2 (${st.sidsB.size})`), h('span', null, [...st.sidsB].map(c.name).join(', ') || 'touchez « Contre »'))) : null,
       st.mode === 'relais' ? h('p', { class: 'muted small' }, 'Touchez trois élèves dans l\'ordre : 1. orientation (vert), 2. sprint (rouge), 3. distance (bleu).') : null,
-      h('div', { class: 'field' }, st.mode === 'defi' ? (st.side === 'a' ? 'Élèves de l\'équipe 1' : 'Adversaires (équipe 2)') : `Élèves (${st.sids.size})`, h('div', { class: 'kvpick' }, pool.map(chip))),
+      h('div', { class: 'field' }, st.mode === 'repart' ? `Élèves de l'équipe ${st.ti + 1}` : st.mode === 'defi' ? (st.side === 'a' ? 'Élèves de l\'équipe 1' : 'Adversaires (équipe 2)') : `Élèves (${st.sids.size})`, h('div', { class: 'kvpick' }, pool.map(chip))),
       st.mode === 'defi' && st.side === 'a' ? btn('Contre', { icon: 'link', cls: 'primary', disabled: !st.sids.size, onClick: () => { st.side = 'b'; paint(); } }) : null,
-      h('div', { class: 'field' }, 'Parcours', h('div', { class: 'kvpick' }, c.K.settings.courses.map((x) =>
+      st.mode === 'repart' ? null : h('div', { class: 'field' }, 'Parcours', h('div', { class: 'kvpick' }, c.K.settings.courses.map((x) =>
         h('button', { type: 'button', class: `kvchip course ${st.course === x.id ? 'on' : ''}`, onClick: () => { st.course = x.id; paint(); } }, x.name, h('small', null, ` ${x.balises} balises`)))))].filter(Boolean));
   };
   paint();
   const save = () => () => {
+    if (st.mode === 'repart') {
+      const teams = st.teams.filter((T) => T.sids.length);
+      if (!teams.length) { toast('Ajoutez des élèves dans au moins une équipe.'); return false; }
+      apply(() => { KV.addRepartition(c.K, s, teams); });
+      return undefined;
+    }
     if (!st.sids.size) { toast('Choisissez au moins un élève.'); return false; }
     if (st.mode === 'defi' && !st.sidsB.size) { toast('Choisissez les adversaires (touchez « Contre »).'); return false; }
     if (st.mode === 'relais' && st.sids.size !== 3) { toast('Relais : choisissez trois élèves.'); return false; }
@@ -248,17 +313,17 @@ function resultDialog(c, g, apply, s = null) {
 
 /** Réglages Kivaou (fenêtre de l'outil et Réglages › Préréglages : même éditeur). */
 function kivaouEdit(S, repaint) {
-  return [
+  // 2.3 : réglages en blocs (l'essentiel en haut, le reste replié)
+  return [block('Course', [
     h('div', { class: 'field' }, 'Temps maximum', stepper(S.maxMin, (v) => { S.maxMin = v; repaint(); }, { min: 1, max: 120, unit: ' min', label: 'Temps maximum' })),
-    h('div', { class: 'field' }, 'Malus par balise manquée', stepper(S.malusMin, (v) => { S.malusMin = v; repaint(); }, { min: 0, max: 30, unit: ' min', label: 'Malus' })),
-    checkRow('Départ groupé : un seul GO lance le chrono de toute la classe', !!S.grouped, (v) => { S.grouped = v; }),
-    h('div', { class: 'field' }, 'Parcours et nombre de balises',
+    checkRow('Départ groupé : un seul GO lance le chrono de toute la classe', !!S.grouped, (v) => { S.grouped = v; })]),
+  block('Parcours', [h('div', { class: 'field' }, 'Parcours et nombre de balises',
       ...S.courses.map((x, i) => h('div', { class: 'listrow' },
         h('input', { type: 'text', value: x.name, 'aria-label': 'Nom du parcours', style: { flex: 1 }, onChange: (e) => { x.name = e.target.value.trim() || x.name; } }),
         stepper(x.balises, (v) => { x.balises = v; repaint(); }, { min: 1, max: 40, unit: ' bal.', label: 'Balises' }),
         iconBtn('trash', 'Retirer', () => { S.courses.splice(i, 1); repaint(); }, 'sm', { disabled: S.courses.length <= 1 }))),
-      btn('Ajouter un parcours', { icon: 'plus', cls: 'small soft', onClick: () => { S.courses.push({ id: uid(), name: `Boucle ${String.fromCharCode(65 + S.courses.length - 1)}`, balises: 6 }); repaint(); } })),
-  ];
+      btn('Ajouter un parcours', { icon: 'plus', cls: 'small soft', onClick: () => { S.courses.push({ id: uid(), name: `Boucle ${String.fromCharCode(65 + S.courses.length - 1)}`, balises: 6 }); repaint(); } }))]),
+  block('Plus de réglages', [h('div', { class: 'field' }, 'Malus par balise manquée', stepper(S.malusMin, (v) => { S.malusMin = v; repaint(); }, { min: 0, max: 30, unit: ' min', label: 'Malus' }))], { more: true })];
 }
 registerPreset('kivaou', { def: () => JSON.parse(JSON.stringify(KV.KV_DEFAULT)), edit: kivaouEdit,
   summary: (p) => `${p.maxMin} min max · malus ${p.malusMin} min · ${p.courses.map((c) => `${c.name} (${c.balises})`).join(', ')}${p.grouped ? ' · départ groupé' : ''}` });

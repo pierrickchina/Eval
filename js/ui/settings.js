@@ -8,7 +8,8 @@ import { installLibrary, originalOf } from '../data/library.js';
 import { toolPresets, savePreset, resetPreset, PRESETS, presetOrDefault } from './presets.js';
 import { toolScreen, inlineEditor } from './kit.js';
 import { TOOLS } from '../logic/activities.js';
-import { shareBackup, downloadBackup, backupText, changesSinceBackup, makeSafetyCopy, safetyInfo, restoreSafetyCopy } from './backup.js';
+import { shareBackup, downloadBackup, backupText, changesSinceBackup, makeSafetyCopy, safetyList, restoreSafetyCopy, sendToOtherDevice, deviceName, newestLocal } from './backup.js';
+import { guidedTestDialog } from './guidedTest.js';
 import { DEFAULT_CODE } from './selfEval.js';
 import { getTrimesters, defaultTrimesters } from '../logic/classes.js';
 import { schoolYear } from '../util.js';
@@ -211,12 +212,22 @@ function dataTab(which = 'data') {
       h('div', { class: 'row wrap' },
         btn('Restaurer une sauvegarde…', { icon: 'upload', onClick: () => fileInput.click() }), fileInput,
         btn('Télécharger le fichier', { icon: 'download', onClick: async () => { await downloadBackup(); render(); } })),
-      safetyInfo() ? h('div', { class: 'row wrap', style: { marginTop: '10px' } },
-        h('span', { class: 'muted small grow' }, `Copie de sécurité interne : ${new Date(safetyInfo().at).toLocaleString('fr-FR')} (${safetyInfo().reason}).`),
-        btn('Restaurer cette copie', { cls: 'small', onClick: async () => {
-          if (!(await confirmDialog('Les données actuelles seront remplacées par la copie de sécurité. Continuer ?', 'Restaurer'))) return;
-          try { await restoreSafetyCopy(); toast('Copie de sécurité restaurée.'); updateSyncChips(); render(); } catch (e) { toast(e.message); }
-        } })) : null,
+      // 2.3 · Téléphone ↔ tablette : envoi par le menu de partage (Quick Share), puis Fusionner sur l'autre appareil
+      h('div', { class: 'kblock bkdevice' }, h('div', { class: 'ktitle' }, 'Téléphone et tablette'),
+        h('div', { class: 'row wrap' },
+          btn('Envoyer à mon autre appareil', { icon: 'share', cls: 'primary', onClick: () => sendToOtherDevice() }),
+          btn('Recevoir d\'un autre appareil…', { icon: 'upload', onClick: () => fileInput.click() }),
+          h('label', { class: 'field', style: { width: '200px' } }, 'Nom de cet appareil', h('input', { type: 'text', value: deviceName(), onChange: (e) => { app.repo.setMeta('deviceName', e.target.value.trim() || deviceName()); } }))),
+        h('p', { class: 'muted small' }, '« Envoyer » ouvre le menu de partage : choisissez Quick Share et l\'autre appareil. Sur l\'autre appareil, « Recevoir » puis le fichier reçu (dossier Téléchargements), et « Fusionner » : seule la version la plus récente de chaque élément est gardée.')),
+      // 2.3 · Copies de sécurité internes (les 3 dernières)
+      safetyList().length ? h('div', { class: 'kblock' }, h('div', { class: 'ktitle' }, 'Copies de sécurité de cet appareil'),
+        safetyList().map((b) => h('div', { class: 'row wrap bkcopy' },
+          h('span', { class: 'grow' }, h('b', null, new Date(b.at).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })), h('span', { class: 'muted small' }, ` · ${b.reason}`)),
+          btn(/mise à jour|version/.test(b.reason) ? 'Revenir à la sauvegarde d\'avant la mise à jour' : 'Revenir à cette copie', { cls: 'small', onClick: async () => {
+            if (!(await confirmDialog('Les données actuelles seront remplacées par cette copie (elles sont d\'abord gardées en copie de sécurité). Continuer ?', 'Revenir'))) return;
+            try { await restoreSafetyCopy(b.at); toast('Copie de sécurité restaurée.'); updateSyncChips(); render(); } catch (e) { toast(e.message); }
+          } }))),
+        h('p', { class: 'muted small' }, 'Une copie est faite automatiquement avant chaque mise à jour de l\'application et avant « Remplacer tout ». Les 3 dernières sont gardées.')) : null,
       h('details', { class: 'bkdrive', open: !!ctl?.connected || undefined },
         h('summary', null, h('b', null, 'Synchronisation automatique avec Google Drive'), h('span', { class: 'muted small' }, ` · ${ctl?.statusText() || 'Local uniquement'}`)),
         h('p', { class: 'muted small', style: { margin: '8px 0' } }, 'Facultatif. Les données vont dans un dossier privé de l\'application sur votre Drive (invisible dans « Mon Drive »), même hors connexion : tout part au retour du réseau. Une version plus ancienne n\'écrase jamais une donnée plus récente.'),
@@ -246,13 +257,14 @@ function dataTab(which = 'data') {
     h('div', { class: 'panel' }, h('h3', null, 'Application'),
       h('div', { class: 'row wrap' },
         inst ? btn('Installer sur cet appareil', { icon: 'download', cls: 'primary', onClick: async () => { inst.prompt(); await inst.userChoice; window.__installPrompt = null; render(); } }) : null,
+        btn('Test guidé de la version', { icon: 'check', onClick: () => guidedTestDialog() }),
         btn('Rechercher une mise à jour', { onClick: async () => {
           const reg = await navigator.serviceWorker?.getRegistration();
           if (!reg) return toast('Le mode hors connexion n\'est pas actif (ouvrez l\'application via HTTPS).');
           await reg.update(); toast('Recherche effectuée. Une nouvelle version, si elle existe, vous sera proposée.');
         } })),
       h('p', { class: 'muted small', style: { margin: '10px 0 0' } },
-        `Version ${window.__APP_VERSION || '2.2'} · ${navigator.onLine ? 'en ligne' : 'hors connexion'} · `,
+        `Version ${window.__APP_VERSION || '2.3'} · ${navigator.onLine ? 'en ligne' : 'hors connexion'} · `,
         h('span', { id: 'persist-state' }, 'stockage…')),
     ),
   ];
@@ -281,7 +293,8 @@ function importDialog(obj, fname) {
   };
   openDialog({
     title: 'Importer une sauvegarde',
-    body: [h('p', { class: 'dlg-msg' }, `${fname} — ${n}${obj.exportedAt ? ' · exportée le ' + new Date(obj.exportedAt).toLocaleString('fr-FR') : ''}.`),
+    body: [h('p', { class: 'dlg-msg' }, `${fname} — ${n}${obj.exportedAt ? ' · exportée le ' + new Date(obj.exportedAt).toLocaleString('fr-FR') : ''}${obj.deviceName ? ` · depuis « ${obj.deviceName} »` : ''}.`),
+      obj.exportedAt && newestLocal() > Date.parse(obj.exportedAt) ? h('p', { class: 'dlg-msg bkwarn' }, icon('help', 16), ' Cet appareil a des modifications plus récentes que ce fichier. « Fusionner » les garde ; « Remplacer tout » les perdrait.') : null,
       h('p', { class: 'dlg-msg' }, h('b', null, 'Fusionner'), ' (recommandé) : ajoute ce qui manque et ne remplace une donnée de cette tablette que si la sauvegarde est plus récente.'),
       h('p', { class: 'dlg-msg' }, h('b', null, 'Remplacer tout'), ' : efface les données de cette tablette puis restaure la sauvegarde.')],
     actions: [{ label: 'Annuler' },

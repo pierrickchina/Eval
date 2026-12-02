@@ -64,7 +64,7 @@ registerView('circuit', (r) => {
   const act = r.scope === 'act' ? activitiesOf(app.repo.get('classes', r.classId) || { activities: [] }).find((a) => a.id === r.actId) : null;
   // préréglage de l'équipe EPS, appliqué à l'ouverture de l'outil (si le chrono ne tourne pas)
   const rk = `${r.classId || ''}/${r.actId || ''}`;
-  if (rk !== C.routeKey) { C.routeKey = rk; const p = presetFor(null, 'circuit'); if (p && !elapsed()) { C.cfg = { ...C.cfg, ...p, locks: {} }; saveCfg(); } }
+  if (rk !== C.routeKey) { C.routeKey = rk; const p = presetFor(null, 'circuit'); if (!elapsed()) { C.cfg = { ...C.cfg, ...(p || {}), locks: {}, circuit: null }; saveCfg(); } } // 2.3 : on arrive toujours sur « Aucun circuit »
   floatClear('circuit');
   const onBack = async (leave) => {
     if (C.student) { toast('Mode élève : « Quitter le mode élève » et le code enseignant.'); return; }
@@ -238,15 +238,15 @@ function circuitDialog(x) {
 
 // ---------- Préréglage (Réglages › Préréglages) ----------
 function circuitEdit(S, repaint) {
-  return [
+  return [block('Séance', [
     optRow('Partir de', h('div', { class: 'seg wrap' }, CT_PRESETS.map((p) => h('button', { type: 'button', onClick: () => { Object.assign(S, p.cfg); repaint(); } }, p.label)))),
+  ]), block('Temps', [
     ...[['work', 'Travail', ' s'], ['rest', 'Récupération', ' s'], ['stations', 'Exercices', ''], ['rounds', 'Tours', ''], ['roundRest', 'Récup. entre tours', ' s']].map(([k, lab, u]) => {
       const [lo, hi, st] = CT_LIMITS[k]; S[k] ??= 0;
       return optRow(lab, stepper(lab, S[k], (v) => { S[k] = v; repaint(); }, { min: lo, max: hi, step: st, unit: u }));
     }),
-    optRow('Préparation', stepper('Préparation', S.prep ?? 5, (v) => { S.prep = v; repaint(); }, { min: 0, max: 30, step: 5, unit: ' s' })),
     h('p', { class: 'muted small' }, `Durée : ${fmtDur(totalOf(S))}`),
-  ];
+  ]), block('Plus de réglages', [optRow('Préparation', stepper('Préparation', S.prep ?? 5, (v) => { S.prep = v; repaint(); }, { min: 0, max: 30, step: 5, unit: ' s' }))], { more: true })];
 }
 registerPreset('circuit', { def: () => { const { locks: _l, circuit: _c, ...p } = CT_DEFAULT; return p; }, edit: circuitEdit,
   summary: (p) => `${p.work} s / ${p.rest} s · ${p.stations} exercices × ${p.rounds} tour(s)${p.relay > 1 ? ` · relais ${p.relay}` : ''}` });

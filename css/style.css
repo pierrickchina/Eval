@@ -1866,3 +1866,140 @@ html[data-theme="dark"] .tdmc { background: #3a3626; }
 .stcard header span { color: #555; font-weight: 700; }
 .stcard p { margin: 8px 0 0; font-size: 18px; color: #1d2028; }
 @media (orientation: portrait) { .stpicks { grid-template-columns: repeat(3, 1fr); } }
+
+/* ===== 2.3 ===== */
+/* Bandeaux à la couleur de la classe + fil d'Ariane */
+.topbar.clsbar .evtitle h1 { color: #1d2028; }
+.crumbs { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; margin-top: 1px; }
+.crumb { border: 0; background: none; font: inherit; font-size: 13px; font-weight: 650; color: color-mix(in srgb, var(--ink) 70%, transparent); padding: 3px 4px; margin: -3px -2px; border-radius: 6px; cursor: pointer; text-decoration: underline dotted 1px; text-underline-offset: 3px; }
+.crumb:active { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.crumbsep { color: var(--muted); font-size: 13px; padding: 0 3px; }
+/* AS : bandeau fin en bas de l'accueil */
+.home-grid .ascard { grid-column: 1 / -1; padding-top: 8px; padding-bottom: 8px; min-height: 0; }
+.home-grid .ascard .clshead { margin: 0; }
+.ascard { border: 2px solid #ecb9a0; background: color-mix(in srgb, #e59a7a 14%, var(--panel)); }
+/* AS · Compétitions (2.3) : équipe en visuel, inscrits en dessous */
+.astab { display: flex; flex-direction: column; gap: 12px; }
+.astpick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.astpickbtn { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 8px 14px; border-radius: 14px; border: 2px solid var(--line); background: var(--panel); font: inherit; color: var(--ink); cursor: pointer; min-height: 52px; }
+.astpickbtn small { color: var(--muted); font-size: 12px; }
+.astpickbtn.on { border-color: #e59a7a; background: color-mix(in srgb, #e59a7a 16%, var(--panel)); }
+.asteamhead { align-items: flex-end; gap: 10px; }
+.asteamhead .field { flex: none; }
+.asteamhead .field:first-child { flex: 1 1 200px; }
+.astmembers { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.astmember { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 64px; padding: 10px 14px; border-radius: 16px; border: 2px solid #ecb9a0; background: color-mix(in srgb, #e59a7a 10%, var(--panel)); font: inherit; color: var(--ink); cursor: pointer; text-align: left; }
+.astmember b { font-size: 19px; }
+.astroles { display: flex; gap: 4px; }
+.astroles .asrole { font-size: 13px; padding: 2px 7px; }
+.aspool { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.aspoolbtn { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 8px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); font: inherit; color: var(--ink); cursor: pointer; text-align: left; }
+.aspoolbtn b { font-size: 18px; flex: 1; }
+/* Séances enregistrées (liste commune des outils) */
+.sescards { display: flex; flex-direction: column; gap: 10px; max-width: 980px; }
+.sescard { display: flex; align-items: center; gap: 16px; padding: 12px 14px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); cursor: pointer; min-height: 76px; }
+.sescard:active { transform: scale(.995); }
+.sescard.current { border: 2px solid var(--primary); }
+.sesdate { flex: none; width: 58px; display: flex; flex-direction: column; align-items: center; line-height: 1.05; padding: 6px 0; border-radius: 12px; background: color-mix(in srgb, var(--ac, var(--primary)) 22%, var(--panel)); }
+.sesdate b { font-size: 24px; font-variant-numeric: tabular-nums; }
+.sesdate small { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+.sesbody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.sestitle { font-weight: 750; font-size: 17px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sesbadge { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: .03em; }
+.sesbadge.cur { background: var(--primary); color: #12303a; }
+.sesbadge.done { background: #dff3e6; color: #17552f; }
+.sesbadge.open { background: #fbefc5; color: #6b4e00; }
+.seslines { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); font-size: 14px; }
+.seschev { color: var(--muted); flex: none; }
+/* Kivaou · répartition */
+.kvrep { grid-column: 1 / -1; }
+.kvteams { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+.kvteam { border-radius: 14px; padding: 10px; background: color-mix(in srgb, var(--ink) 4%, transparent); display: flex; flex-direction: column; gap: 6px; }
+.kvteam > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.kvteam .kvdigits { font-size: 28px; }
+.kvteam.warn2 { background: color-mix(in srgb, #e0a100 18%, transparent); } .kvteam.warn1, .kvteam.over { background: color-mix(in srgb, #d64545 20%, transparent); }
+.kvteam.back { background: color-mix(in srgb, #2e9e5b 14%, transparent); }
+.kvteamtime { font-weight: 800; color: #17552f; }
+.kvduo { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 8px; border-radius: 10px; background: var(--panel); }
+.kvduo.out { border-left: 5px solid #e0a100; } .kvduo.in { border-left: 5px solid #2e9e5b; }
+.kvduonames { flex: 1; font-size: 18px; font-weight: 700; }
+.kvduotime { font-variant-numeric: tabular-nums; font-size: 18px; }
+.kvbtn.sm { min-height: 42px; padding: 0 14px; font-size: 16px; }
+.kvrepteams { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; align-items: stretch; }
+.kvrepteam { flex: 1 1 240px; border: 2px solid var(--line); border-radius: 14px; padding: 8px 10px; cursor: pointer; background: var(--panel); display: flex; flex-direction: column; gap: 6px; }
+.kvrepteam.on { border-color: var(--accent); background: color-mix(in srgb, var(--primary) 14%, var(--panel)); }
+.kvrepteam .row { justify-content: space-between; align-items: center; }
+.kvrepduos { display: flex; flex-wrap: wrap; gap: 6px; }
+.kvrepduo { background: color-mix(in srgb, var(--ink) 7%, transparent); border-radius: 8px; padding: 3px 8px; font-weight: 650; }
+.kvrepadd { border: 2px dashed var(--line); border-radius: 14px; background: none; font: inherit; color: var(--ink); padding: 0 18px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; min-height: 56px; }
+.kvchip.other { opacity: .45; }
+/* Séance du jour · outils de la séance */
+.tdtoolgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tdtool { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px 10px; border-radius: 14px; border: 0; background: var(--tc); color: var(--ti); font: inherit; text-align: left; cursor: pointer; }
+.tdtool .tdtoolt { display: flex; flex-direction: column; min-width: 0; }
+.tdtool .tdtoolt small { font-size: 12px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tdtool.add { background: none; border: 2px dashed var(--line); color: var(--ink); justify-content: center; }
+/* Réglages › Sauvegarde (2.3) et test guidé */
+.bkdevice, .bkpanel .kblock { margin-top: 12px; }
+.bkcopy { align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+.bkwarn { background: #fbefc5; color: #5b4300; border-radius: 10px; padding: 8px 10px; display: flex; gap: 6px; align-items: center; }
+.guided { display: flex; flex-direction: column; gap: 10px; }
+.gtstep { display: flex; gap: 10px; align-items: flex-start; padding: 8px 4px; border-radius: 10px; cursor: pointer; }
+.gtstep input { width: 24px; height: 24px; flex: none; margin-top: 1px; }
+.gtstep.ok span { color: var(--muted); text-decoration: line-through; }
+
+/* ===== 2.3 · Téléphone (écrans de moins de 600 px de large) — la tablette n'est pas concernée ===== */
+@media (max-width: 599px) {
+  .topbar { padding-left: 6px; padding-right: 6px; gap: 6px; }
+  .topbar h1 { font-size: 19px; }
+  .topbar .sub, .crumbs .crumb { font-size: 12px; }
+  .barcls svg { width: 28px; height: 28px; }
+  /* onglets : une seule ligne qui défile, jamais de mot coupé */
+  .toolbar { flex-wrap: nowrap; overflow-x: auto; padding: 6px 8px; gap: 8px; scrollbar-width: none; }
+  .toolbar::-webkit-scrollbar { display: none; }
+  .toolbar .seg { flex: none; }
+  .seg > button { white-space: nowrap; }
+  .toolbar > .grow { display: none; }
+  /* carnet : nom de l'activité sur sa ligne, boutons dessous ; bandeaux repliés sans pictogrammes */
+  .actframe > .acthead:not(.foldhead) { flex-wrap: wrap; }
+  .actframe > .acthead:not(.foldhead) h2 { flex: 1 1 100%; font-size: 18px; }
+  .acthbtns { flex: 1; }
+  .foldhead .foldicons { display: none; }
+  .foldhead h2, .foldhead b { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tooltiles, .tooltiles.big { grid-template-columns: 1fr 1fr; }
+  /* Séance du jour : une seule colonne */
+  .today { display: flex; flex-direction: column; overflow: auto; padding: 4px 8px 12px; }
+  .tdmain, .tdside { overflow: visible; }
+  .tdside { display: flex; flex-direction: column; }
+  /* accueil et listes */
+  .home-grid { grid-template-columns: 1fr; padding: 8px; }
+  .listpad { padding: 8px; }
+  .sescard { gap: 10px; padding: 10px; }
+  /* fenêtres : pleine largeur */
+  .dlg { width: calc(100vw - 16px) !important; max-width: none; max-height: calc(100dvh - 16px); }
+  .dlg-foot { flex-wrap: wrap; }
+  /* AS */
+  .astmembers, .aspool { grid-template-columns: 1fr 1fr; }
+  .asteamhead .field { flex: 1 1 100%; }
+  /* outils en direct */
+  .kvgrid { grid-template-columns: 1fr !important; }
+  .kvduel, .kvrep { grid-column: auto; }
+  .kvduelrow { flex-direction: column; }
+}
+@media (max-width: 599px) {
+  .topbar { flex-wrap: wrap; row-gap: 4px; }
+  .topbar > .grow { min-width: 0; flex: 1 1 160px; }
+  .topbar .syncchip, .topbar .bkchip span { display: none; }
+  .brand span, .brand b { display: none; }
+  .actframe.folded { height: auto !important; min-height: 0; }
+  .actframe.folded .foldhead { min-height: 52px; height: auto; padding-top: 8px; padding-bottom: 8px; margin-bottom: -10px; }
+  .today > * { flex: none; max-height: none !important; min-height: auto; }
+  .tdmain, .tdside { max-height: none !important; }
+}
+@media (max-width: 599px) {
+  .hub > .actframe { flex: none; }
+  .today { display: block !important; overflow-y: auto; }
+  .today > .tdmain, .today > .tdside { display: flex; flex-direction: column; gap: 12px; height: auto !important; overflow: visible !important; margin-bottom: 12px; }
+}
+.crumbrest { color: var(--muted); font-size: 13px; margin-left: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hub > .actframe { flex: none; } /* 2.3 : les cadres ne sont plus écrasés quand il y a beaucoup d'activités (on fait défiler) */

@@ -161,13 +161,16 @@ export function fixCollectif(s) {
   if (/^(handball|futsal)$/i.test(s.main || '')) { const x = /futsal/i.test(s.main) ? 'Futsal' : 'Handball'; s.main = 'Sport collectif'; if (!s.sec.includes(x)) s.sec.unshift(x); }
   return s;
 }
-export function teamText(t) {
+/** nameOf(sid) → « Ali Z. » : la liste des élèves convoqués suit l'annonce (2.3). */
+export function teamText(t, nameOf = null) {
   const sport = String(t.sport || '').toLowerCase();
   const cat = t.cat && CATS[t.cat] && t.cat !== 'A' ? ` ${CATS[t.cat].toLowerCase().replace(/s$/, 's')}` : '';
   const genre = t.genre && GENRES[t.genre] && t.genre !== 'X' ? ` ${GENRES[t.genre]}` : '';
   const de = /^[aeiouyéè]/i.test(sport) ? 'd\'' : 'de ';
   const L = ['Bonjour à tous et toutes,'];
   L.push(`Nous emmenons une équipe ${de}${sport}${cat}${genre} à un match${t.date ? ` ${dayText(t.date)}` : ''}${t.lieu ? ` (${t.lieu})` : ''}.`);
+  const names = nameOf ? (t.members || []).map((m) => nameOf(m.sid)).filter(Boolean) : [];
+  if (names.length) L.push(`Élèves convoqués : ${names.join(', ')}`.replace(/\.?$/, '.')); // pas de double point après « P. »
   L.push('Organisation :');
   if (t.rdv || t.rdvLieu) L.push(`- Rendez-vous${t.rdvLieu ? ` ${t.rdvLieu}` : ''}${t.rdv ? ` à ${t.rdv}` : ''}.`);
   if (t.repas && REPAS[t.repas]) L.push(`- Repas : ${REPAS[t.repas]}${t.repasLieu && t.repas !== 'done' ? ` Ceux qui ont un pique-nique le mangeront à l'arrivée ${t.repasLieu}.` : ''}`);
