@@ -10,8 +10,8 @@
   - Pour que Claude publie lui-même, l'application Claude doit être installée sur le compte GitHub avec accès au dépôt Eval ; sinon livraison par zip.
 - **Technique** : JS vanilla (modules ES), sans framework ni build. Stockage IndexedDB, service worker `sw.js`.
 - **Tests** :
-  - `node --test tests/*.test.mjs` (169 tests) ;
-  - e2e Playwright `node tests/e2eN.mjs` (N = vide, 2 à 18), après `python3 -m http.server 8765` à la racine ;
+  - `node --test tests/*.test.mjs` (175 tests) ;
+  - e2e Playwright `node tests/e2eN.mjs` (N = vide, 2 à 19), après `python3 -m http.server 8765` à la racine ;
   - si Playwright est installé globalement : `NODE_PATH=<node_modules global> node tests/e2e15.mjs`.
 
 ## 2. Façon de travailler (préférences de l'enseignant)
@@ -144,6 +144,6 @@
   - séance du jour automatique selon l'emploi du temps ;
   - appréciations proposées à partir des niveaux ;
   - musique hors connexion (il utilise Spotify) ;
-  - inventaire, échauffement guidé, relevés jeux athlétiques, outil cross (il n'en fait pas au collège), bouton Partager pour les équipes AS ;
+  - inventaire général du matériel (seul celui des raquettes existe, demandé en 2.4), échauffement guidé, relevés jeux athlétiques, outil cross (il n'en fait pas au collège), bouton Partager pour les équipes AS ;
   - mode « tablette prêtée », copie entre classes, projection ; intégrer ses séquences dans l'appli (il les importe lui-même) ;
   - séparation « sur le moment / en amont » des réglages (il préfère : préréglage + personnalisation sur la page de l'outil).
