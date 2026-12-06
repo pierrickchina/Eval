@@ -1,5 +1,6 @@
 // Outil Kabaddi : attaques de 2 minutes, un bouton par attaquant (+100 puis +10), Ace +1000, faute −1, tableau Attaque × Défense.
 import { app, registerView, go, render } from '../app.js';
+import * as INST from './instances.js';
 import { archiveItem, archiveScreen } from './archive.js';
 import { h, btn, icon, toast } from './dom.js';
 import { clone, uid } from '../util.js';
@@ -10,9 +11,11 @@ import { practices } from '../logic/today.js';
 import { buzz } from './foundations.js';
 import * as KB from '../logic/kabaddi.js';
 import { registerPreset, presetOrDefault } from './presets.js';
-import { clk, clockText, heartbeat, keepAwake, toolScreen, toolMenu, stepper, optRow, settingsDialog, block } from './kit.js';
+import { clk, clockText, heartbeat, keepAwake, toolScreen, toolMenu, stepper, optRow, settingsDialog, block, sessionCards } from './kit.js';
 
-const keyOf = (r) => `kab:${r.scope === 'act' ? r.actId : 'free'}`;
+// 2.4 : plusieurs parties (instances) ; l'ancienne partie unique devient l'instance « main »
+const ctxKey = (r) => `kab:${r.scope === 'act' ? r.actId : 'free'}`;
+const keyOf = (r) => (r.iid && r.iid !== 'main' ? `${ctxKey(r)}:${r.iid}` : ctxKey(r));
 const stateOf = (r) => app.repo.getMeta(keyOf(r), null) || fromTeams(r) || fresh();
 /** 1.13 : dans une activité, les équipes du Kabaddi = la dernière composition d'Équipes (prénoms sur les boutons). */
 function seqTeams(r) {
@@ -43,7 +46,30 @@ function tick() {
   for (const el of document.querySelectorAll('.kbclock b')) if (el.textContent !== txt) el.textContent = txt;
 }
 
+/** Accueil : les parties en cartes, « Nouvelle partie ». */
+function kbHome(r) {
+  const legacy = app.repo.getMeta(ctxKey(r), null);
+  const R = INST.registry('kabaddi', r, legacy ? { title: 'Partie 1', createdAt: legacy.updatedAt } : null);
+  const open = (id) => { INST.openTab(R, id); INST.saveRegistry('kabaddi', r, R); go('kabaddi', { ...r, iid: id, tab: undefined }); };
+  const create = async () => {
+    const x = await INST.createInstance('kabaddi', r, R, `Partie ${R.list.length + 1}`);
+    await app.repo.setMeta(keyOf({ ...r, iid: x.id }), fromTeams(r) || fresh());
+    go('kabaddi', { ...r, iid: x.id, tab: undefined });
+  };
+  const items = [...R.list].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).map((x) => {
+    const st = app.repo.getMeta(keyOf({ ...r, iid: x.id }), null);
+    return { id: x.id, date: new Date(x.createdAt || Date.now()).toISOString().slice(0, 10), title: x.title, current: R.open.includes(x.id),
+      lines: st ? [st.teams.map((t) => `${t.name} ${KB.teamTotal(st, t.id)} pts`).join(' · '), `${st.attacks.filter((y) => y.done).length}/${st.attacks.length} attaques`] : [],
+      open: () => open(x.id), remove: async () => { await INST.removeInstance('kabaddi', r, R, x.id); render(); } };
+  });
+  return toolScreen(r, { cls: 'kabaddi', title: 'Kabaddi', sub: r.scope === 'act' ? 'Parties de la classe' : 'Outil libre', tabsNode: INST.instanceTabs(r, { tool: 'kabaddi', R }),
+    body: h('div', { class: 'scroll grow listpad insthome', 'data-keep': 'kb-home' },
+      h('div', { class: 'instnew' }, h('button', { type: 'button', class: 'instnewbtn', onClick: create }, h('b', null, '+ Nouvelle partie'), h('small', null, r.scope === 'act' ? 'avec les équipes de la séquence' : 'équipes à nommer'))),
+      sessionCards(items, { empty: 'Aucune partie pour l\'instant.' })) });
+}
+
 registerView('kabaddi', (r) => {
+  if (!r.iid) return kbHome(r);
   const st = stateOf(r);
   heartbeat(tick);
   const save = () => { st.updatedAt = Date.now(); return app.repo.setMeta(keyOf(r), st); };
@@ -101,7 +127,11 @@ registerView('kabaddi', (r) => {
           return h('td', { class: `${x?.id === st.current ? 'cur' : ''} ${x?.done ? 'done' : ''}`, role: 'button', onClick: () => apply(() => { st.current = x.id; }) }, x && (x.done || x.events.length) ? String(KB.scoreOf(x)) : '·'); }),
         h('td', null, h('b', null, String(KB.teamTotal(st, ta.id))))))))
     , h('p', { class: 'muted small' }, 'Touchez une case pour (re)jouer cette attaque.'));
+  const R = INST.registry('kabaddi', r);
+  const me = R.list.find((x) => x.id === r.iid);
+  if (me && !R.open.includes(r.iid)) { INST.openTab(R, r.iid); INST.saveRegistry('kabaddi', r, R); }
   return toolScreen(r, { cls: 'kabaddi', title: 'Kabaddi', sub: `${st.teams.length} équipes · ${st.attacks.filter((x) => x.done).length}/${st.attacks.length} attaques jouées`, menu, tabs,
+    tabsNode: INST.instanceTabs(r, { tool: 'kabaddi', R }), bar: INST.pinButton(r, { type: 'kabaddi', iid: r.iid, label: me?.title || 'Kabaddi' }),
     body: h('div', { class: 'kblayout' }, attackPanel(), matrix) });
 });
 

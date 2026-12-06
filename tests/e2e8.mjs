@@ -106,7 +106,7 @@ await page.click('.toolbar .seg >> text=Classes'); await page.waitForSelector('.
 // Tournoi en activité depuis des clubs
 await page.click('.home-grid .card'); await page.waitForSelector('[aria-label="Options de la classe"]');
 await page.click('.actframe .tooltile:has-text("Équipes")');
-await page.click('.empty >> text=Nouvelle composition'); await page.click('.dlg .seg >> text=Clubs'); await page.click('.dlg-foot >> text=Créer');
+await page.click('.empty >> text=Nouveau groupement'); await page.click('.dlg .seg >> text=Clubs'); await page.click('.dlg-foot >> text=Créer');
 await page.waitForSelector('.teams');
 await page.click('[aria-label="Options"]'); await page.click('.popmenu >> text=/Générer/');
 await page.fill('.dlg input[type=number] >> nth=0', '3'); await page.click('.dlg-foot >> text=Générer'); await page.waitForSelector('.tcard.club');

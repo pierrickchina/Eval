@@ -31,6 +31,8 @@ export function mount(el) {
 /** Remonte d'un niveau. Renvoie false si on est déjà à l'accueil (rien à faire). */
 export function goBack() {
   if (app.route.name === 'selfEval') { app.selfEvalBack?.(); return true; } // mode élève : jamais de sortie par Précédent
+  const drw = document.querySelector('.drawerwrap'); // 2.4 : menu ☰ ouvert → on le ferme
+  if (drw) { drw.remove(); return true; }
   if (hasDialog()) { closeTopDialog(); return true; }
   const sheet = root?.querySelector('[data-sheet-close]'); // 2.2 : panneau de saisie d'un élève ouvert → retour à la liste
   if (sheet) { sheet.click(); return true; }
@@ -126,8 +128,33 @@ export function savedRoute() {
 
 /** Retour : depuis un onglet secondaire, l'onglet principal du même écran (2.0) ;
  *  sinon l'écran précédent de l'historique ; sinon fallback (ou l'accueil). */
+/**
+ * 2.4 · Arborescence : le parent d'un écran (Précédent remonte d'un niveau, quel que soit le chemin suivi).
+ * Outil d'une classe → page de la classe ; outil libre → accueil (Outils) ; page d'une classe → accueil.
+ * null : pas de règle d'arbre (écrans de réglages…), on suit l'historique.
+ */
+export function treeParent(r) {
+  if (r.name === 'home') return null;
+  if (r.name === 'classPage') return { name: 'home' };
+  if (r.classId && r.from === 'classPage') return { name: 'classPage', id: r.classId };
+  if (r.from === 'home') return { name: 'home', tab: 'tools' };
+  return null;
+}
 export function back(fallback) {
   if (app.tabs && app.route.tab && app.route.tab !== app.tabs.first) { const { name, tab: _t, ...p } = app.route; go(name, p); return; }
+  // 2.4 : un onglet temporaire (instance ouverte) ramène à l'accueil de l'outil
+  for (const k of ['iid', 'tid']) if (app.route[k] && app.route.name !== 'interclasses' && app.route.scope !== 'ic') { const { name, [k]: _x, tab: _t, ...p } = app.route; go(name, p, { isBack: true }); return; }
+  // navigation interne d'un outil (même écran, autre fiche) : on suit l'historique ; sinon on remonte l'arbre
+  const top = app.stack.at(-1);
+  const par = treeParent(app.route);
+  if (par && !(top && top.name === app.route.name)) {
+    // on reprend l'entrée de l'historique qui correspond au parent (elle garde l'onglet ouvert), sinon le parent seul
+    let i = app.stack.length - 1;
+    while (i >= 0 && !(app.stack[i].name === par.name && (par.id == null || app.stack[i].id === par.id))) i--;
+    const target = i >= 0 ? app.stack[i] : par;
+    app.stack.length = Math.max(0, i);
+    const { name, ...p } = target; go(name, p, { isBack: true }); return;
+  }
   const prev = app.stack.pop();
   if (prev) { const { name, ...p } = prev; go(name, p, { isBack: true }); }
   else { app.backing = true; try { fallback ? fallback() : go('home'); } finally { app.backing = false; } }

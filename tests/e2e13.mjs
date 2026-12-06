@@ -119,7 +119,8 @@ page.once('dialog', () => {});
 await page.click('text=Arrêter le test'); await page.click('.dlg-foot >> text=Arrêter');
 await page.click('.toolbar .seg >> text=Allures'); await page.waitForSelector('.vmtab');
 assert.equal(await page.locator('.vmtab tbody tr').count(), 6);
-assert.match(await page.textContent('.vmtab tr.hl'), /200 m/); // 12 km/h, 100 %, 1 min
+assert.match(await page.textContent('.vmtab tr.hl'), /54 s/); // 2.4 : par tour de 180 m à 12 km/h
+await page.click('.vmmode >> text=Par distance'); assert.match(await page.textContent('.vmtab tr.hl'), /200 m/); // 12 km/h, 100 %, 1 min
 log('test VMA : départ (3 s), palier et vitesse, arrêt noté avec la VMA, tableau d\'allures');
 
 // 10. Oublis : le nombre reste visible
@@ -133,7 +134,7 @@ log('oublis : nombre toujours affiché, croix plus petites quand il y en a beauc
 // 11. Sauvegarde : un seul encadré
 await go('settings', { tab: 'data' }); await page.waitForSelector('.bkstate');
 assert.ok(await page.locator('.bkstate >> text=Sauvegarder maintenant').count());
-assert.ok(await page.locator('details.bkdrive').count());
+assert.ok(await page.locator('.bkdrive2 >> text=Se connecter à Google Drive').count()); // 2.4 : Drive dans un encadré simple
 log('sauvegarde : un encadré (dernière sauvegarde, changements, gros bouton, restauration, Drive en option)');
 
 // 12. Première ouverture d'un outil : 3 cartes, une seule fois

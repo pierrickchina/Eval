@@ -73,7 +73,7 @@ export function defiSheets(D, label = '') {
     ...D.sessions.flatMap((s) => S.exercises.map((e) => { const v = Array.from({ length: S.groups }, (_, g) => Number(s.results?.[g]?.[e.id]) || 0); return [fmtDate(s.date), e.name, e.goal, ...v, v.reduce((a, b) => a + b, 0)]; }))] }];
 }
 export function raquetteSheets(D, list, label = '') {
-  const STATES = { ok: 'Satisfaisant', watch: 'À surveiller', bad: 'Dégradé', out: 'Hors service' };
+  const STATES = { ok: 'Bon état', watch: 'À surveiller', bad: 'Abîmée', out: 'Cassée', lost: 'Perdue' };
   const name = (sid) => { const s = list.find((x) => x.id === sid); return s ? studentLabel(s) : ''; };
   return [
     { name: `Raquettes ${label}`.trim(), rows: [['Raquette', 'Élève', 'Dernier état', 'Date'], ...Array.from({ length: D.total }, (_, i) => i + 1).map((n) => {

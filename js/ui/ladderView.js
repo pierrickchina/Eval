@@ -1,5 +1,6 @@
 // Outils Tables (tennis de table) et Rings (boxe, combat) : séances, répartition, inaptes, classement final, tableau général.
 // Pas de feuilles de poule ni de points sur la tablette : seul le classement final de chaque table est rangé.
+import * as INST from './instances.js';
 import { classSheets, shareXlsx } from './exports.js';
 import { app, registerView, go, render } from '../app.js';
 import { h, btn, iconBtn, openDialog, popMenu, toast } from './dom.js';
@@ -186,7 +187,7 @@ function sessionView(r, c, s) {
   }
   const root = toolScreen(r, { cls: `ladder ${plan ? 'plan' : ''}`, title: `${c.K.label} · ${fmtDate(s.date)}`, sub: `${c.act.name} · ${c.cls.name} · ${LD.FORMATS[s.format].label}`, menu, tabs,
     fallback: r.direct ? undefined : () => go(c.kind, { ...r, sid: undefined }),
-    bar: [V.rank && !allRanked && anyRanked ? btn('Enregistrer, finir plus tard', { icon: 'check', cls: 'soft', onClick: () => { V.rank = false; render(); toast('Classement enregistré : vous pourrez le terminer plus tard.'); } }) : null,
+    bar: [INST.pinButton(r, { type: c.kind, iid: s.id, label: `${c.K.label} · ${fmtDate(s.date)}`, params: { sid: s.id } }), V.rank && !allRanked && anyRanked ? btn('Enregistrer, finir plus tard', { icon: 'check', cls: 'soft', onClick: () => { V.rank = false; render(); toast('Classement enregistré : vous pourrez le terminer plus tard.'); } }) : null,
       btn(V.rank ? 'Terminé' : 'Classement final', { icon: V.rank ? 'check' : 'trophy', cls: V.rank && !allRanked ? 'primary' : '', onClick: () => { V.rank = !V.rank; render(); } }),
       isLast && anyRanked ? btn('Séance suivante', { icon: 'next', cls: allRanked ? 'primary' : '', onClick: () => { V.rank = false; setupDialog({ ...r, sid: undefined }, c); } }) : null],
     body: [V.rank ? h('div', { class: 'ldhint' }, `Touchez les joueurs de chaque ${c.K.one.toLowerCase()} dans l'ordre du classement final (1er, 2e…) ; le dernier se range tout seul. Rien ne bouge aujourd'hui : à la séance suivante, ↑ le 1er monte, ↓ le dernier descend.`) : null,
@@ -198,8 +199,9 @@ function sessionView(r, c, s) {
   }), (u, el) => {
     // 2.2 : toucher un élève ne fait rien (on le glisse) ; seul le classement final se fait au toucher
     const t = el.dataset.t ? Number(el.dataset.t) : null;
-    if (V.rank && t && !u.startsWith('x:')) apply(() => LD.rankTap(s, t, u));
-  }, { chip: '.ldchip[data-u]', key: 'u' });
+    if (V.rank && t && !u.startsWith('x:')) { apply(() => LD.rankTap(s, t, u)); return 'handled'; }
+    return V.rank ? 'handled' : undefined; // 2.4 : hors classement, un appui sélectionne (sélection multiple)
+  }, { chip: '.ldchip[data-u]', key: 'u', multi: true });
   return root;
 }
 

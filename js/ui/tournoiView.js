@@ -1,5 +1,6 @@
 // Outil Tournoi : liste, création (libre ou dans une activité, 1 ou 2 tournois en parallèle), écran de jeu en paysage.
 // Un tournoi est un enregistrement autonome : équipes figées (nom, couleur, élèves), calendrier, scores, chronomètres.
+import * as INST from './instances.js';
 import { app, registerView, go, render } from '../app.js';
 import { h, btn, icon, iconBtn, openDialog, popMenu, toast, confirmDialog } from './dom.js';
 import { fmtDate, todayISO, uid } from '../util.js';
@@ -79,6 +80,15 @@ const ordinal = (n) => (n === 1 ? '1er' : `${n}e`);
 
 // ---------- Liste ----------
 
+/** 2.4 : onglets temporaires des tournois ouverts (Accueil + un onglet par tournoi, avec ✕). */
+function tnTabs(r, ctx) {
+  if (r.scope === 'ic') return null;
+  const R = INST.registry('tournoi', r);
+  R.list = ctx.list().filter((t) => !partnerOf(ctx, t) || (t.side || 'A') === 'A').map((t) => ({ id: t.id, title: t.name }));
+  if (r.tid && R.list.some((x) => x.id === r.tid) && R.open.at(-1) !== r.tid) { INST.openTab(R, r.tid); INST.saveRegistry('tournoi', r, R); }
+  return INST.instanceTabs(r, { tool: 'tournoi', R, param: 'tid' });
+}
+
 registerView('tournoi', (r) => {
   const ctx = ctxFor(r);
   if (!ctx) { queueMicrotask(() => go('home')); return h('div'); }
@@ -98,7 +108,7 @@ registerView('tournoi', (r) => {
       menu: [{ label: 'Dupliquer (mêmes équipes, nouveaux matchs)', onClick: () => duplicate(r, ctx, g) }, { label: 'Supprimer', danger: true, onClick: () => deleteGroup(ctx, g) }] };
   };
   const newBtn = () => btn('Nouveau tournoi', { icon: 'plus', cls: 'primary', onClick: () => { K.setup = initSetup(ctx); go('tournoi', { ...r, tid: undefined, setup: true }); } });
-  return toolScreen(r, { title: 'Tournois', sub: ctx.title, menu: toolMenu({ help: 'tournoi' }), bar: groups.length ? newBtn() : null,
+  return toolScreen(r, { title: 'Tournois', sub: ctx.title, menu: toolMenu({ help: 'tournoi' }), bar: groups.length ? newBtn() : null, tabsNode: tnTabs(r, ctx),
     body: groups.length ? h('div', { class: 'scroll grow listpad', 'data-keep': 'tournois' }, sessionCards(groups.map(card)))
       : h('div', { class: 'empty' }, h('h2', null, 'Aucun tournoi'),
         h('p', null, 'Choisissez les équipes, le sport et la durée : l\'outil prépare un calendrier équilibré (matchs, arbitrages, repos) et tient la table de marque.'), newBtn()) });
@@ -327,6 +337,7 @@ function playView(r, ctx, t) {
   const left = Math.max(...ts.map(remainingMin));
   const baseName = r.scope === 'ic' ? ctx.rec.ic.name : partner ? `${t.name.replace(/\s*·\s*(Tournoi [12]|[^·]+)$/, '')} · 2 tournois en parallèle` : t.name;
   return toolScreen(r, { cls: `tplay ${partner && !t.shared ? 'tn-split' : ''} ${r.scope === 'ic' ? 'is-ic' : ''}`, title: baseName, menu: more, onBack,
+    tabsNode: tnTabs(r, ctx), bar: INST.pinButton(r, { type: 'tournoi', iid: t.id, label: baseName, params: { tid: t.id } }),
     sub: `${TN.SPORTS[t.sport]?.label} · ${played} matchs joués${left ? ` · reste ≈ ${left} min` : ''}`,
     fallback: () => (r.scope === 'ic' ? go('interclasses', { icId: r.icId, from: r.from }) : go('tournoi', { ...r, tid: undefined })),
     body: t.board === 'suivi' ? resultsPanel(ctx, ts) : t.shared && partner ? sharedPanel(ctx, ts) : h('div', { class: 'tn-body' }, ts.map((x) => tournamentPanel(ctx, x, !!partner))) });

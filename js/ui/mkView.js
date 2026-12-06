@@ -1,6 +1,7 @@
 // Outil Compteur Mario Kart (fiches MK V1, V2, V3) : chrono de course, tours, malus, objectif, pièces, cadeaux tirés au hasard, total.
 // Mémorisé sur la tablette (par activité, ou pour l'outil libre) jusqu'à « Remettre à zéro ».
-import { app, registerView, render } from '../app.js';
+import { app, registerView, render, go } from '../app.js';
+import * as INST from './instances.js';
 import { archiveItem, archiveScreen } from './archive.js';
 import { h, btn, icon, iconBtn, popMenu, toast } from './dom.js';
 import { clone } from '../util.js';
@@ -10,10 +11,12 @@ import { buzz, getDisplay } from './foundations.js';
 import { registerPreset, presetOrDefault } from './presets.js';
 import { activitiesOf } from '../logic/activities.js';
 import * as MK from '../logic/mariokart.js';
-import { clk, clockText, heartbeat, keepAwake, toolScreen, toolMenu, stepper, settingsDialog, block } from './kit.js';
+import { clk, clockText, heartbeat, keepAwake, toolScreen, toolMenu, stepper, settingsDialog, block, sessionCards } from './kit.js';
 
 const V = { fix: false };
-const keyOf = (r) => `mk:${r.scope === 'act' ? r.actId : 'free'}`;
+// 2.4 : plusieurs courses (instances) ; l'ancienne course unique devient l'instance « main »
+const ctxKey = (r) => `mk:${r.scope === 'act' ? r.actId : 'free'}`;
+const keyOf = (r) => (r.iid && r.iid !== 'main' ? `${ctxKey(r)}:${r.iid}` : ctxKey(r));
 const actOf = (r) => (r.scope === 'act' ? activitiesOf(app.repo.get('classes', r.classId) || { activities: [] }).find((a) => a.id === r.actId) : null);
 const PRESET_KEYS = ['version', 'durationMin', 'bonus', 'objectives'];
 
@@ -31,7 +34,34 @@ function tick() {
   if (el) { const d = el.querySelector('b'), txt = clockText(left, false); if (d && d.textContent !== txt) d.textContent = txt; el.classList.toggle('warn', left <= 60000); }
 }
 
+/** Accueil de l'outil : les courses en cartes, « Nouvelle course » V1 / V2 / V3. */
+function mkHome(r) {
+  const legacy = app.repo.getMeta(ctxKey(r), null);
+  const R = INST.registry('mariokart', r, legacy ? { title: `Course ${MK.MK_VERSIONS[legacy.version]?.label || ''}`.trim(), createdAt: legacy.updatedAt } : null);
+  const act = actOf(r);
+  const open = (id) => { INST.openTab(R, id); INST.saveRegistry('mariokart', r, R); go('mariokart', { ...r, iid: id, tab: undefined }); };
+  const create = async (ver) => {
+    const n = R.list.length + 1;
+    const x = await INST.createInstance('mariokart', r, R, `Course ${n} · ${MK.MK_VERSIONS[ver].label}`);
+    const st = MK.normalizeMK(Object.assign(MK.newMK(), presetOrDefault('mariokart'), { version: ver }));
+    await app.repo.setMeta(keyOf({ ...r, iid: x.id }), st);
+    go('mariokart', { ...r, iid: x.id, tab: undefined });
+  };
+  const items = [...R.list].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).map((x) => {
+    const st = app.repo.getMeta(keyOf({ ...r, iid: x.id }), null);
+    const g = st ? MK.normalizeMK(st).groups : [];
+    return { id: x.id, date: new Date(x.createdAt || Date.now()).toISOString().slice(0, 10), title: x.title, current: R.open.includes(x.id),
+      lines: g.length ? [g.map((y) => `${y.name} ${MK.totalOf(st, y)} pts`).join(' · ')] : [], open: () => open(x.id),
+      remove: async () => { await INST.removeInstance('mariokart', r, R, x.id); render(); toast('Course supprimée.'); } };
+  });
+  return toolScreen(r, { cls: 'mk', title: 'Mario Kart', sub: act ? act.name : 'Compteur de course', tabsNode: INST.instanceTabs(r, { tool: 'mariokart', R }),
+    body: h('div', { class: 'scroll grow listpad insthome', 'data-keep': 'mk-home' },
+      h('div', { class: 'instnew' }, Object.entries(MK.MK_VERSIONS).map(([k, v]) => h('button', { type: 'button', class: 'instnewbtn', onClick: () => create(k) }, h('b', null, `+ Nouvelle course ${v.label}`), h('small', null, v.hint || '')))),
+      sessionCards(items, { empty: 'Aucune course pour l\'instant : choisissez V1, V2 ou V3 ci-dessus.' })) });
+}
+
 registerView('mariokart', (r) => {
+  if (!r.iid) return mkHome(r);
   const st = stateOf(r);
   heartbeat(tick);
   const save = () => { st.updatedAt = Date.now(); return app.repo.setMeta(keyOf(r), st); };
@@ -93,8 +123,11 @@ registerView('mariokart', (r) => {
     help: 'mariokart',
   });
   const started = clk.ms(st.clock) > 0;
-  return toolScreen(r, { cls: 'mk', title: `Mario Kart ${MK.MK_VERSIONS[ver].label}`, sub: act ? act.name : 'Compteur de course', menu, tabs,
-    bar: [h('div', { class: `mkclock ${left <= 60000 ? 'warn' : ''} ${left <= 0 ? 'done' : ''}` }, h('b', null, clockText(Math.max(0, left), false)),
+  const R = INST.registry('mariokart', r);
+  const me = R.list.find((x) => x.id === r.iid);
+  if (me && !R.open.includes(r.iid)) { INST.openTab(R, r.iid); INST.saveRegistry('mariokart', r, R); }
+  return toolScreen(r, { cls: 'mk', title: `Mario Kart ${MK.MK_VERSIONS[ver].label}`, sub: act ? act.name : 'Compteur de course', menu, tabs, tabsNode: INST.instanceTabs(r, { tool: 'mariokart', R }),
+    bar: [INST.pinButton(r, { type: 'mariokart', iid: r.iid, label: me?.title || 'Mario Kart' }),h('div', { class: `mkclock ${left <= 60000 ? 'warn' : ''} ${left <= 0 ? 'done' : ''}` }, h('b', null, clockText(Math.max(0, left), false)),
       btn(running ? 'Pause' : left <= 0 ? 'Terminé' : started ? 'Reprendre' : 'Départ', { icon: running ? 'pause' : 'play', cls: `mkgo ${running ? '' : 'primary'}`, disabled: left <= 0, onClick: () => apply(() => clk.toggle(st.clock), 'change') }),
       started && !running ? iconBtn('reset', 'Remettre le chrono à zéro', () => apply(() => clk.reset(st.clock), 'undo')) : null)],
     tools: [h('span', { class: 'muted small' }, 'Groupes'), stepper('Nombre de groupes', st.groups.length, (n) => apply(() => MK.setGroupCount(st, n)), { min: 1, max: 8 }),

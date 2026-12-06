@@ -2,6 +2,8 @@
 // Préréglé sur le Défi de classe du circuit training (5 groupes, 8 exercices, 6000 répétitions, 30 s par élève,
 // 30 s de transition), modifiable pour d'autres défis (⋮ › Réglages, et préréglage de l'équipe EPS).
 // On saisit les répétitions de chaque groupe : réussite collective en %, note sur 20 et niveau de maîtrise (barème du défi).
+import * as INST from './instances.js';
+import { presetCircuit } from './circuitView.js';
 import { defiSheets, shareXlsx } from './exports.js';
 import { app, registerView, go, render } from '../app.js';
 import { h, btn, iconBtn, confirmDialog } from './dom.js';
@@ -20,6 +22,8 @@ export const DEFI_DEFAULT = () => ({
   // niveaux de maîtrise (seuil bas en %)
   levels: [[80, 'Dépassé'], [60, 'Acquis'], [20, 'En cours'], [0, 'Non acquis']],
 });
+// 2.4 : une couleur par groupe (en-têtes, totaux), reprise dans le résumé
+const GCOL = ['#f3a35f', '#a97be3', '#5b9bd5', '#6cbf6a', '#e8643c', '#e0a800', '#3fb5b0', '#e06aa0', '#8a8fa3', '#c9a227'];
 const LV_CLASS = { 'Dépassé': 'de', Acquis: 'ac', 'En cours': 'ec', 'Non acquis': 'na' };
 
 export function defiResult(S, results) {
@@ -50,41 +54,51 @@ registerView('defi', (r) => {
   const { D } = c;
   const S = D.settings;
   const today = todayISO();
-  let ses = D.sessions.find((x) => x.id === D.currentId) || D.sessions.find((x) => x.date === today);
   const apply = (fn) => { fn(); c.save(); render(); };
-  const newSession = () => { const s = { id: uid(), date: today, results: {} }; D.sessions.push(s); D.currentId = s.id; return s; };
-  const tab = r.tab === 'histo' ? 'histo' : 'defi';
+  const titleOf = (x) => `Défi du ${fmtDate(x.date)}`;
+  // 2.4 : accueil (cartes des défis) + un onglet temporaire par défi ouvert (paramètre iid)
+  const R = INST.registry('defi', r);
+  R.list = [...D.sessions].sort((a, b) => (a.date < b.date ? 1 : -1)).map((x) => ({ id: x.id, title: titleOf(x) }));
+  let ses = r.iid ? D.sessions.find((x) => x.id === r.iid) : null;
+  if (ses && R.open.at(-1) !== ses.id) { INST.openTab(R, ses.id); INST.saveRegistry('defi', r, R); }
+  const open = (id) => { const { name: _n, tab: _t, ...p } = r; go('defi', { ...p, iid: id }); };
+  const newSession = () => { const s = { id: uid(), date: today, results: {} }; D.sessions.push(s); D.currentId = s.id; c.save(); open(s.id); };
   const menu = toolMenu({ items: [
-    { label: 'Nouveau défi (saisie vide)', onClick: () => apply(() => { newSession(); }) },
+    { label: 'Nouveau défi (saisie vide)', onClick: newSession },
     { label: 'Exporter (tableur)', onClick: () => shareXlsx(S.title || 'Défi de classe', defiSheets(D)) },
-    { label: 'Ouvrir le chrono du défi (Circuit training)', onClick: () => { try { const k = 'eps-circuit2'; const cfg = { ...(JSON.parse(localStorage.getItem(k) || '{}') || {}), work: S.work, rest: S.transition, stations: Math.ceil(S.exercises.length / 2), rounds: 2, roundRest: 150, relay: 5, circuit: null, locks: {} }; localStorage.setItem(k, JSON.stringify(cfg)); } catch { /* */ } go('circuit', { ...r, tab: undefined }); } }],
+    { label: 'Ouvrir le chrono du défi (Circuit training)', onClick: () => { presetCircuit({ work: S.work, rest: S.transition, stations: Math.ceil(S.exercises.length / 2), rounds: 2, roundRest: 150, relay: 5 }); const { iid: _i, name: _n, ...p } = r; go('circuit', { ...p, tab: undefined }); } }],
   settings: () => settingsDialog({ title: 'Réglages · Défi de classe', value: S, edit: defiEdit, preset: 'defi', onSave: (v) => { D.settings = v; c.save(); } }),
   danger: ses ? [{ label: 'Effacer la saisie de ce défi', danger: true, onClick: async () => { if (await confirmDialog('Effacer toutes les répétitions saisies pour ce défi ?', 'Effacer', { danger: true })) apply(() => { ses.results = {}; }); } }] : [],
   help: 'defi' });
-  const screen = (body) => toolScreen(r, { cls: 'defi', title: S.title || 'Défi de classe', sub: `${c.sub}${ses ? ` · ${fmtDate(ses.date)}` : ''}`, tabs: [['defi', 'Défi'], ['histo', 'Toutes les séances']], menu, body });
+  const screen = (body) => toolScreen(r, { cls: 'defi', title: S.title || 'Défi de classe', sub: `${c.sub}${ses ? ` · ${fmtDate(ses.date)}` : ''}`,
+    bar: ses ? INST.pinButton(r, { type: 'defi', iid: ses.id, label: `${S.title || 'Défi de classe'} · ${fmtDate(ses.date)}` }) : null,
+    tabsNode: INST.instanceTabs(r, { tool: 'defi', R }), menu, body });
 
-  if (tab === 'histo') {
+  if (!ses) {
     const list = [...D.sessions].sort((a, b) => (a.date < b.date ? 1 : -1));
-    // 2.3 : cartes de séances (liste commune)
-    return screen(h('div', { class: 'scroll grow listpad' }, sessionCards(list.map((x) => { const R = defiResult(S, x.results); return { id: x.id, date: x.date, title: `${R.total} / ${R.goal} répétitions`, current: x.id === D.currentId,
-      lines: [`${R.pct} % · ${R.note}/20`], done: R.total > 0 ? true : undefined, open: () => { D.currentId = x.id; c.save(); go('defi', { ...r, tab: undefined }); } }; }), { empty: 'Aucun défi pour l\'instant.' })));
+    return screen(h('div', { class: 'scroll grow listpad insthome' },
+      h('div', { class: 'instnew' }, btn('Nouveau défi', { icon: 'plus', cls: 'primary instnewbtn', onClick: newSession }),
+        h('span', { class: 'muted small' }, `${S.groups} groupes · ${S.exercises.length} exercices · objectif ${S.exercises.reduce((a, e) => a + (Number(e.goal) || 0), 0)} répétitions`)),
+      sessionCards(list.map((x) => { const Rr = defiResult(S, x.results); return { id: x.id, date: x.date, title: `${Rr.total} / ${Rr.goal} répétitions`, current: x.date === today,
+        lines: [`${Rr.pct} % · ${Rr.note}/20 · ${Rr.level}`], extra: h('div', { class: 'dfbar mini' }, h('i', { style: { width: `${Rr.pct}%` } })), done: Rr.total > 0 ? true : undefined, open: () => open(x.id),
+        menu: [{ label: 'Supprimer ce défi', danger: true, onClick: async () => { if (await confirmDialog('Supprimer ce défi et ses répétitions ?', 'Supprimer', { danger: true })) { D.sessions = D.sessions.filter((y) => y.id !== x.id); await INST.removeInstance('defi', r, R, x.id); apply(() => {}); } } }] }; }),
+      { empty: 'Aucun défi pour l\'instant : « Nouveau défi ».' })));
   }
-  if (!ses) ses = newSession();
-  const R = defiResult(S, ses.results);
+  const Rs = defiResult(S, ses.results);
   const set = (g, eid, v) => { ses.results[g] ??= {}; const n = Math.max(0, parseInt(v, 10) || 0); if (n) ses.results[g][eid] = n; else delete ses.results[g][eid]; c.save(); render(); };
   const groupTotal = (g) => S.exercises.reduce((a, e) => a + (Number(ses.results?.[g]?.[e.id]) || 0), 0);
   const table = h('table', { class: 'dftable' },
-    h('thead', null, h('tr', null, h('th', null, 'Exercice'), h('th', null, 'Objectif'), Array.from({ length: S.groups }, (_, g) => h('th', null, `G${g + 1}`)), h('th', null, 'Total'), h('th', null, '%'))),
-    h('tbody', null, R.per.map(({ e, done, pct }) => h('tr', null, h('th', null, e.name), h('td', { class: 'muted' }, String(e.goal)),
-      Array.from({ length: S.groups }, (_, g) => h('td', null, h('input', { type: 'number', inputmode: 'numeric', min: 0, class: 'dfin', 'aria-label': `${e.name}, groupe ${g + 1}`, 'data-fid': `df-${ses.id}-${g}-${e.id}`,
+    h('thead', null, h('tr', null, h('th', null, 'Exercice'), h('th', null, 'Objectif'), Array.from({ length: S.groups }, (_, g) => h('th', { class: 'dfg', style: { '--gc': GCOL[g % GCOL.length] } }, `G${g + 1}`)), h('th', null, 'Total'), h('th', null, '%'))),
+    h('tbody', null, Rs.per.map(({ e, done, pct }) => h('tr', null, h('th', null, h('span', { class: 'dfpct', style: { '--p': `${Math.min(100, pct)}%` } }), e.name), h('td', { class: 'muted' }, String(e.goal)),
+      Array.from({ length: S.groups }, (_, g) => h('td', { class: 'dfgc', style: { '--gc': GCOL[g % GCOL.length] } }, h('input', { type: 'number', inputmode: 'numeric', min: 0, class: 'dfin', 'aria-label': `${e.name}, groupe ${g + 1}`, 'data-fid': `df-${ses.id}-${g}-${e.id}`,
         value: ses.results?.[g]?.[e.id] ?? '', onChange: (ev) => set(g, e.id, ev.target.value) }))),
       h('td', null, h('b', null, String(done))), h('td', { class: pct >= 100 ? 'ok' : '' }, `${pct} %`)))),
-    h('tfoot', null, h('tr', null, h('th', null, 'Total'), h('td', null, String(R.goal)), Array.from({ length: S.groups }, (_, g) => h('td', null, h('b', null, String(groupTotal(g))))), h('td', null, h('b', null, String(R.total))), h('td', null, `${R.pct} %`))));
-  const summary = h('section', { class: `dfsum ${LV_CLASS[R.level] || ''}` },
-    h('div', { class: 'dfbig' }, `${R.pct} %`),
-    h('div', { class: 'dfbar' }, h('i', { style: { width: `${R.pct}%` } })),
-    h('div', { class: 'dfline' }, h('b', null, `${R.total}`), ` / ${R.goal} répétitions`),
-    h('div', { class: 'dfnote' }, h('b', null, `${R.note}/20`), h('span', null, R.level)),
+    h('tfoot', null, h('tr', null, h('th', null, 'Total'), h('td', null, String(Rs.goal)), Array.from({ length: S.groups }, (_, g) => h('td', { class: 'dfgt', style: { '--gc': GCOL[g % GCOL.length] } }, h('b', null, String(groupTotal(g))))), h('td', null, h('b', null, String(Rs.total))), h('td', null, `${Rs.pct} %`))));
+  const summary = h('section', { class: `dfsum ${LV_CLASS[Rs.level] || ''}` },
+    h('div', { class: 'dfbig' }, `${Rs.pct} %`),
+    h('div', { class: 'dfbar' }, h('i', { style: { width: `${Rs.pct}%` } })),
+    h('div', { class: 'dfline' }, h('b', null, `${Rs.total}`), ` / ${Rs.goal} répétitions`),
+    h('div', { class: 'dfnote' }, h('b', null, `${Rs.note}/20`), h('span', null, Rs.level)),
     h('p', { class: 'muted small' }, `${S.groups} groupes · ${S.work} s par élève · ${S.transition} s de transition`));
   return screen(h('div', { class: 'dflayout' }, h('div', { class: 'scroll dfscroll', 'data-keep': 'df' }, table), summary));
 });

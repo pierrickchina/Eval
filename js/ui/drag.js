@@ -1,5 +1,25 @@
+import { h } from './dom.js';
 // Glisser-déposer tactile commun (Équipes, Tables, Rings) : un appui court = menu, un glissé = déplacement vers une zone [data-zone].
-export function attachDrag(root, onDrop, onTap, { chip = '.schip', key = 'sid' } = {}) {
+// 2.4 · Sélection multiple : un appui (sans bouger) sélectionne / désélectionne un élève ;
+// glisser un élève sélectionné emmène toute la sélection. La sélection survit aux re-rendus de l'écran.
+const SEL = new Set();
+let selRoute = null;
+export function attachDrag(root, onDrop, onTap, { chip = '.schip', key = 'sid', multi = false } = {}) {
+  if (multi) {
+    const rk = location.hash + (window.__app?.route?.name || '');
+    if (rk !== selRoute) { SEL.clear(); selRoute = rk; }
+    const paint = () => {
+      root.querySelectorAll(chip).forEach((el) => el.classList.toggle('sel', SEL.has(el.dataset[key])));
+      root.querySelector('.selbar')?.remove();
+      if (SEL.size) root.append(h('div', { class: 'selbar' }, `${SEL.size} sélectionné${SEL.size > 1 ? 's' : ''} : glissez-en un pour tous les déplacer`,
+        h('button', { type: 'button', class: 'iconbtn', 'aria-label': 'Tout désélectionner', onClick: () => { SEL.clear(); paint(); } }, '✕')));
+    };
+    requestAnimationFrame(paint);
+    const tap0 = onTap;
+    onTap = (id, el) => { if (tap0?.(id, el) === 'handled') return; if (SEL.has(id)) SEL.delete(id); else SEL.add(id); paint(); };
+    const drop0 = onDrop;
+    onDrop = (id, zone) => { const ids = SEL.has(id) && SEL.size > 1 ? [...SEL] : [id]; SEL.clear(); for (const x of ids) drop0(x, zone); };
+  }
   root.addEventListener('pointerdown', (e) => {
     const chipEl = e.target.closest(chip);
     if (!chipEl || e.button > 0) return;

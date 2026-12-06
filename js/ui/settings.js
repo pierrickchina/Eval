@@ -9,7 +9,6 @@ import { toolPresets, savePreset, resetPreset, PRESETS, presetOrDefault } from '
 import { toolScreen, inlineEditor } from './kit.js';
 import { TOOLS } from '../logic/activities.js';
 import { shareBackup, downloadBackup, backupText, changesSinceBackup, makeSafetyCopy, safetyList, restoreSafetyCopy, sendToOtherDevice, deviceName, newestLocal } from './backup.js';
-import { guidedTestDialog } from './guidedTest.js';
 import { DEFAULT_CODE } from './selfEval.js';
 import { getTrimesters, defaultTrimesters } from '../logic/classes.js';
 import { schoolYear } from '../util.js';
@@ -78,6 +77,9 @@ function libraryDialog() {
     actions: [{ label: 'Fermer' }, miss.length ? { label: 'Rajouter les modèles absents', primary: true, onClick: async () => { const n = await installLibrary(app.repo, { ...libOpts(), force: true }); toast(`${n} modèle(s) rajouté(s).`); render(); } } : null].filter(Boolean) });
 }
 
+// 2.4 : une couleur pastel par modèle (couleurs qui se suivent dans la liste)
+const PASTELS = ['#f6c7a8', '#c9b8ef', '#b8d8f2', '#bfe3c4', '#f3d98f', '#f2b8c9', '#a9dcd6', '#d8c4a8', '#c4cdf2', '#e4c1e8'];
+
 function modelsTab() {
   // 2.1 : un modèle = une activité (onglets par niveau). Les grilles d'évaluation sont rangées dans leur activité.
   const evModels = app.repo.list('models').filter((m) => !m.deleted);
@@ -99,16 +101,15 @@ function modelsTab() {
       (() => { const more = iconBtn('more', 'Autres actions', () => popMenu(more, [
         { label: 'Remettre une grille du Projet EPS (bibliothèque)…', onClick: () => libraryDialog() },
         { label: 'Importer une grille partagée (fichier)…', onClick: () => { const [inp] = importModelButton(() => { inp.remove(); render(); }); document.body.append(inp); inp.click(); } }]), 'sm'); return more; })()),
-    list.length ? h('div', { class: 'panel' }, list.map((a) => {
+    list.length ? h('div', { class: 'panel' }, list.map((a, ai) => {
       const levels = SCHOOL_LEVELS.filter((l) => a.evals.some((m) => m.levels?.[l]) || a.model?.levels?.[l]);
       const bad = a.evals.some((m) => !validateModel(m).ok);
       const open = () => go('actModel', { act: a.name });
       const more = iconBtn('more', 'Actions', () => popMenu(more, [{ label: 'Ouvrir le modèle', onClick: open }, ...a.evals.flatMap(evalMenu),
         a.model ? { label: 'Supprimer les réglages de l\'activité', danger: true, onClick: () => deleteActModel(a.name) } : null].filter(Boolean)), 'sm');
-      return h('div', { class: 'listrow', role: 'button', tabindex: 0, onClick: (e) => { if (!e.target.closest('button')) open(); } },
+      return h('div', { class: 'listrow modelrow', style: { '--mc': PASTELS[ai % PASTELS.length] }, role: 'button', tabindex: 0, onClick: (e) => { if (!e.target.closest('button')) open(); } },
         h('div', { class: 'grow' }, h('b', null, a.name),
           h('div', { class: 'chips', style: { marginTop: '4px' } }, levels.map((l) => h('span', { class: 'tag' }, l)),
-            h('span', { class: 'tag soft' }, `${a.evals.length} grille${a.evals.length > 1 ? 's' : ''}`),
             a.evals.some((m) => m.library) ? h('span', { class: 'tag lib', title: 'Grille du Projet EPS livrée avec PEPS (modifiable)' }, 'Projet EPS') : null,
             bad ? h('span', { class: 'tag', style: { background: 'var(--danger-soft)' } }, 'à corriger') : null)),
         btn('Ouvrir', { cls: 'small', onClick: open }), more);
@@ -228,15 +229,15 @@ function dataTab(which = 'data') {
             try { await restoreSafetyCopy(b.at); toast('Copie de sécurité restaurée.'); updateSyncChips(); render(); } catch (e) { toast(e.message); }
           } }))),
         h('p', { class: 'muted small' }, 'Une copie est faite automatiquement avant chaque mise à jour de l\'application et avant « Remplacer tout ». Les 3 dernières sont gardées.')) : null,
-      h('details', { class: 'bkdrive', open: !!ctl?.connected || undefined },
-        h('summary', null, h('b', null, 'Synchronisation automatique avec Google Drive'), h('span', { class: 'muted small' }, ` · ${ctl?.statusText() || 'Local uniquement'}`)),
-        h('p', { class: 'muted small', style: { margin: '8px 0' } }, 'Facultatif. Les données vont dans un dossier privé de l\'application sur votre Drive (invisible dans « Mon Drive »), même hors connexion : tout part au retour du réseau. Une version plus ancienne n\'écrase jamais une donnée plus récente.'),
-        h('label', { class: 'field', style: { maxWidth: '640px' } }, 'Identifiant client OAuth Google (voir le guide README)',
-          h('input', { type: 'text', placeholder: 'xxxxxxxx.apps.googleusercontent.com', value: settings.googleClientId || '', onChange: (e) => { setSetting('googleClientId', e.target.value.trim()); } })),
-        h('div', { class: 'row wrap', style: { marginTop: '10px' } },
-          btn(ctl?.connected ? 'Reconnecter' : 'Se connecter à Google Drive', { icon: 'cloud', onClick: () => ctl.connect() }),
-          btn('Synchroniser maintenant', { icon: 'cloud', disabled: !ctl?.connected, onClick: () => ctl.syncNow({ manual: true }) }),
-          h('label', { class: 'row' }, h('input', { type: 'checkbox', style: { width: '22px', height: '22px' }, checked: settings.autoSync !== false, onChange: (e) => { setSetting('autoSync', e.target.checked); } }), 'Automatique')),
+      // 2.4 : synchronisation Google Drive prête à l'emploi (identifiant du projet PEPS intégré)
+      h('div', { class: 'kblock bkdrive2' }, h('div', { class: 'ktitle' }, 'Google Drive'),
+        h('p', { class: 'muted small', style: { margin: '4px 0 8px' } }, ctl?.connected
+          ? `Synchronisation automatique · ${ctl.statusText()}. Vos données sont dans le dossier « PEPS » de votre Google Drive.`
+          : 'Facultatif. Chaque personne se connecte avec SON compte Google : les données vont dans un dossier « PEPS » de son propre Drive. PEPS ne voit que ses propres fichiers. Hors connexion, tout continue et part au retour du réseau.'),
+        h('div', { class: 'row wrap' },
+          btn(ctl?.connected ? 'Reconnecter' : 'Se connecter à Google Drive', { icon: 'cloud', cls: ctl?.connected ? '' : 'primary', onClick: () => ctl.connect() }),
+          ctl?.connected ? btn('Synchroniser maintenant', { icon: 'cloud', onClick: () => ctl.syncNow({ manual: true }) }) : null,
+          ctl?.connected ? btn('Se déconnecter', { cls: 'soft', onClick: () => ctl.disconnect() }) : null),
         last ? h('p', { class: 'muted small', style: { margin: '8px 0 0' } }, `Dernière synchronisation : ${new Date(last).toLocaleString('fr-FR')}`) : null,
         ctl?.lastError ? h('p', { class: 'small', style: { color: 'var(--danger)', margin: '6px 0 0' } }, ctl.lastError) : null)),
     null,
@@ -257,14 +258,13 @@ function dataTab(which = 'data') {
     h('div', { class: 'panel' }, h('h3', null, 'Application'),
       h('div', { class: 'row wrap' },
         inst ? btn('Installer sur cet appareil', { icon: 'download', cls: 'primary', onClick: async () => { inst.prompt(); await inst.userChoice; window.__installPrompt = null; render(); } }) : null,
-        btn('Test guidé de la version', { icon: 'check', onClick: () => guidedTestDialog() }),
         btn('Rechercher une mise à jour', { onClick: async () => {
           const reg = await navigator.serviceWorker?.getRegistration();
           if (!reg) return toast('Le mode hors connexion n\'est pas actif (ouvrez l\'application via HTTPS).');
           await reg.update(); toast('Recherche effectuée. Une nouvelle version, si elle existe, vous sera proposée.');
         } })),
       h('p', { class: 'muted small', style: { margin: '10px 0 0' } },
-        `Version ${window.__APP_VERSION || '2.3'} · ${navigator.onLine ? 'en ligne' : 'hors connexion'} · `,
+        `Version ${window.__APP_VERSION || '2.4'} · ${navigator.onLine ? 'en ligne' : 'hors connexion'} · `,
         h('span', { id: 'persist-state' }, 'stockage…')),
     ),
   ];

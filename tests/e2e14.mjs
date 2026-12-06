@@ -60,7 +60,7 @@ assert.match(await page.textContent('.tdteams'), /Équipe 1/);
 log('séance du jour : présent → absent → dispensé, compteurs, tirage parmi ceux qui pratiquent, dernières équipes');
 
 // 4. Kabaddi : équipes reprises de la séquence, prénoms sur les boutons, absents exclus
-await go('kabaddi', { from: 'classPage', classId: ids.c, scope: 'act', actId: ids.bx }); await page.waitForSelector('.kbattack');
+await go('kabaddi', { from: 'classPage', classId: ids.c, scope: 'act', actId: ids.bx }); await page.click('.instnewbtn'); await page.waitForSelector('.kbattack'); // 2.4 : accueil → Nouvelle partie
 const names = await page.locator('.kbp .kbname').allTextContents();
 assert.ok(names.some((x) => /Cam|Dan|Eli|Fay|Gus|Hoa/.test(x)));
 assert.ok(!names.includes('Ali') && !names.includes('Bea'), 'absent / dispensé du jour exclus');
@@ -107,8 +107,8 @@ assert.equal((await page.textContent('.bxat >> nth=1 >> .bxg')).trim(), 'A');
 log('rotation d\'ateliers : 6 ateliers aux couleurs différentes, titres, 3 groupes, flèches de sens, rotation');
 
 // 8. Circuit training : préréglage « Défi de classe » (relais de 5 × 30 s, 4 exercices, 2 blocs, 25 min 30)
-await go('circuit', { from: 'home', scope: 'free' }); await page.waitForSelector('.ctset');
-await page.click('.ctset >> text=Défi de classe');
+await go('defi', { from: 'home', scope: 'free' }); await page.waitForSelector('.instnew'); // 2.4 : le chrono du défi s'ouvre depuis l'outil Défi de classe
+await page.click('.topbar [aria-label="Options"]'); await page.click('.popmenu >> text=Ouvrir le chrono du défi'); await page.waitForSelector('.ctset');
 assert.match(await page.textContent('.ctset'), /25:30|25 min 30/);
 await page.evaluate(() => { localStorage.setItem('eps-circuit2', JSON.stringify({ ...JSON.parse(localStorage.getItem('eps-circuit2')), prep: 0 })); });
 await page.click('.cctrl >> text=Démarrer'); await page.waitForSelector('.ctrelay');

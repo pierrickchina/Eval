@@ -1,5 +1,6 @@
 // Outil Kivaou (course d'orientation) : qui va où, minuteurs par groupe, retours, résultats et bilan.
 // Écran de sécurité : en un coup d'œil, qui n'est pas rentré. Aucune saisie au clavier pendant la séance.
+import * as INST from './instances.js';
 import { app, registerView, go, render } from '../app.js';
 import { h, btn, icon, iconBtn, openDialog, popMenu, toast, confirmDialog } from './dom.js';
 import { fmtDate, todayISO, collator, uid } from '../util.js';
@@ -89,7 +90,7 @@ registerView('kivaou', (r) => {
     settings: () => settingsDialog({ title: 'Réglages · Kivaou', value: c.K.settings, edit: kivaouEdit, preset: 'kivaou', toPreset: ({ lastCourse: _l, ...P }) => P,
       onSave: (S) => { c.K.settings = S; c.save(); } }),
     help: 'kivaou' });
-  const screen = (body) => toolScreen(r, { cls: 'kivaou', title: 'Kivaou', sub: `${c.act.name} · ${c.cls.name} · ${fmtDate(s.date)} · ${c.K.settings.maxMin} min max`, onBack, menu,
+  const screen = (body) => toolScreen(r, { cls: 'kivaou', title: 'Kivaou', sub: `${c.act.name} · ${c.cls.name} · ${fmtDate(s.date)} · ${c.K.settings.maxMin} min max`, onBack, bar: INST.pinButton(r, { type: 'kivaou', label: 'Kivaou' }), menu,
     tabs: [['course', 'Course'], ['bilan', 'Bilan'], ['seances', 'Toutes les séances']],
     tools: tab === 'course' ? [
       c.K.settings.grouped && ready.length ? btn(`GO pour tous (${ready.length})`, { icon: 'play', cls: 'primary kvgoall', onClick: () => apply(() => { const t0 = Date.now(); for (const g of ready) KV.go(g, t0); buzz('change'); }) }) : null,

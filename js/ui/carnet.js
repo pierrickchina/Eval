@@ -7,7 +7,7 @@ import { fmtDate, todayISO, collator } from '../util.js';
 import { createEvaluation } from '../logic/evaluation.js';
 import { studentTotals } from '../logic/scoring.js';
 import {
-  TOOLS, ACTIVITY_COLORS, activityColor, toolColor, toolLabel, evTitle, newActivity, activitiesOf, activityEvals, hasTool, touchTool, visibleTools, deleteImpact, ensureActivities,
+  TOOLS, ACTIVITY_COLORS, activityColor, toolColor, toolLabel, evTitle, newActivity, activitiesOf, activityEvals, hasTool, touchTool, visibleTools, deleteImpact, ensureActivities, currentAct,
   toolsForActivity, toolFits,
 } from '../logic/activities.js';
 import { duplicateDialog } from './home.js';
@@ -29,12 +29,13 @@ export function hubTab(cls) {
   // l'activité modifiée le plus récemment en haut (outil utilisé, évaluation modifiée…)
   const evals = app.repo.list('evaluations').filter((e) => e.classId === cls.id);
   const recent = (a) => Math.max(a.createdAt || 0, ...a.tools.map((t) => t.lastUsed || t.addedAt || 0), ...evals.filter((e) => e.activityId === a.id).map((e) => e.updatedAt || e.createdAt || 0));
-  const acts = [...activitiesOf(cls)].sort((a, b) => recent(b) - recent(a));
-  // 1.13 : seule l'activité utilisée en dernier est dépliée ; les autres sont des bandeaux (un toucher les déplie)
-  const o = OPEN.get(cls.id); // activité dépliée à la main… tant qu'aucune autre n'a servi depuis
-  const openId = o && acts.some((a) => a.id === o.id) && !acts.some((a) => a.id !== o.id && recent(a) > o.at) ? o.id : acts[0]?.id;
+  // 2.4 : l'activité en cours (★, sinon la dernière utilisée) est en haut, grande et dépliée
+  const cur = currentAct(cls, evals);
+  const acts = [...activitiesOf(cls)].sort((a, b) => (b === cur) - (a === cur) || recent(b) - recent(a));
+  const o = OPEN.get(cls.id); // une autre activité dépliée à la main… tant qu'aucune autre n'a servi depuis
+  const openId = o && acts.some((a) => a.id === o.id) && !acts.some((a) => a.id !== o.id && recent(a) > o.at) ? o.id : null;
   return h('div', { class: 'hub scroll grow', 'data-keep': 'hub' },
-    acts.length ? acts.map((a) => (a.id === openId ? activityFrame(cls, a) : foldedFrame(cls, a)))
+    acts.length ? acts.map((a) => (a === cur ? activityFrame(cls, a, true) : a.id === openId ? activityFrame(cls, a) : foldedFrame(cls, a)))
       : h('div', { class: 'empty' }, h('h2', null, 'Aucune activité'),
         h('p', null, 'Une activité, c\'est une APSA travaillée avec cette classe (handball, badminton…). Elle contient les outils : évaluation, puis d\'autres.'),
         btn('Nouvelle activité', { icon: 'plus', cls: 'primary', onClick: () => newActivityDialog(cls) })));
@@ -53,13 +54,17 @@ function foldedFrame(cls, act) {
       icon('down', 22)));
 }
 
-function activityFrame(cls, act) {
+function activityFrame(cls, act, isCurrent = false) {
   const evals = app.repo.list('evaluations');
   const { shown, hidden } = visibleTools(act.tools);
   const showAll = true; // 1.13 : activité dépliée = toutes ses cartes
   // 2.2 : Évaluation et Séquence sont dans le bandeau de l'activité, pas parmi les outils
   const tools = (showAll ? [...shown, ...hidden] : shown).filter((t) => t.type !== 'evaluation' && t.type !== 'sequence');
   const add = iconBtn('plus', 'Ajouter un outil', () => addToolDialog(cls, act), 'boxed');
+  // 2.4 : ★ « Activité en cours » (onglets de la classe, Notes et Résultats s'ouvrent dessus)
+  const starOn = cls.currentActId === act.id;
+  const star = h('button', { type: 'button', class: `actstar ${starOn ? 'on' : ''} ${isCurrent ? 'cur' : ''}`, title: starOn ? 'Activité en cours (toucher pour retirer)' : 'Marquer comme activité en cours',
+    onClick: async () => { cls.currentActId = starOn ? null : act.id; await app.repo.save('classes', cls); render(); } }, icon('star', 18), isCurrent ? h('span', null, 'En cours') : null);
   const more = iconBtn('more', 'Options de l\'activité', () => popMenu(more, [
     { label: 'Nom et couleur…', onClick: () => editActivityDialog(cls, act) },
     { label: 'Gérer les outils…', onClick: () => manageToolsDialog(cls, act) },
@@ -90,8 +95,8 @@ function activityFrame(cls, act) {
     return h('button', { type: 'button', style: { '--tc': toolColor(t.type) }, class: 'tooltile soon', onClick: () => toast(`${toolLabel(t.type)} : plus tard.`) },
       icon(TOOLS[t.type]?.icon || 'file'), h('b', null, toolLabel(t.type)), h('span', { class: 'muted small' }, 'plus tard'));
   };
-  return h('section', { class: 'actframe', style: { '--ac': activityColor(act) } },
-    h('div', { class: 'acthead' }, h('h2', { class: 'grow' }, `${act.name} · ${cls.name}`), headBtns(cls, act, evals), add, more),
+  return h('section', { class: `actframe ${isCurrent ? 'current' : ''}`, style: { '--ac': activityColor(act) } },
+    h('div', { class: 'acthead' }, star, h('h2', { class: 'grow' }, `${act.name} · ${cls.name}`), headBtns(cls, act, evals), add, more),
     h('div', { class: 'tooltiles' }, tools.map(tile),
       null),
     hidden.length ? h('button', { type: 'button', class: 'linkbtn', onClick: () => { showAll ? E.all.delete(act.id) : E.all.add(act.id); render(); } },

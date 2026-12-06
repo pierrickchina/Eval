@@ -35,7 +35,7 @@ log('classe de démonstration : activité avec Évaluation, Chronomètre, Équip
 // 3. équipes dans l'activité
 await page.click('.actframe .tooltile:has-text("Équipes")');
 await page.waitForSelector('.empty h2:has-text("Aucune composition")');
-await page.click('.empty >> text=Nouvelle composition');
+await page.click('.empty >> text=Nouveau groupement');
 await page.click('.dlg-foot >> text=Créer');
 await page.waitForSelector('.teams');
 assert.equal(await page.locator('.tstrip .schip').count(), 20);
@@ -127,14 +127,14 @@ await page.waitForSelector('.teams');
 const rt = await page.evaluate(() => { const { setId, ...r } = window.__app.route; return r; });
 await page.click('[aria-label="Retour"]'); await page.waitForSelector('.toolbar .seg');
 await page.evaluate(async (r) => { const { name, ...p } = r; (await import('./js/app.js')).go(name, p); }, rt);
-await page.waitForSelector('.evrow');
-assert.equal(await page.locator('.evrow').count(), 2);
+await page.waitForSelector('.sescard');
+assert.equal(await page.locator('.sescard').count(), 2);
 log('duplication : deux compositions');
-await page.locator('.evrow [aria-label="Actions"]').first().click();
+await page.locator('.sescard [aria-label="Actions"]').first().click();
 await page.click('.popmenu >> text=Supprimer');
-await page.waitForFunction(() => document.querySelectorAll('.evrow').length === 1);
+await page.waitForFunction(() => document.querySelectorAll('.sescard').length === 1);
 await page.click('.toast >> text=Annuler');
-await page.waitForFunction(() => document.querySelectorAll('.evrow').length === 2);
+await page.waitForFunction(() => document.querySelectorAll('.sescard').length === 2);
 log('suppression annulable');
 
 // 3b. reprise des équipes dans une évaluation de l'activité
@@ -177,29 +177,14 @@ await page.click('[aria-label="Retour"]'); await page.waitForSelector('.home-gri
 
 await page.click('.toolbar .seg >> text=Outils');
 assert.equal(await page.locator('.pinbtn.on').count(), 0); // 1.11 : aucun favori au départ
-await page.click('.tooltile.big:has-text("Équipes") .pinbtn'); await page.waitForSelector('.tooltiles.fav .tooltile:has-text("Équipes")');
+await page.click('.tooltile.big:has-text("Chronomètre") .pinbtn'); await page.waitForSelector('.tooltiles.fav .tooltile:has-text("Chronomètre")'); // 2.4 : Équipes n'est plus un outil libre
 assert.match(await page.textContent('.toolsec.fav'), /Favoris/);
 assert.ok(await page.locator('.chip.resume').count(), 'reprendre');
 log('favori en tête de l\'onglet Outils + puce « Reprendre »');
-await page.click('.tooltiles.fav .tooltile:has-text("Équipes")');
-await page.click('.empty >> text=Nouvelle composition');
-await page.click('.dlg .seg >> text=Clubs');
-await page.locator('.dlg label:has-text("5e DÉMO") input').check();
-await page.click('.dlg-foot >> text=Créer');
-await page.waitForSelector('.teams');
-await page.click('[aria-label="Options"]'); await page.click('.popmenu >> text=/Générer les/');
-await page.fill('.dlg input[type=number] >> nth=0', '4');
-await page.click('.dlg-foot >> text=Générer');
-await page.waitForSelector('.tcard.club');
-assert.equal(await page.locator('.tcard.club').count(), 4);
-assert.equal(await page.locator('.tcard.club .subteams .sub').count(), 8);
-log('mode Clubs : 4 clubs de 2 équipes');
-await page.click('[aria-label="Retour"]');
-await page.click('[aria-label="Retour"]');
-await page.waitForSelector('.tooltiles.fav');
+assert.equal(await page.locator('.home .tooltile:has-text("Équipes")').count() <= 1, true); // 2.4 : Équipes rangé dans « Outils du carnet de classe »
 
 // 5. Chronomètre
-await page.click('.tooltile.big:has-text("Chronomètre")');
+await page.click('.tooltiles.fav .tooltile:has-text("Chronomètre")');
 await page.waitForSelector('.empty h2:has-text("Aucun panneau")');
 await page.click('.empty >> text=Autre…');
 await page.click('.dlg >> text=Chronomètre (compte vers le haut)');

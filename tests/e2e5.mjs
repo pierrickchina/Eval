@@ -45,10 +45,11 @@ assert.ok(await page.locator('.card .lasttask').count(), 'raccourci vers la dern
 await page.click('.card');
 await page.waitForSelector('.hub');
 assert.equal(await route(), 'classPage');
-assert.deepEqual(await page.locator('.seg >> nth=0').locator('button').allTextContents(), ['Carnet de bord', 'Séance du jour', 'Oublis', 'Notes', 'Résultats']);
+assert.deepEqual(await page.locator('.seg >> nth=0').locator('button').allTextContents(), ['Carnet de bord', 'Séance du jour', 'Évaluation', 'Notes', 'Résultats', 'Oublis']);
 assert.equal(await page.locator('.actframe').count(), 3, 'migration : une activité par évaluation existante');
 await page.click('.seg >> text=Notes');
 await page.waitForSelector('table.notes');
+await page.selectOption('select[aria-label="Activité"]', ''); // 2.4 : l'onglet Notes présélectionne l'activité en cours
 log('accueil → tuile de classe → carnet de bord (3 onglets, 3 activités) → onglet Notes');
 
 // colonnes
@@ -142,7 +143,7 @@ await t1end.fill('2026-12-20');
 await t1end.press('Tab');
 await page.waitForTimeout(100);
 await page.goBack(); await page.goBack(); await page.waitForSelector('.card'); // 2.0 : onglet Général → onglet principal, puis accueil
-await page.click('.card'); await page.click('.seg >> text=Notes');
+await page.click('.card'); await page.click('.seg >> text=Notes'); await page.selectOption('select[aria-label="Activité"]', '');
 await page.selectOption('select[aria-label="Période"]', '0');
 assert.equal(await page.locator('table.notes thead th').count(), 1 + 4 + 1 - 0, 'avec T1 prolongé jusqu\'au 20 déc : Handball, Badminton, TT, Acrosport');
 log('dates de trimestre modifiables dans les réglages');

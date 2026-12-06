@@ -1,5 +1,6 @@
 // Outil Équipes (et mode Clubs) : liste des compositions, tableau de composition (glisser-déposer), génération,
 // rôles, contraintes, affichage plein écran, PDF. Utilisable seul (outil libre) ou dans une activité.
+import * as INST from './instances.js';
 import { whistleBadge } from './badges.js';
 import { statusToday } from '../logic/today.js';
 import { actPreset } from '../logic/actmodels.js';
@@ -14,9 +15,10 @@ import {
   VEST_COLORS, vestOf, DEFAULT_ROLES, newSet, addTeam, addClub, removeTeam, removeClub, teamsOnly, teamColorId, teamLabel,
   studentsOf, syncStudents, unplaced, moveStudent, setStatus, statusOf, toggleRole, visibleRole, toggleLock, duplicateSet, rotateRoles,
   generate, levelScores, constraintText, copyIntoEvaluation, teamOfStudent, roleColor, setBasketClubs, BASKET_ROLES, teamsToClubs, clubsToTeams,
+  kindOf, kindLabel, GROUP_KINDS, convertSet,
 } from '../logic/teams.js';
 import { printNode } from './printView.js';
-import { toolScreen, toolMenu, seg as kSeg, stepper, optRow, block } from './kit.js';
+import { toolScreen, toolMenu, seg as kSeg, stepper, optRow, block, sessionCards } from './kit.js';
 import { registerPreset, presetOrDefault } from './presets.js';
 import { attachDrag } from './drag.js';
 import { latestSet } from '../logic/tournament.js';
@@ -81,33 +83,43 @@ registerView('equipes', (r) => {
     return h('span', { class: 'shirts' }, shown.map((id) => { const v = vestOf(id); const sv = icon('teams', 22); sv.setAttribute('fill', v.hex); sv.setAttribute('stroke', v.id === 'sans' ? '#8b90a6' : 'rgba(0,0,0,.45)'); return sv; }),
       items.length > shown.length ? h('span', { class: 'muted small' }, `+${items.length - shown.length}`) : null);
   };
-  const row = (set) => {
-    const nT = teamsOnly(set).length;
-    const detail = set.mode === 'clubs' ? `${set.clubs.length} club${set.clubs.length > 1 ? 's' : ''} · ${nT} équipe${nT > 1 ? 's' : ''}` : `${nT} équipe${nT > 1 ? 's' : ''}`;
-    const more = iconBtn('more', 'Actions', (e) => {
-      e.stopPropagation();
-      popMenu(more, [
-        { label: 'Dupliquer pour la leçon suivante', onClick: () => duplicate(r, ctx, set) },
-        { label: 'Supprimer', danger: true, onClick: () => deleteSet(ctx, set) },
-      ]);
-    }, 'sm');
-    const open = () => go('equipes', { ...r, setId: set.id });
-    return h('div', { class: 'evrow comprow', role: 'button', tabindex: 0, onClick: open, onKeydown: (e) => { if (e.key === 'Enter') open(); } },
-      h('div', { class: 'grow' },
-        h('div', { class: 't' }, `${set.name || 'Sans nom'} – ${set.mode === 'clubs' ? 'Clubs' : 'Équipes'}`),
-        h('div', { class: 'muted small' }, [set.date ? fmtDate(set.date) : '', detail].filter(Boolean).join(' · '))),
-      shirts(set), more);
+  // 2.4 : accueil des groupements en cartes (onglets temporaires pour ceux qu'on ouvre)
+  const actName = ctx.kind === 'act' ? ctx.act.name : '';
+  const card = (set) => {
+    const nT = teamsOnly(set).length, K = kindOf(set);
+    const detail = K === 'clubs' ? `${set.clubs.length} club${set.clubs.length > 1 ? 's' : ''} · ${nT} équipe${nT > 1 ? 's' : ''}` : `${nT} ${kindLabel(set, actName).toLowerCase().replace(/s$/, '')}${nT > 1 ? 's' : ''}`;
+    return { id: set.id, date: set.date, title: `${set.name || 'Sans nom'} · ${kindLabel(set, actName)}`, lines: [detail], extra: shirts(set),
+      open: () => go('equipes', { ...r, setId: set.id }),
+      menu: [{ label: 'Dupliquer pour la leçon suivante', onClick: () => duplicate(r, ctx, set) },
+        ...Object.keys(GROUP_KINDS).filter((k) => k !== kindOf(set)).map((k) => ({ label: `Convertir en ${k === 'groupes' && /danse|acro|cirque/i.test(actName) ? 'troupes' : GROUP_KINDS[k].toLowerCase()} (copie)`, onClick: () => convertCopy(r, ctx, set, k) })),
+        { label: 'Supprimer', danger: true, onClick: () => deleteSet(ctx, set) }] };
   };
   const tabs = ctx.kind === 'act' ? [['comp', 'Compositions'], ['suivi', 'Suivi des résultats']] : null;
   const suivi = tabs && r.tab === 'suivi';
-  return toolScreen(r, { title: 'Équipes', sub: ctx.title, tabs, menu: toolMenu({ help: 'equipes' }),
-    tools: suivi ? null : btn('Nouvelle composition', { icon: 'plus', cls: 'primary', onClick: () => newSetDialog(r, ctx) }),
+  return toolScreen(r, { title: 'Équipes et groupes', sub: ctx.title, tabs, tabsNode: setTabs(r, ctx), menu: toolMenu({ help: 'equipes' }),
+    tools: suivi ? null : btn('Nouveau groupement', { icon: 'plus', cls: 'primary', onClick: () => newSetDialog(r, ctx) }),
     body: suivi ? suiviPanel(ctx.cls, ctx.act) : sets.length
-      ? h('div', { class: 'scroll grow listpad', 'data-keep': 'teamsets' }, sets.map(row))
+      ? h('div', { class: 'scroll grow listpad', 'data-keep': 'teamsets' }, sessionCards([...sets].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || (b.createdAt || 0) - (a.createdAt || 0)).map(card)))
       : h('div', { class: 'empty' }, h('h2', null, 'Aucune composition'),
         h('p', null, 'Une composition = les équipes d\'une leçon. Vous pourrez la dupliquer pour la leçon suivante et garder l\'historique.'),
-        btn('Nouvelle composition', { icon: 'plus', cls: 'primary', onClick: () => newSetDialog(r, ctx) })) });
+        btn('Nouveau groupement', { icon: 'plus', cls: 'primary', onClick: () => newSetDialog(r, ctx) })) });
 });
+
+/** Onglets temporaires des groupements ouverts. */
+function setTabs(r, ctx) {
+  const R = INST.registry('equipes', r);
+  R.list = ctx.sets().map((x) => ({ id: x.id, title: x.name || 'Sans nom' }));
+  if (r.setId && R.list.some((x) => x.id === r.setId) && R.open.at(-1) !== r.setId) { INST.openTab(R, r.setId); INST.saveRegistry('equipes', r, R); }
+  return INST.instanceTabs(r, { tool: 'equipes', R, param: 'setId' });
+}
+/** Convertir : une copie du groupement dans un autre type (l'original ne bouge pas). */
+function convertCopy(r, ctx, set, to) {
+  const copy = duplicateSet(set, { name: set.name, date: todayISO() });
+  convertSet(copy, to);
+  ctx.add(copy); ctx.save(copy);
+  toast(`Copie convertie en ${GROUP_KINDS[to].toLowerCase()}.`);
+  go('equipes', { ...r, setId: copy.id });
+}
 
 function deleteSet(ctx, set) {
   const undo = ctx.remove(set.id);
@@ -136,10 +148,11 @@ function newSetDialog(r, ctx) {
   const st = { name: ctx.kind === 'act' ? `Leçon ${ctx.sets().length + 1}` : `Équipes du ${fmtDate(todayISO())}`, mode: 'teams', classes: new Set(), names: '' };
   const classes = app.repo.list('classes').sort((a, b) => collator.compare(a.name, b.name));
   const modeBtns = h('div', { class: 'seg' });
-  const paintMode = () => modeBtns.replaceChildren(...[['teams', 'Équipes'], ['clubs', 'Clubs']].map(([k, l]) => h('button', { type: 'button', class: st.mode === k ? 'on' : '', onClick: () => { st.mode = k; paintMode(); } }, l)));
+  const art = ctx.kind === 'act' && /danse|acro|cirque/i.test(ctx.act.name);
+  const paintMode = () => modeBtns.replaceChildren(...[['equipes', 'Équipes'], ['duos', 'Duos'], ['groupes', art ? 'Troupes' : 'Groupes'], ['clubs', 'Clubs (2 équipes)']].map(([k, l]) => h('button', { type: 'button', class: (st.kind || 'equipes') === k ? 'on' : '', onClick: () => { st.kind = k; st.mode = k === 'clubs' ? 'clubs' : 'teams'; paintMode(); } }, l)));
   paintMode();
   const dlg = openDialog({
-    title: 'Nouvelle composition',
+    title: 'Nouveau groupement',
     body: [
       h('label', { class: 'field' }, 'Nom', h('input', { type: 'text', value: st.name, onInput: (e) => { st.name = e.target.value; } })),
       h('div', { class: 'muted small' }, 'Type'), modeBtns,
@@ -152,6 +165,7 @@ function newSetDialog(r, ctx) {
     ],
     actions: [{ label: 'Annuler' }, { label: 'Créer', primary: true, keepOpen: true, onClick: () => {
       const set = newSet({ name: st.name.trim() || 'Composition', date: todayISO(), mode: st.mode });
+      if (st.kind && st.kind !== 'clubs') set.kind = st.kind;
       if (st.mode === 'clubs' && ctx.kind === 'act' && /basket/i.test(ctx.act.name)) set.flavor = 'nba'; // clubs en basket : noms NBA, FIBA / NBA
       if (ctx.kind === 'free') {
         const picked = classes.filter((c) => st.classes.has(c.id));
@@ -160,7 +174,8 @@ function newSetDialog(r, ctx) {
         if (!set.students.length) { toast('Choisissez une classe ou saisissez des prénoms.'); return false; }
       }
       const P = eqPreset(ctx); // préréglage : équipes vides prêtes, aux couleurs choisies
-      if (st.mode === 'teams' && P.teams) for (let i = 0; i < P.teams; i++) addTeam(set, P.colors);
+      if (st.mode === 'teams' && P.teams && st.kind !== 'duos') for (let i = 0; i < P.teams; i++) addTeam(set, P.colors);
+      if (st.kind === 'duos' || st.kind === 'groupes') teamsOnly(set).forEach((t, i) => { t.name = `${st.kind === 'duos' ? 'Duo' : art ? 'Troupe' : 'Groupe'} ${i + 1}`; });
       ctx.add(set); ctx.save(set); dlg.close(); go('equipes', { ...r, setId: set.id }); return false;
     } }],
   });
@@ -273,9 +288,9 @@ function editor(r, ctx, set) {
     danger: [{ label: 'Tout remettre en « non placés »', danger: true, onClick: () => undoable(ctx, set, 'Équipes vidées.', () => { for (const t of set.teams) t.members = []; }) }],
     help: 'equipes' });
 
-  const root = toolScreen(r, { cls: 'teams', title: titleMenu(r, ctx, set), sub: `${ctx.title}${set.date ? ' · ' + fmtDate(set.date) : ''} · ${set.mode === 'clubs' ? 'clubs' : 'équipes'}`, menu: more, onBack,
+  const root = toolScreen(r, { cls: 'teams', title: titleMenu(r, ctx, set), sub: `${ctx.title}${set.date ? ' · ' + fmtDate(set.date) : ''} · ${kindLabel(set, ctx.kind === 'act' ? ctx.act.name : '').toLowerCase()}`, menu: more, onBack,
     fallback: r.direct ? undefined : () => go('equipes', { ...r, setId: undefined }),
-    bar: [btn('Mélanger', { icon: 'shuffle', onClick: () => reshuffle(ctx, set, students) }),
+    bar: [INST.pinButton(r, { type: 'equipes', iid: set.id, label: set.name || 'Équipes', params: { setId: set.id } }), btn('Mélanger', { icon: 'shuffle', onClick: () => reshuffle(ctx, set, students) }),
       btn(set.mode === 'clubs' ? 'Club' : 'Équipe', { icon: 'plus', onClick: () => apply(() => (set.mode === 'clubs' ? addClub(set) : addTeam(set, palette))) }),
       iconBtn('expand', 'Affichage plein écran', () => { T.full = true; render(); }, 'boxed')],
     body: h('div', { class: 'tlayout' }, side, board) });
@@ -299,7 +314,7 @@ function titleMenu(r, ctx, set) {
       ...others.map((x) => ({ label: `${x.name || 'Sans nom'}${x.date ? ' · ' + fmtDate(x.date) : ''}`, active: x.id === set.id, onClick: () => go('equipes', { ...r, setId: x.id }) })), // garde « direct » : Retour = d'où l'on vient
       '-',
       { label: 'Toutes les compositions (et suivi des résultats)', onClick: () => go('equipes', { ...r, setId: undefined, direct: undefined, tab: undefined }) },
-      { label: 'Nouvelle composition…', onClick: () => newSetDialog({ ...r, setId: undefined }, ctx) },
+      { label: 'Nouveau groupement…', onClick: () => newSetDialog({ ...r, setId: undefined }, ctx) },
     ]);
   });
   return b;

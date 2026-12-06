@@ -18,7 +18,7 @@ const home = async () => { await page.goto(URL); await page.waitForSelector('.to
 const tool = async (label) => { await home(); await page.click('.toolbar .seg >> text=Outils'); await page.click(`.tooltile.big:has-text("${label}")`); };
 
 // 1. Kabaddi
-await tool('Kabaddi'); await page.waitForSelector('.kbattack');
+await tool('Kabaddi'); await page.click('.instnewbtn'); await page.waitForSelector('.kbattack'); // 2.4 : accueil → Nouvelle partie
 const p4 = page.locator('.kbp >> nth=3');
 assert.equal(await p4.locator('b').textContent(), '+100');
 await p4.click(); assert.equal(await p4.locator('b').textContent(), '+10');
@@ -118,7 +118,7 @@ log('interclasses : classes A à E, deux tournois (Frisbee / Disque), sponsor, s
 await page.click('.toolbar .seg >> text=Classements'); await page.waitForSelector('.ictour');
 
 // 7. Mario Kart V1 sans bonus, V2 avec image du cadeau ; Duathlon : fiches en image
-await tool('Mario Kart'); await page.waitForSelector('.mkcard');
+await tool('Mario Kart'); await page.click('.instnewbtn >> nth=0'); await page.waitForSelector('.mkcard');
 assert.equal(await page.locator('.mkb').count(), 0);
 await page.click('.topbar [aria-label="Options"]'); await page.click('.popmenu >> text=Réglages'); await page.click('.dlg .seg >> text=V2'); await page.click('.dlg-foot >> text=Enregistrer');
 await page.locator('.mkgift').first().click(); await page.waitForSelector('.mkpic.final img');

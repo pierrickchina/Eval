@@ -17,7 +17,7 @@ export const TOOLS = {
     help: ['Une grille d\'évaluation par séance ou par cycle, avec notes sur 20 et niveaux de maîtrise.', 'Touchez la tuile : elle ouvre l\'évaluation (ou la liste s\'il y en a plusieurs).', 'Le « + » du cadre crée une nouvelle évaluation.'] },
   chrono: { label: 'Chronomètre', icon: 'chrono', color: '#f4e6ae', available: true, free: true, route: 'chrono', hint: 'Grand affichage, 1 à 4 panneaux',
     help: ['Affiche en très gros un chronomètre ou un minuteur, lisible de toute la salle ; jusqu\'à 4 panneaux côte à côte.', 'Chaque panneau est un chronomètre ou un minuteur ; « +1 min » et « Tout démarrer » vont plus vite.', 'Rien n\'est enregistré : tout s\'efface en quittant.'] },
-  equipes: { label: 'Équipes', icon: 'teams', color: '#f8d7c4', available: true, free: true, route: 'equipes', hint: 'Compositions, clubs, tirages',
+  equipes: { label: 'Équipes et groupes', icon: 'teams', color: '#f8d7c4', available: true, free: false, route: 'equipes', hint: 'Équipes, duos, groupes / troupes, clubs', // 2.4 : seulement dans le carnet d'une classe
     help: ['Composez vos équipes en glissant les élèves, ou laissez l\'outil tirer au sort, par niveau ou en duos de tutorat.', 'Chaque équipe a un nom et une couleur de chasuble ; les rôles et les contraintes (ensemble / séparés) restent discrets.', 'Bandeau « non placés » et zones « à répartir » : double-tap (ou toucher leur titre) pour voir tous les noms.', 'Gardez une composition par leçon : dupliquez-la, modifiez-la, l\'ancienne reste consultable.'] },
   tournoi: { label: 'Tournoi', icon: 'trophy', color: '#cde7f0', family: 'collectif', available: true, free: true, route: 'tournoi', hint: 'Calendrier équilibré, table de marque',
     help: ['Choisissez les équipes, le sport et la durée : l\'outil prépare un calendrier où chacun joue et arbitre autant, avec des repos bien répartis.', 'Table de marque lisible de loin (paysage ou portrait) : gros boutons +1 aux couleurs des maillots, chrono, « Ensuite : » pour préparer le match suivant. Toucher un match de la liste pour l\'échanger, changer l\'arbitre ou corriger un score.', 'Dans une activité, les équipes viennent de l\'outil Équipes et les résultats sont conservés.'] },
@@ -52,11 +52,11 @@ export const TOOLS = {
     help: ['Un défi collectif : des groupes, des exercices, un objectif par exercice. Préréglé sur le Défi de classe du circuit training (5 groupes, 8 exercices, 6000 répétitions).', 'Pendant le défi, saisissez les répétitions de chaque groupe : la réussite collective se calcule (pourcentage, note sur 20, niveau de maîtrise).', '⋮ › Réglages : changez les exercices, les objectifs, le barème… et enregistrez comme préréglage pour d\'autres défis.'] },
   terrains: { label: 'Terrains', icon: 'court', color: '#d5ecd9', family: 'raquette', available: true, route: 'terrains', hint: 'Qui joue sur quel terrain, simple ou double',
     help: ['Répartit les élèves sur les terrains de badminton, en simple ou en double : au hasard ou à la main (glisser un prénom, ou le toucher puis toucher un terrain).', 'Les absents et inaptes de la Séance du jour ne sont pas placés.'] },
-  raquettes: { label: 'Raquettes', icon: 'racket', color: '#e2e7c6', family: 'raquette', available: true, route: 'raquettes', hint: 'Une raquette numérotée par élève, état au prêt',
+  raquettes: { label: 'Raquettes', icon: 'racket', color: '#e2e7c6', family: 'raquette', available: true, free: true, route: 'raquettes', hint: 'Inventaire du collège ; dans une classe : une raquette par élève',
     help: ['Chaque élève garde le même numéro de raquette pour toute la séquence.', 'Au prêt, l\'élève dit l\'état de sa raquette : satisfaisant, à surveiller, dégradé ou hors service. L\'historique est gardé.', 'L\'onglet Matériel liste les raquettes à réparer ou à remplacer.'] },
   volant: { label: 'Zones de chute', icon: 'shuttlecock', color: '#d9e4f2', family: 'raquette', available: true, free: true, route: 'volant', hint: 'Carte de chaleur des volants tombés',
     help: ['Touchez le terrain à l\'endroit où chaque volant tombe : une carte de chaleur se forme.', 'Une carte par élève ou par groupe (onglets). « Effacer » repart de zéro.'] },
-  strategie: { label: 'Stratégie', icon: 'strategy', color: '#d8ead2', family: 'raquette', available: true, route: 'strategie', hint: 'Points forts, point faible, quoi jouer',
+  strategie: { label: 'Stratégie', icon: 'knight', color: '#d8ead2', family: 'raquette', available: true, route: 'strategie', hint: 'Points forts, point faible, quoi jouer',
     help: ['Fiches : pour chaque élève, touchez une case pour donner sa maîtrise de 1 à 5 dans chaque type de jeu. Le point fort est la valeur la plus haute.', 'Le point faible se choisit dans la liste, au bout de la ligne.', 'Exemples : choisissez le point fort et / ou le point faible d\'un adversaire, la stratégie de la fiche s\'affiche.'] },
   vma: { label: 'Test VMA', icon: 'shuttle', color: '#f3e3b8', family: 'course', available: true, free: true, route: 'vma', hint: 'Léger navette 20 m, bips et allures',
     help: ['Léger navette 20 m : départ 8,5 km/h, +0,5 km/h par palier d\'1 minute. La tablette donne les bips.', 'Quand un élève s\'arrête, touchez son prénom (ou notez le palier) : sa VMA s\'affiche.', 'Tableau d\'allures : distance à parcourir en 30 s, 1 min et 3 min selon le % de VMA.'] },
@@ -192,3 +192,15 @@ export function deleteImpact(evals, cls, act, type = null) {
   return { evals: items, empty: !items.length };
 }
 
+
+/**
+ * 2.4 · Activité en cours d'une classe : celle marquée ★ (cls.currentActId), sinon la dernière utilisée.
+ * evals : évaluations (pour dater l'activité d'après sa dernière évaluation modifiée).
+ */
+export function currentAct(cls, evals = []) {
+  const acts = activitiesOf(cls);
+  const star = acts.find((a) => a.id === cls.currentActId);
+  if (star) return star;
+  const recent = (a) => Math.max(a.createdAt || 0, ...a.tools.map((t) => t.lastUsed || t.addedAt || 0), ...evals.filter((e) => e.classId === cls.id && e.activityId === a.id).map((e) => e.updatedAt || e.createdAt || 0));
+  return [...acts].sort((a, b) => recent(b) - recent(a))[0] || null;
+}

@@ -121,7 +121,7 @@ export async function presetSave(tool, value) {
  * tabs : [[clé, libellé]] ; la ligne d'onglets reçoit aussi `tools` (boutons du moment, à droite).
  * onBack(leave) : appelé seulement depuis l'onglet principal (ex. confirmer l'arrêt d'un chrono), leave() quitte.
  */
-export function toolScreen(r, { cls = '', title, sub, tabs, bar = [], tools = [], menu = null, onBack, fallback, body, topCls = '' }) {
+export function toolScreen(r, { cls = '', title, sub, tabs, tabsNode = null, bar = [], tools = [], menu = null, onBack, fallback, body, topCls = '' }) {
   const first = tabs ? tabs[0][0] : null;
   const cur = tabs ? tabOf(r, tabs) : null;
   const leave = () => leaveTool(r, fallback);
@@ -129,8 +129,9 @@ export function toolScreen(r, { cls = '', title, sub, tabs, bar = [], tools = []
   const top = h('div', { class: `topbar ${topCls}` }, iconBtn('back', 'Retour', back, '', { 'data-back': '1' }),
     h('div', { class: 'grow evtitle' }, title instanceof Node ? title : h('h1', null, title), sub ? h('div', { class: 'sub' }, sub) : null),
     ...[bar].flat().filter(Boolean), menu);
-  const row = tabs || [tools].flat().filter(Boolean).length
-    ? h('div', { class: 'toolbar' }, tabs ? seg(tabs, cur, (k) => toTab(r, k, first)) : null, tabs ? h('span', { class: 'grow' }) : null, ...[tools].flat().filter(Boolean))
+  // 2.4 : tabsNode = onglets d'instances (Accueil + onglets temporaires) ; ils précèdent les onglets de l'instance
+  const row = tabs || tabsNode || [tools].flat().filter(Boolean).length
+    ? h('div', { class: 'toolbar' }, tabsNode, tabs ? seg(tabs, cur, (k) => toTab(r, k, first)) : null, tabs || tabsNode ? h('span', { class: 'grow' }) : null, ...[tools].flat().filter(Boolean))
     : null;
   return h('div', { class: `main tool ${cls}` }, top, row, ...[body].flat().filter(Boolean));
 }

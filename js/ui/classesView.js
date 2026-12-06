@@ -1,14 +1,14 @@
 // Page d'une classe : Carnet de bord · Séance du jour · Oublis de matériel · Notes · Résultats.
-import { resultsTab } from './suiviView.js';
+import { resultsTab, presetResultsActivity } from './suiviView.js';
 import { app, registerView, go, render } from '../app.js';
-import { toolScreen, toolMenu } from './kit.js';
+import { toolScreen, toolMenu, sessionCards } from './kit.js';
 import { h, btn, iconBtn, toast, download } from './dom.js';
 import { studentTotals } from '../logic/scoring.js';
-import { hubTab, repairActivities, newActivityDialog } from './carnet.js';
+import { hubTab, repairActivities, newActivityDialog, addEvaluation } from './carnet.js';
 import { todayTab } from './todayView.js';
 import { classSheets, shareXlsx, asSheets } from './exports.js';
 import { asLogo, asAppelTab, asListTab, asTeamsTab } from './asView.js';
-import { evTitle } from '../logic/activities.js';
+import { evTitle, currentAct, activityEvals, activitiesOf } from '../logic/activities.js';
 import { fmt, fmtDate, collator, todayISO, schoolYear } from '../util.js';
 import { studentLabel } from '../data/schema.js';
 import {
@@ -42,12 +42,33 @@ registerView('classPage', (r) => {
       tools: t2 === 'hub' ? btn('Nouvelle activité', { icon: 'plus', cls: 'primary', onClick: () => newActivityDialog(cls) }) : null,
       body: t2 === 'hub' ? hubTab(cls) : t2 === 'inscrits' ? asListTab(cls) : t2 === 'competitions' ? asTeamsTab(cls) : asAppelTab(cls) });
   }
-  const tabs = [['hub', 'Carnet de bord'], ['today', 'Séance du jour'], ['forgets', 'Oublis'], ['notes', 'Notes'], ['results', 'Résultats']];
+  // 2.4 : onglets selon l'activité en cours ; « Évaluation » dès qu'elle a une évaluation ; Oublis en dernier
+  const cur = currentAct(cls, app.repo.list('evaluations'));
+  const curEvals = cur ? activityEvals(app.repo.list('evaluations'), cls, cur) : [];
+  const tabs = [['hub', 'Carnet de bord'], ['today', 'Séance du jour'], curEvals.length ? ['eval', 'Évaluation'] : null, ['notes', 'Notes'], ['results', 'Résultats'], ['forgets', 'Oublis']].filter(Boolean);
   const tab = tabs.some(([k]) => k === r.tab) ? r.tab : 'hub';
+  if (tab === 'results' || tab === 'notes') presetActivity(cls, cur);
   return toolScreen(r, { cls: 'classpage', title: cls.name, sub: `${cls.level}${cls.year ? ' · ' + cls.year : ''} — ${activeStudents(cls).length} élèves`, menu, tabs, fallback: () => go('home'),
     tools: tab === 'hub' ? btn('Nouvelle activité', { icon: 'plus', cls: 'primary', onClick: () => newActivityDialog(cls) }) : tab === 'notes' ? notesToolbar(cls) : tab === 'forgets' ? forgetsToolbar(cls) : null,
-    body: tab === 'hub' ? hubTab(cls) : tab === 'today' ? todayTab(cls) : tab === 'forgets' ? forgetsTab(cls) : tab === 'results' ? resultsTab(cls) : notesTab(cls) });
+    body: tab === 'hub' ? hubTab(cls) : tab === 'today' ? todayTab(cls) : tab === 'eval' ? evalTab(cls, cur, curEvals) : tab === 'forgets' ? forgetsTab(cls) : tab === 'results' ? resultsTab(cls) : notesTab(cls) });
 });
+
+/** 2.4 · Onglet Évaluation : les évaluations de l'activité en cours, en cartes. */
+function evalTab(cls, act, list) {
+  return h('div', { class: 'scroll grow listpad', 'data-keep': 'cls-eval' },
+    h('div', { class: 'row wrap', style: { marginBottom: '10px' } }, h('h3', { class: 'toolsec grow', style: { margin: 0 } }, `${act.name} · ${list.length} évaluation${list.length > 1 ? 's' : ''}`),
+      btn('Nouvelle évaluation', { icon: 'plus', onClick: () => addEvaluation(cls, act) })),
+    sessionCards([...list].sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).map((e) => ({ id: e.id, date: e.date, title: evTitle(e),
+      lines: [`${Object.keys(e.results || {}).length} élèves évalués`], open: () => go('eval', { id: e.id, from: 'classPage', classId: cls.id }) }))));
+}
+/** Notes et Résultats s'ouvrent sur l'activité en cours (une fois par visite de l'onglet). */
+const PRESET_DONE = new Set();
+function presetActivity(cls, act) {
+  if (!act || PRESET_DONE.has(cls.id)) return;
+  PRESET_DONE.add(cls.id);
+  presetResultsActivity(act.id);
+  P.act = act.id;
+}
 
 // ---------- Onglet Notes ----------
 
@@ -59,10 +80,12 @@ function currentTrim(cls) {
 function notesToolbar(cls) {
   const trims = getTrimesters(settings(), cls.year || schoolYear());
   return [
-    h('select', { 'aria-label': 'Période', value: P.trim, onChange: (e) => { P.trim = e.target.value; render(); } },
+    h('select', { 'aria-label': 'Période', class: 'tbsel', value: P.trim, onChange: (e) => { P.trim = e.target.value; render(); } },
       h('option', { value: 'all' }, 'Année entière'),
       trims.map((t, i) => h('option', { value: String(i) }, `Trimestre ${i + 1} (${fmtDate(t.start)} → ${fmtDate(t.end)})`))),
-    h('select', { 'aria-label': 'Tri des élèves', value: P.sort, onChange: (e) => { P.sort = e.target.value; render(); } },
+    h('select', { 'aria-label': 'Activité', class: 'tbsel', value: P.act || '', onChange: (e) => { P.act = e.target.value; render(); } }, h('option', { value: '' }, 'Toutes les activités'),
+      activitiesOf(cls).map((a) => h('option', { value: a.id, selected: P.act === a.id }, a.name))),
+    h('select', { 'aria-label': 'Tri des élèves', class: 'tbsel', value: P.sort, onChange: (e) => { P.sort = e.target.value; render(); } },
       h('option', { value: 'list' }, 'Élèves : ordre de la liste'), h('option', { value: 'alpha' }, 'Élèves : A → Z'),
       h('option', { value: 'mean' }, 'Élèves : meilleure moyenne')),
     btn('PDF', { icon: 'file', cls: 'small', title: 'Imprimer / PDF', onClick: () => printNotes(cls) }),
@@ -78,7 +101,7 @@ const cellText = (c) => {
 };
 
 function notesTable(cls, forPrint = false) {
-  const data = classNotes(app.repo.list('evaluations'), cls, { trim: currentTrim(cls) });
+  const data = classNotes(app.repo.list('evaluations').filter((e) => !P.act || e.activityId === P.act), cls, { trim: currentTrim(cls) }); // 2.4 : filtre d'activité
   if (!data.evals.length) return { data, el: null };
   if (P.sort === 'alpha') data.rows.sort((a, b) => collator.compare(studentLabel(a.student), studentLabel(b.student)));
   else if (P.sort === 'mean') data.rows.sort((a, b) => (b.mean ?? -1) - (a.mean ?? -1) || collator.compare(studentLabel(a.student), studentLabel(b.student)));

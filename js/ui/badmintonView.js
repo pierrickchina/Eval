@@ -1,5 +1,6 @@
 // 2.1 — Badminton : Terrains (qui joue où, simple ou double), Raquettes (une raquette numérotée par élève, état au prêt),
 // Zones de chute (carte de chaleur des volants tombés). Les absents et inaptes de la Séance du jour ne sont jamais placés.
+import * as INST from './instances.js';
 import { raquetteSheets, shareXlsx } from './exports.js';
 import { app, registerView, render, go } from '../app.js';
 import { h, btn, iconBtn, openDialog, popMenu, confirmDialog, toast } from './dom.js';
@@ -73,7 +74,7 @@ registerView('terrains', (r) => {
     settings: () => settingsDialog({ title: 'Réglages · Terrains', value: S, edit: (x, rp) => [optRow('Terrains', stepper('Terrains', x.courts, (v) => { x.courts = v; rp(); }, { min: 1, max: 12 })), optRow('Format', seg([['simple', 'Simple'], ['double', 'Double']], x.format, (k) => { x.format = k; rp(); }))],
       preset: 'terrains', onSave: (v) => { D.settings = v; c.save(); } }),
     help: 'terrains' });
-  return toolScreen(r, { cls: 'terrains', title: 'Terrains', sub: `${act.name} · ${c.cls.name} · ${S.format === 'double' ? 'double' : 'simple'}`, menu,
+  return toolScreen(r, { cls: 'terrains', title: 'Terrains', sub: `${act.name} · ${c.cls.name} · ${S.format === 'double' ? 'double' : 'simple'}`, menu, bar: INST.pinButton(r, { type: 'terrains', label: 'Terrains' }),
     tabs: [['terrains', 'Séance du jour'], ['sessions', 'Toutes les séances']],
     tools: [seg([['simple', 'Simple'], ['double', 'Double']], S.format, (k) => apply(() => { S.format = k; })),
       stepper('Terrains', S.courts, (v) => apply(() => { S.courts = v; }), { min: 1, max: 12, text: `${S.courts} terrains` }),
@@ -83,7 +84,7 @@ registerView('terrains', (r) => {
         h('b', { class: 'zlabel' }, `À placer (${pool.length})`), pool.length ? pool.map(chip) : h('span', { class: 'muted small' }, 'Tout le monde joue.'),
         h('span', { class: 'bdhint muted' }, 'Glissez un prénom sur un terrain')),
       h('div', { class: 'bdgrid scroll', 'data-keep': 'bd', style: { '--n': S.courts } }, courts));
-      attachDrag(root, (sid, zone) => apply(() => { if (zone === 'pool') delete D.place[sid]; else D.place[sid] = Number(zone); }), () => {});
+      attachDrag(root, (sid, zone) => apply(() => { if (zone === 'pool') delete D.place[sid]; else D.place[sid] = Number(zone); }), () => {}, { multi: true }); // 2.4 : sélection multiple
       return root;
     })() });
 });
@@ -110,60 +111,100 @@ function terrainsSessions(r, c, D, apply) {
 // =====================================================================
 // Raquettes : un numéro par élève pour la séquence, état au prêt
 // =====================================================================
+// 2.4 : un seul INVENTAIRE pour tout le collège (meta partagée « raquettesInv ») : une raquette = un état,
+// le même pour toutes les classes. Chaque classe garde ses numéros (élève → raquette) dans act.raquettes.num.
 export const RQ_STATES = {
-  ok: { label: 'Satisfaisant', color: '#2e9b4f', soft: '#d8f0df' },
+  ok: { label: 'Bon état', color: '#2e9b4f', soft: '#d8f0df' },
   watch: { label: 'À surveiller', color: '#e0a800', soft: '#fbefc5' },
-  bad: { label: 'Dégradé', color: '#e8743d', soft: '#fde1d2' },
-  out: { label: 'Hors service', color: '#c0262b', soft: '#fbdadb' },
+  bad: { label: 'Abîmée', color: '#e8743d', soft: '#fde1d2' },
+  out: { label: 'Cassée', color: '#c0262b', soft: '#fbdadb' },
+  lost: { label: 'Perdue', color: '#6b6f7a', soft: '#e4e5e9' },
 };
-const lastState = (D, n) => { const L = D.log.filter((x) => x.n === n); return L.length ? L[L.length - 1] : null; };
+const UNUSABLE = ['out', 'lost'];
+/** Inventaire commun ; à la première ouverture, il reprend les états déjà notés dans les classes. */
+export function inventory() {
+  let I = app.repo.getMeta('raquettesInv', null);
+  if (!I) {
+    I = { total: 32, log: [] };
+    for (const c of app.repo.list('classes')) for (const a of activitiesOf(c)) if (a.raquettes) {
+      I.total = Math.max(I.total, a.raquettes.total || 0);
+      for (const x of a.raquettes.log || []) I.log.push({ ...x, cls: c.name });
+    }
+    I.log.sort((a, b) => (a.at || 0) - (b.at || 0));
+  }
+  return I;
+}
+const saveInv = (I) => app.repo.setMeta('raquettesInv', I);
+const lastState = (I, n) => { const L = I.log.filter((x) => x.n === n); return L.length ? L[L.length - 1] : null; };
+export const usable = (I, n) => !UNUSABLE.includes(lastState(I, n)?.state);
+
+/** Onglet Inventaire (outil libre « Raquettes » et onglet du carnet) : numéros, état, historique. */
+function inventoryNode(I, apply, ownerOf = () => null) {
+  const nums = Array.from({ length: I.total }, (_, i) => i + 1);
+  const today = todayISO();
+  const setState = (n, state) => apply(() => { I.log.push({ id: uid(), date: today, sid: null, n, state, at: Date.now(), manual: true }); });
+  const row = (n) => {
+    const L = lastState(I, n); const st = L ? RQ_STATES[L.state] : null;
+    return h('div', { class: 'listrow rqinvrow' }, h('b', { class: 'rqn' }, `n°${n}`), h('span', { class: 'grow' }, ownerOf(n) || h('i', { class: 'muted' }, '—')),
+      h('div', { class: 'rqstatepick' }, Object.entries(RQ_STATES).map(([k, v]) => h('button', { type: 'button', class: `rqdot ${(L?.state || 'ok') === k && L ? 'on' : ''}`, title: v.label, style: { '--rc': v.color, '--rs': v.soft }, onClick: () => setState(n, k) }, v.label))),
+      st ? h('span', { class: 'muted small' }, fmtDate(L.date).replace(/ \d{4}$/, '')) : null);
+  };
+  const repair = nums.filter((n) => ['bad', 'out', 'lost', 'watch'].includes(lastState(I, n)?.state));
+  return h('div', { class: 'scroll grow listpad', 'data-keep': 'rq-inv' },
+    h('p', { class: 'muted small' }, 'Un seul inventaire pour toutes les classes : l\'état d\'une raquette est le même partout. Touchez un état pour le changer.'),
+    h('div', { class: 'row wrap' }, h('b', null, 'Nombre de raquettes'), stepper('Raquettes', I.total, (v) => apply(() => { I.total = v; }), { min: 1, max: 120 })),
+    h('h3', { class: 'toolsec' }, `À surveiller, abîmées, cassées ou perdues (${repair.length})`),
+    repair.length ? h('div', { class: 'panel' }, repair.map(row)) : h('p', { class: 'muted' }, 'Toutes les raquettes sont en bon état.'),
+    h('h3', { class: 'toolsec' }, `Toutes les raquettes (${I.total})`),
+    h('div', { class: 'panel' }, nums.map(row)));
+}
 
 registerView('raquettes', (r) => {
+  const I = inventory();
   const c = classCtx(r, 'raquettes');
-  if (!c) return needClass(r, 'Raquettes');
+  if (!c) {
+    // outil libre : seulement l'inventaire
+    const apply = (fn) => { fn(); saveInv(I); render(); };
+    return toolScreen(r, { cls: 'raquettes', title: 'Raquettes', sub: 'Inventaire du collège', body: inventoryNode(I, apply) });
+  }
   const { act, students } = c;
   act.raquettes ??= { total: 32, num: {}, log: [] };
   const D = act.raquettes;
   const today = todayISO();
-  const apply = (fn) => { fn(); c.save(); render(); };
+  const apply = (fn) => { fn(); saveInv(I); c.save(); render(); };
   const tab = r.tab === 'materiel' ? 'materiel' : 'pret';
-  const todayOf = (sid) => D.log.filter((x) => x.sid === sid && x.date === today).at(-1) || null;
-  const numberAll = () => apply(() => { const used = new Set(Object.values(D.num)); let n = 1; for (const s of students) { if (D.num[s.id]) continue; while (used.has(n)) n++; D.num[s.id] = n; used.add(n); } D.total = Math.max(D.total, ...Object.values(D.num)); });
+  const todayOf = (sid) => I.log.filter((x) => x.sid === sid && x.date === today && x.clsId === c.cls.id).at(-1) || null;
+  const taken = (n, sid = null) => Object.entries(D.num).some(([k, x]) => x === n && k !== sid);
+  /** Raquette proposée : celle de l'élève, sinon la suivante libre (pas déjà donnée dans la classe, ni cassée, ni perdue). */
+  const nextFree = (from = 1) => { for (let n = from; n <= I.total; n++) if (!taken(n) && usable(I, n)) return n; return null; };
+  const numberAll = () => apply(() => { for (const s of students) { if (D.num[s.id]) continue; const n = nextFree(); if (!n) break; D.num[s.id] = n; } });
   const loan = (s) => {
-    let n = D.num[s.id] || null;
+    let n = D.num[s.id] || nextFree() || 1;
     const box = h('div');
-    const paint = () => box.replaceChildren(
-      h('div', { class: 'row' }, h('b', null, 'Raquette n°'), stepper('Numéro', n || 1, (v) => { n = v; paint(); }, { min: 1, max: Math.max(60, D.total), big: true }),
-        n && Object.entries(D.num).some(([sid, x]) => x === n && sid !== s.id) ? h('span', { class: 'muted small' }, `déjà à ${c.name(Object.entries(D.num).find(([sid, x]) => x === n && sid !== s.id)[0])}`) : null),
-      h('p', { class: 'muted small' }, 'L\'élève garde ce numéro pour toute la séquence. Quel est l\'état de la raquette ?'),
-      h('div', { class: 'rqstates' }, Object.entries(RQ_STATES).map(([k, v]) => h('button', { type: 'button', class: 'rqstate', style: { '--rc': v.color, '--rs': v.soft }, onClick: () => {
-        apply(() => { D.num[s.id] = n || 1; D.total = Math.max(D.total, D.num[s.id]); D.log.push({ id: uid(), date: today, sid: s.id, n: D.num[s.id], state: k, at: Date.now() }); });
-        buzz('tap'); dlg.close();
-      } }, v.label))));
+    const paint = () => {
+      const bad = !usable(I, n), other = taken(n, s.id);
+      box.replaceChildren(
+        h('div', { class: 'row' }, h('b', null, 'Raquette n°'), stepper('Numéro', n, (v) => { n = v; paint(); }, { min: 1, max: I.total, big: true }),
+          btn('Suivante libre', { cls: 'small soft', onClick: () => { n = nextFree(n + 1) || nextFree() || n; paint(); } })),
+        other ? h('p', { class: 'bkwarn' }, `Déjà donnée à ${c.name(Object.entries(D.num).find(([k, x]) => x === n && k !== s.id)[0])}.`) : null,
+        bad ? h('p', { class: 'bkwarn' }, `Raquette ${RQ_STATES[lastState(I, n).state].label.toLowerCase()} : choisissez-en une autre.`) : null,
+        h('p', { class: 'muted small' }, 'L\'élève garde ce numéro pour toute la séquence. Quel est l\'état de la raquette ?'),
+        h('div', { class: 'rqstates' }, Object.entries(RQ_STATES).map(([k, v]) => h('button', { type: 'button', class: 'rqstate', disabled: (other || bad) && k !== 'lost' && k !== 'out', style: { '--rc': v.color, '--rs': v.soft }, onClick: () => {
+          apply(() => { D.num[s.id] = n; I.log.push({ id: uid(), date: today, sid: s.id, clsId: c.cls.id, cls: c.cls.name, n, state: k, at: Date.now() }); });
+          buzz('tap'); dlg.close();
+        } }, v.label))));
+    };
     paint();
     const dlg = openDialog({ title: `${studentLabel(s)} · prêt de raquette`, wide: true, body: box, actions: [{ label: 'Annuler' }] });
   };
   const menu = toolMenu({ items: [{ label: 'Numéroter les élèves sans numéro (A → Z)', onClick: numberAll },
-    { label: 'Exporter (tableur)', onClick: () => shareXlsx(`Raquettes ${c.cls.name}`, raquetteSheets(D, students)) },
-    { label: 'Nombre de raquettes…', onClick: () => settingsDialog({ title: 'Raquettes', value: { total: D.total }, edit: (S, rp) => optRow('Raquettes', stepper('Raquettes', S.total, (v) => { S.total = v; rp(); }, { min: 1, max: 99 })), onSave: (S) => { D.total = S.total; c.save(); } }) }],
-  danger: [{ label: 'Effacer les numéros (nouvelle séquence)', danger: true, onClick: async () => { if (await confirmDialog('Effacer tous les numéros attribués ? L\'historique de l\'état des raquettes est gardé.', 'Effacer', { danger: true })) apply(() => { D.num = {}; }); } }],
+    { label: 'Exporter (tableur)', onClick: () => shareXlsx(`Raquettes ${c.cls.name}`, raquetteSheets({ ...I, num: D.num }, students)) }],
+  danger: [{ label: 'Effacer les numéros de la classe (nouvelle séquence)', danger: true, onClick: async () => { if (await confirmDialog('Effacer tous les numéros attribués dans cette classe ? L\'inventaire (états) est gardé.', 'Effacer', { danger: true })) apply(() => { D.num = {}; }); } }],
   help: 'raquettes' });
-  const screen = (body, tools = []) => toolScreen(r, { cls: 'raquettes', title: 'Raquettes', sub: `${act.name} · ${c.cls.name}`, tabs: [['pret', 'Prêt du jour'], ['materiel', 'Matériel']], tools, menu, body });
-
+  const screen = (body, tools = []) => toolScreen(r, { cls: 'raquettes', title: 'Raquettes', sub: `${act.name} · ${c.cls.name}`, tabs: [['pret', 'Prêt du jour'], ['materiel', 'Inventaire']], tools, menu, body });
   if (tab === 'materiel') {
-    const nums = Array.from({ length: D.total }, (_, i) => i + 1);
-    const repair = nums.filter((n) => ['bad', 'out'].includes(lastState(D, n)?.state));
     const owner = (n) => { const e = Object.entries(D.num).find(([, x]) => x === n); return e ? c.name(e[0]) : null; };
-    const row = (n) => { const L = lastState(D, n); const st = L ? RQ_STATES[L.state] : null; const hist = D.log.filter((x) => x.n === n);
-      return h('div', { class: 'listrow' }, h('b', { class: 'rqn' }, `n°${n}`), h('span', { class: 'grow' }, owner(n) || h('i', { class: 'muted' }, 'non attribuée')),
-        st ? h('span', { class: 'rqtag', style: { '--rc': st.color, '--rs': st.soft } }, st.label) : h('span', { class: 'muted small' }, 'pas encore prêtée'),
-        hist.length ? h('span', { class: 'muted small' }, `${hist.length} prêt${hist.length > 1 ? 's' : ''} · ${fmtDate(L.date).replace(/ \d{4}$/, '')}`) : null,
-        L && ['bad', 'out', 'watch'].includes(L.state) ? btn('Réparée / remplacée', { cls: 'small', onClick: () => apply(() => { D.log.push({ id: uid(), date: today, sid: null, n, state: 'ok', at: Date.now(), repair: true }); }) }) : null); };
-    return screen(h('div', { class: 'scroll grow listpad', 'data-keep': 'rq-mat' },
-      h('h3', { class: 'toolsec' }, `À réparer ou remplacer (${repair.length})`),
-      repair.length ? h('div', { class: 'panel' }, repair.map(row)) : h('p', { class: 'muted' }, 'Aucune raquette dégradée ou hors service.'),
-      h('h3', { class: 'toolsec' }, `Toutes les raquettes (${D.total})`),
-      h('div', { class: 'panel' }, nums.map(row))));
+    return screen(inventoryNode(I, apply, owner));
   }
   const present = students.filter((s) => practices(c.cls, s.id));
   const done = present.filter((s) => todayOf(s.id)).length;
@@ -187,7 +228,17 @@ function heatColor(t) { // 0..1 → bleu → vert → jaune → rouge
   for (let i = 1; i < stops.length; i++) if (t <= stops[i][0]) { const [a, ca] = stops[i - 1], [b, cb] = stops[i]; const k = (t - a) / (b - a); return ca.map((x, j) => Math.round(x + (cb[j] - x) * k)); }
   return stops.at(-1)[1];
 }
-function drawCourt(cv, pts, horizontal) {
+// 2.4 : terrain simple (couloirs latéraux hors jeu) ou double ; côté A (u < 0,5) et côté B
+const SG = 0.46 / COURT.W;
+const sideOf = (u) => (u < 0.5 ? 'A' : 'B');
+const isOut = (v, kind) => kind === 'simple' && (v < SG || v > 1 - SG);
+/** Score : un volant tombé « dedans » chez A rapporte le point à B ; tombé dehors, à A ; + les fautes de l'adversaire. */
+export function volantScore(M, kind = 'simple') {
+  const sc = { A: M.fouls?.A || 0, B: M.fouls?.B || 0 };
+  for (const [u, v] of M.pts) { const s2 = sideOf(u); const out = isOut(v, kind); sc[out ? s2 : (s2 === 'A' ? 'B' : 'A')]++; }
+  return sc;
+}
+function drawCourt(cv, pts, horizontal, kind = 'double') {
   const ctx = cv.getContext('2d');
   const W = cv.width, H = cv.height;
   ctx.clearRect(0, 0, W, H);
@@ -205,6 +256,11 @@ function drawCourt(cv, pts, horizontal) {
       for (const [u, v] of pts) { const [px, py] = horizontal ? [u, v] : [v, 1 - u]; const dx = (px - cx) * (horizontal ? COURT.L / COURT.W : 1), dy = (py - cy) * (horizontal ? 1 : COURT.L / COURT.W); d += Math.exp(-(dx * dx + dy * dy) / (2 * sig * sig)); }
       grid[y * gx + x] = d; if (d > max) max = d;
     }
+    // deux côtés indépendants : chaque moitié a sa propre échelle de chaleur
+    const half = (x, y) => ((horizontal ? (x + 0.5) / gx : 1 - (y + 0.5) / gy) < 0.5 ? 0 : 1);
+    const mx = [0, 0]; for (let y = 0; y < gy; y++) for (let x = 0; x < gx; x++) mx[half(x, y)] = Math.max(mx[half(x, y)], grid[y * gx + x]);
+    for (let y = 0; y < gy; y++) for (let x = 0; x < gx; x++) grid[y * gx + x] /= (mx[half(x, y)] || 1);
+    max = 1;
     // petite image de densité, agrandie avec lissage : des taches douces pour un coût minime
     const off = document.createElement('canvas'); off.width = gx; off.height = gy;
     const oc = off.getContext('2d'); const img = oc.createImageData(gx, gy);
@@ -221,6 +277,13 @@ function drawCourt(cv, pts, horizontal) {
   ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = 3;
   const line = (u1, v1, u2, v2) => { const [a, b] = P(u1, v1), [c2, d] = P(u2, v2); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c2, d); ctx.stroke(); };
   const ss = 1.98 / COURT.L, ls = 0.76 / COURT.L, sg = 0.46 / COURT.W;
+  if (kind === 'simple') { // couloirs du double grisés : hors jeu en simple
+    ctx.fillStyle = 'rgba(0,0,0,.28)'; const [a1, b1] = P(0, 0), [a2, b2] = P(1, sg), [a3, b3] = P(0, 1 - sg), [a4, b4] = P(1, 1);
+    ctx.fillRect(Math.min(a1, a2), Math.min(b1, b2), Math.abs(a2 - a1), Math.abs(b2 - b1)); ctx.fillRect(Math.min(a3, a4), Math.min(b3, b4), Math.abs(a4 - a3), Math.abs(b4 - b3));
+  }
+  // teinte de chaque côté
+  ctx.fillStyle = 'rgba(243,163,95,.10)'; { const [a, b] = P(0, 0), [c2, d] = P(0.5, 1); ctx.fillRect(Math.min(a, c2), Math.min(b, d), Math.abs(c2 - a), Math.abs(d - b)); }
+  ctx.fillStyle = 'rgba(169,123,227,.12)'; { const [a, b] = P(0.5, 0), [c2, d] = P(1, 1); ctx.fillRect(Math.min(a, c2), Math.min(b, d), Math.abs(c2 - a), Math.abs(d - b)); }
   line(0, 0, 1, 0); line(0, 1, 1, 1); line(0, 0, 0, 1); line(1, 0, 1, 1);
   line(0, sg, 1, sg); line(0, 1 - sg, 1, 1 - sg);
   line(0.5 - ss, 0, 0.5 - ss, 1); line(0.5 + ss, 0, 0.5 + ss, 1);
@@ -228,7 +291,7 @@ function drawCourt(cv, pts, horizontal) {
   line(0, 0.5, 0.5 - ss, 0.5); line(0.5 + ss, 0.5, 1, 0.5);
   ctx.lineWidth = 6; ctx.strokeStyle = '#f4f4f4'; line(0.5, -0.02, 0.5, 1.02); // filet
   // points
-  if (VZ.mode === 'dots' || pts.length < 4) for (const [u, v] of pts) { const [x, y] = P(u, v); ctx.fillStyle = '#ffd34d'; ctx.strokeStyle = '#3a2a00'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+  if (VZ.mode === 'dots' || pts.length < 4) for (const [u, v] of pts) { const [x, y] = P(u, v); ctx.fillStyle = isOut(v, kind) ? '#ff8a80' : '#ffd34d'; ctx.strokeStyle = '#3a2a00'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
 }
 
 registerView('volant', (r) => {
@@ -240,7 +303,12 @@ registerView('volant', (r) => {
   const apply = (fn) => { fn(); save(); render(); };
   const horizontal = matchMedia('(orientation: landscape)').matches;
   const cv = h('canvas', { class: 'vzcourt', 'aria-label': 'Terrain : touchez où le volant est tombé' });
-  const paint = () => drawCourt(cv, M.pts, horizontal);
+  const kind = r.tab === 'double' ? 'double' : 'simple';
+  M.fouls ??= { A: 0, B: 0 }; M.log ??= M.pts.map(() => 'pt');
+  const paint = () => drawCourt(cv, M.pts, horizontal, kind);
+  const sideNames = D.sides || { A: 'Côté A', B: 'Côté B' };
+  const scoreNodes = {};
+  const refresh = () => { const sc = volantScore(M, kind); for (const k of ['A', 'B']) if (scoreNodes[k]) scoreNodes[k].textContent = String(sc[k]); };
   const fit = (tries = 0) => {
     const box = cv.parentElement;
     if (!box || !box.clientHeight) { if (tries < 20) setTimeout(() => fit(tries + 1), 30); return; }
@@ -256,26 +324,37 @@ registerView('volant', (r) => {
     const b = cv.getBoundingClientRect();
     const x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height;
     const [u, v] = horizontal ? [x, y] : [1 - y, x];
-    M.pts.push([Math.round(u * 1000) / 1000, Math.round(v * 1000) / 1000]); save(); buzz('tap'); paint();
+    M.pts.push([Math.round(u * 1000) / 1000, Math.round(v * 1000) / 1000]); M.log.push('pt'); save(); buzz('tap'); paint(); refresh();
     const n = document.querySelector('.vzcount'); if (n) n.textContent = `${M.pts.length} volant${M.pts.length > 1 ? 's' : ''}`;
     document.querySelectorAll('.vztool').forEach((x) => { x.disabled = false; });
   });
   const addMap = (name) => apply(() => { const m = { id: uid(), name, pts: [] }; D.maps.push(m); D.cur = m.id; });
   const newMapMenu = (ev) => popMenu(ev.currentTarget, [{ label: 'Nouvelle carte (groupe)', onClick: () => addMap(`Carte ${D.maps.length + 1}`) },
     ...(c ? c.students.filter((s) => practices(c.cls, s.id) && !D.maps.some((m) => m.sid === s.id)).map((s) => ({ label: `Carte de ${studentLabel(s)}`, onClick: () => apply(() => { const m = { id: uid(), name: studentLabel(s), sid: s.id, pts: [] }; D.maps.push(m); D.cur = m.id; }) })) : [])]);
+  const sidePanel = (k) => {
+    const sc = volantScore(M, kind);
+    scoreNodes[k] = h('b', { class: 'vzscore' }, String(sc[k]));
+    return h('div', { class: `vzside side-${k}` },
+      h('button', { type: 'button', class: 'vzsname', title: 'Renommer', onClick: () => { const inp = h('input', { type: 'text', value: sideNames[k] }); openDialog({ title: 'Nom du côté', body: inp, actions: [{ label: 'Annuler' }, { label: 'Enregistrer', primary: true, onClick: () => apply(() => { D.sides = { ...sideNames, [k]: inp.value.trim() || sideNames[k] }; }) }] }); } }, sideNames[k]),
+      scoreNodes[k],
+      h('button', { type: 'button', class: 'btn small vzfoul', onClick: () => { M.fouls[k]++; M.log.push(`f${k}`); save(); buzz('tap'); refresh(); } }, '+1 faute de l\'adversaire'));
+  };
+  const undo = () => apply(() => { const last = M.log.pop(); if (last === 'fA' || last === 'fB') M.fouls[last[1]] = Math.max(0, M.fouls[last[1]] - 1); else M.pts.pop(); });
   const menu = toolMenu({ items: [
     { label: `Renommer « ${M.name} »…`, onClick: () => { const inp = h('input', { type: 'text', value: M.name }); openDialog({ title: 'Nom de la carte', body: inp, actions: [{ label: 'Annuler' }, { label: 'Enregistrer', primary: true, onClick: () => apply(() => { M.name = inp.value.trim() || M.name; }) }] }); } }],
   danger: [D.maps.length > 1 ? { label: `Supprimer la carte « ${M.name} »`, danger: true, onClick: () => apply(() => { D.maps = D.maps.filter((m) => m !== M); D.cur = D.maps[0].id; }) } : null].filter(Boolean),
   help: 'volant' });
   return toolScreen(r, { cls: 'volant', title: 'Zones de chute', sub: c ? `${c.act.name} · ${c.cls.name}` : 'Outil libre, sans classe', menu,
-    tabs: null,
+    tabs: [['simple', 'Simple'], ['double', 'Double']],
     tools: [h('div', { class: 'seg vzmaps' }, D.maps.map((m) => h('button', { type: 'button', class: m === M ? 'on' : '', onClick: () => apply(() => { D.cur = m.id; }) }, m.name))),
       iconBtn('plus', 'Nouvelle carte', newMapMenu),
       h('span', { class: 'grow' }),
       seg([['heat', 'Chaleur'], ['dots', 'Points']], VZ.mode, (k) => { VZ.mode = k; render(); }, 'sm'),
-      btn('Annuler', { icon: 'undo', cls: 'small vztool', disabled: !M.pts.length, onClick: () => apply(() => { M.pts.pop(); }) }),
-      btn('Effacer', { icon: 'trash', cls: 'small vztool', disabled: !M.pts.length, onClick: async () => { if (await confirmDialog(`Effacer les ${M.pts.length} volants de « ${M.name} » ?`, 'Effacer', { danger: true })) apply(() => { M.pts = []; }); } })],
-    body: h('div', { class: 'vzwrap' }, cv, h('div', { class: 'vzcount' }, `${M.pts.length} volant${M.pts.length > 1 ? 's' : ''}`)) });
+      btn('Annuler', { icon: 'undo', cls: 'small vztool', disabled: !M.log.length, onClick: undo }),
+      btn('Effacer', { icon: 'trash', cls: 'small vztool', disabled: !M.log.length, onClick: async () => { if (await confirmDialog(`Effacer les ${M.pts.length} volants et le score de « ${M.name} » ?`, 'Effacer', { danger: true })) apply(() => { M.pts = []; M.fouls = { A: 0, B: 0 }; M.log = []; }); } })],
+    body: h('div', { class: `vzwrap ${horizontal ? 'row' : 'col'}` }, sidePanel(horizontal ? 'A' : 'B'),
+      h('div', { class: 'vzbox' }, cv, h('div', { class: 'vzcount' }, `${M.pts.length} volant${M.pts.length > 1 ? 's' : ''}`)),
+      sidePanel(horizontal ? 'B' : 'A')) });
 });
 addEventListener('resize', () => { if (app.route?.name === 'volant') render(); });
 

@@ -6,6 +6,7 @@ import { uid, schoolYear } from '../util.js';
 import { newActivity, activitiesOf, TOOLS, activityEvals } from '../logic/activities.js';
 import { classIconSvg, classIconOf, asLogo as asMiniLogo } from './classIcon.js';
 import { openActivity } from './carnet.js';
+import { menuButton } from './drawer.js';
 
 // ---------- Affichage et confort (réglages généraux, mémorisés sur cette tablette) ----------
 
@@ -278,6 +279,8 @@ function welcome(route) {
 // ---------- En-tête d'un outil de classe (1.13) : couleur de l'activité + petite icône de la classe ----------
 export function decorateTopbar(view, route) {
   const bar = view.querySelector?.('.topbar');
+  // 2.4 : bouton ☰ (menu) au début de chaque bandeau
+  if (bar && !bar.querySelector('.menubtn')) bar.prepend(menuButton());
   if (!bar || bar.classList.contains('actbar')) return;
   // 2.3 : la page d'une classe et tous ses outils prennent la couleur de la classe
   if (route.name === 'classPage') {

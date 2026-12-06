@@ -130,32 +130,44 @@ function freeList(c, mark, running) {
 // 2.1 : distances individuelles d'après le test VMA de la classe (tour de terrain réglable, 180 m par défaut)
 const DI = (() => { try { return { pct: 90, sec: 30, lap: 180, ...(JSON.parse(localStorage.getItem('eps-vma-dist') || 'null') || {}) }; } catch { return { pct: 90, sec: 30, lap: 180 }; } })();
 const saveDI = () => { try { localStorage.setItem('eps-vma-dist', JSON.stringify(DI)); } catch { /* */ } };
+// 2.4 : allures « par distance » (mètres en un temps donné) ou « par tour » (temps pour faire un tour de terrain)
+const lapTime = (vma, pct, lap) => Math.round(lap / ((vma * pct) / 100 / 3.6));
+const fmtSec = (s) => (s >= 60 ? `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')}` : `${s} s`);
+const modeSeg = () => h('div', { class: 'seg vmmode' }, [['tour', `Par tour de ${DI.lap} m`], ['dist', 'Par distance']].map(([k, l]) =>
+  h('button', { type: 'button', class: (DI.mode || 'tour') === k ? 'on' : '', onClick: () => { DI.mode = k; saveDI(); render(); } }, l)));
 const inLaps = (m, lap) => { const t = Math.floor(m / lap), rest = m - t * lap; return t ? `${t} tour${t > 1 ? 's' : ''}${rest ? ` + ${rest} m` : ''}` : `${rest} m`; };
 function classDistances(c) {
   const res = c.results || {};
   const list = (c.cls?.students || []).filter((x) => x.active !== false && res[x.id]).sort((a, b) => res[b.id].vma - res[a.id].vma || collator.compare(studentLabel(a), studentLabel(b)));
   if (!list.length) return h('p', { class: 'muted small' }, 'Les distances individuelles apparaissent ici après le test VMA de la classe (onglet Test).');
   const set = (k, v) => { DI[k] = v; saveDI(); render(); };
-  const dist = (vma) => VM.allure(vma, DI.pct, DI.sec);
+  const byLap = (DI.mode || 'tour') === 'tour';
+  const dist = (vma) => (byLap ? lapTime(vma, DI.pct, DI.lap) : VM.allure(vma, DI.pct, DI.sec));
   // groupes : même distance (arrondie à 5 m) = même plot
   const groups = new Map(); for (const x of list) { const d = dist(res[x.id].vma); if (!groups.has(d)) groups.set(d, []); groups.get(d).push(x); }
   return h('section', { class: 'panel vmdist' },
     h('h3', null, 'Distances individuelles de la classe'),
     h('div', { class: 'row wrap' },
       h('div', { class: 'seg' }, [70, 80, 90, 100, 110].map((p) => h('button', { type: 'button', class: DI.pct === p ? 'on' : '', onClick: () => set('pct', p) }, `${p} %`))),
-      h('div', { class: 'seg' }, [[15, '15 s'], [30, '30 s'], [60, '1 min'], [120, '2 min'], [180, '3 min'], [360, '6 min']].map(([v, l]) => h('button', { type: 'button', class: DI.sec === v ? 'on' : '', onClick: () => set('sec', v) }, l))),
-      optRow('Tour de terrain', stepper('Tour', DI.lap, (v) => set('lap', v), { min: 50, max: 500, step: 10, unit: ' m' }))),
-    h('p', { class: 'muted small' }, `Chaque élève court ${DI.sec < 60 ? `${DI.sec} s` : `${DI.sec / 60} min`} à ${DI.pct} % de sa VMA. Même distance = même plot.`),
-    h('div', { class: 'vmgroups' }, [...groups.entries()].sort((a, b) => b[0] - a[0]).map(([d, xs]) => h('div', { class: 'vmgroup' },
-      h('div', { class: 'vmgd' }, h('b', null, `${d} m`), DI.sec >= 60 ? h('span', null, inLaps(d, DI.lap)) : null),
+      byLap ? null : h('div', { class: 'seg' }, [[15, '15 s'], [30, '30 s'], [60, '1 min'], [120, '2 min'], [180, '3 min'], [360, '6 min']].map(([v, l]) => h('button', { type: 'button', class: DI.sec === v ? 'on' : '', onClick: () => set('sec', v) }, l))),
+      byLap ? null : optRow('Tour de terrain', stepper('Tour', DI.lap, (v) => set('lap', v), { min: 50, max: 500, step: 10, unit: ' m' }))),
+    h('p', { class: 'muted small' }, byLap ? `Temps pour faire un tour de ${DI.lap} m à ${DI.pct} % de sa VMA. Même temps = même groupe.` : `Chaque élève court ${DI.sec < 60 ? `${DI.sec} s` : `${DI.sec / 60} min`} à ${DI.pct} % de sa VMA. Même distance = même plot.`),
+    h('div', { class: 'vmgroups' }, [...groups.entries()].sort((a, b) => (byLap ? a[0] - b[0] : b[0] - a[0])).map(([d, xs]) => h('div', { class: 'vmgroup' },
+      h('div', { class: 'vmgd' }, byLap ? [h('b', null, fmtSec(d)), h('span', null, 'par tour')] : [h('b', null, `${d} m`), DI.sec >= 60 ? h('span', null, inLaps(d, DI.lap)) : null]),
       h('div', { class: 'vmgn' }, xs.map((x) => h('span', null, studentLabel(x), h('small', null, ` ${VM.fmtKmh(res[x.id].vma)}`))))))));
 }
 function allures(c) {
   const pcts = [60, 70, 80, 90, 100, 110], secs = [[30, '30 s'], [60, '1 min'], [120, '2 min'], [180, '3 min'], [360, '6 min']];
+  const byLap = (DI.mode || 'tour') === 'tour';
+  const laps = [1, 2, 3, 4, 5];
   return h('div', { class: 'scroll grow listpad vmall' },
+    h('div', { class: 'row wrap', style: { alignItems: 'center', gap: '10px', marginBottom: '8px' } }, modeSeg(),
+      byLap ? optRow('Tour de terrain', stepper('Tour', DI.lap, (v) => { DI.lap = v; saveDI(); render(); }, { min: 50, max: 500, step: 10, unit: ' m' })) : null),
     c && !c.free ? classDistances(c) : null,
     optRow('VMA', stepper('VMA', T.vma, (v) => { T.vma = v; render(); }, { min: 6, max: 22, step: 0.5, text: `${VM.fmtKmh(T.vma)} km/h` })),
-    h('table', { class: 'edit vmtab' }, h('thead', null, h('tr', null, h('th', null, '% VMA'), h('th', null, 'Vitesse'), secs.map(([, l]) => h('th', null, l)))),
-      h('tbody', null, pcts.map((p) => h('tr', { class: p === 100 ? 'hl' : '' }, h('th', null, `${p} %`), h('td', null, `${VM.fmtKmh(Math.round(T.vma * p) / 100)} km/h`), secs.map(([sec]) => h('td', null, `${VM.allure(T.vma, p, sec)} m`)))))),
-    h('p', { class: 'muted small' }, 'Distances arrondies à 5 m.'));
+    byLap ? h('table', { class: 'edit vmtab' }, h('thead', null, h('tr', null, h('th', null, '% VMA'), h('th', null, 'Vitesse'), laps.map((n) => h('th', null, `${n} tour${n > 1 ? 's' : ''} (${n * DI.lap} m)`)))),
+      h('tbody', null, pcts.map((p) => h('tr', { class: p === 100 ? 'hl' : '' }, h('th', null, `${p} %`), h('td', null, `${VM.fmtKmh(Math.round(T.vma * p) / 100)} km/h`), laps.map((n) => h('td', null, fmtSec(lapTime(T.vma, p, n * DI.lap))))))))
+      : h('table', { class: 'edit vmtab' }, h('thead', null, h('tr', null, h('th', null, '% VMA'), h('th', null, 'Vitesse'), secs.map(([, l]) => h('th', null, l)))),
+        h('tbody', null, pcts.map((p) => h('tr', { class: p === 100 ? 'hl' : '' }, h('th', null, `${p} %`), h('td', null, `${VM.fmtKmh(Math.round(T.vma * p) / 100)} km/h`), secs.map(([sec]) => h('td', null, `${VM.allure(T.vma, p, sec)} m`)))))),
+    h('p', { class: 'muted small' }, byLap ? 'Temps à respecter pour chaque tour (au plot de départ).' : 'Distances arrondies à 5 m.'));
 }

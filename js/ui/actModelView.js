@@ -19,7 +19,9 @@ function modelFor(name) {
 registerView('actModel', (r) => {
   const name = r.act || 'Activité';
   const M = modelFor(name);
-  const tab = MODEL_LEVELS.some(([k]) => k === r.tab) ? r.tab : MODEL_LEVELS[0][0];
+  // 2.4 : niveaux sans évaluation grisés ; à l'ouverture, le premier niveau qui a une évaluation
+  const hasEval = (k) => evalModelsFor(app.repo, name, k).length > 0;
+  const tab = MODEL_LEVELS.some(([k]) => k === r.tab) ? r.tab : (MODEL_LEVELS.find(([k]) => hasEval(k)) || MODEL_LEVELS[0])[0];
   M.levels ??= {};
   const L = M.levels[tab] || emptyLevel();
   const commit = async (fn) => { fn(L); M.levels[tab] = L; await saveActModel(app.repo, M); };
@@ -44,8 +46,12 @@ registerView('actModel', (r) => {
 
   // Rôles (Certificat de rôle)
   const roles = L.roles || defaultRoles(name);
-  const rolesBody = [h('div', { class: 'col' }, roles.map((ro) => h('div', { class: 'listrow' }, icon(KINDS[ro.kind]?.icon || 'whistle', 18),
-    h('div', { class: 'grow' }, h('b', null, ro.label), h('div', { class: 'muted small' }, (ro.levels || []).join(' → ')))))),
+  // 2.4 : rôles détaillés et en couleurs : type, les 4 niveaux (du plus simple au plus expert), les critères
+  const LVC = ['na', 'ec', 'ac', 'de'];
+  const rolesBody = [h('div', { class: 'amroles' }, roles.map((ro) => h('article', { class: `amrole k-${ro.kind || 'arbitre'}` },
+    h('header', null, h('span', { class: 'amrico' }, icon(KINDS[ro.kind]?.icon || 'whistle', 20)), h('b', null, ro.label), h('span', { class: 'amrkind' }, KINDS[ro.kind]?.label || '')),
+    h('div', { class: 'amrlv' }, (ro.levels || []).map((l, i) => h('span', { class: `lvchip ${LVC[i] || ''}` }, h('small', null, String(i + 1)), l))),
+    (ro.criteria || []).length ? h('ul', { class: 'amrcrit' }, ro.criteria.map((c) => h('li', null, h('b', null, `${c.name} : `), c.text))) : null))),
   h('div', { class: 'row wrap' }, btn('Modifier les rôles…', { icon: 'edit', cls: 'small', onClick: () => rolesDialog(roles, async (v) => { await commit((x) => { x.roles = v; }); render(); }) }),
     L.roles ? btn('Revenir aux rôles par défaut', { cls: 'small soft', onClick: async () => { await commit((x) => { x.roles = null; }); render(); } }) : null),
   h('p', { class: 'muted small' }, 'Repris dans le Certificat de rôle de l\'activité quand vous la créez dans une classe de ce niveau.')];
@@ -61,7 +67,7 @@ registerView('actModel', (r) => {
   const text = (k, ph) => h('textarea', { class: 'sqta', rows: 3, placeholder: ph, 'data-fid': `am-${k}-${tab}`, value: L[k] || '', onChange: (e) => commit((x) => { x[k] = e.target.value; }) });
   const gallery = (imgs) => (imgs.length ? h('div', { class: 'sqimgs' }, imgs.map((src) => h('button', { type: 'button', class: 'sqimgbtn', onClick: () => viewImage(src) }, h('img', { src, alt: '', loading: 'lazy' })))) : h('p', { class: 'muted small' }, 'Pas de diapositive du Parcours de formation pour cette activité.'));
 
-  return toolScreen(r, { title: `Modèle · ${name}`, sub: 'Un onglet par niveau', tabs: MODEL_LEVELS, fallback: () => go('settings', { tab: 'models' }),
+  const screenNode = toolScreen({ ...r, tab }, { cls: 'actmodel', title: `Modèle · ${name}`, sub: 'Un onglet par niveau', tabs: MODEL_LEVELS, fallback: () => go('settings', { tab: 'models' }),
     menu: h('span'),
     body: h('div', { class: 'scroll grow listpad sqpage', 'data-keep': `am-${tab}` },
       sec('evals', 'Évaluations', `${evals.length}`, evalBody),
@@ -69,6 +75,9 @@ registerView('actModel', (r) => {
       sec('teams', 'Équipes, clubs, duos, groupes', own ? 'propres à l\'activité' : 'préréglage', teamsBody),
       sec('secu', 'Sécurité', secu.length ? 'Parcours de formation' : '', [text('secu', 'Consignes de sécurité à ajouter…'), gallery(secu)]),
       sec('fps', 'Forme de pratique scolaire (FPS)', fps.length ? 'Parcours de formation' : '', [text('fps', 'Détails de la FPS…'), gallery(fps)])) });
+  // onglets de niveau : une couleur par niveau, grisés quand il n'y a pas d'évaluation
+  screenNode.querySelectorAll('.toolbar .seg button').forEach((b, i) => { const k = MODEL_LEVELS[i]?.[0]; if (!k) return; b.classList.add(`lvtab-${k}`); if (!hasEval(k)) { b.classList.add('noeval'); b.title = 'Pas d\'évaluation pour ce niveau'; } });
+  return screenNode;
 });
 
 /** Rôles : libellé et 4 niveaux par rôle ; ajouter / retirer un rôle. */

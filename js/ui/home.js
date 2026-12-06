@@ -93,17 +93,18 @@ function toolsTab() {
   const free1st = (a, b) => !!b[1].free - !!a[1].free;
   const specific = [...new Set(TOOL_GROUPS.flatMap((g) => g.tools))];
   // 2.2 : les outils du carnet (non libres) forment une grille compacte sous les outils libres, une ligne par outil
+  // 2.4 : deux sections d'outils libres, puis une 3e, repliée, avec tous les outils du carnet de classe (non cliquables)
   const section = (title, items, cls = '') => {
-    if (!items.length) return [];
-    const free = items.filter(([, t]) => t.free), only = items.filter(([, t]) => !t.free);
-    return [h('h3', { class: `toolsec ${cls}` }, title),
-      free.length ? h('div', { class: `tooltiles big ${cls}` }, free.map(tile)) : null,
-      only.length ? h('div', { class: 'tooltiles big compact' }, only.map(tile)) : null];
+    const free = items.filter(([, t]) => t.free);
+    return free.length ? [h('h3', { class: `toolsec ${cls}` }, title), h('div', { class: `tooltiles big ${cls}` }, free.map(tile))] : [];
   };
+  const onlyCls = [...pick(TOOL_SECTIONS.all), ...pick(specific)].filter(([, t]) => !t.free);
   return h('div', { class: 'scroll grow listpad', 'data-keep': 'tools' },
     ...section('Favoris', pins.filter((k) => TOOLS[k]).map((k) => [k, TOOLS[k]]), 'fav'),
     ...section('Pour toutes les activités', pick(TOOL_SECTIONS.all).sort(free1st)),
-    ...section('Spécifiques à une activité', pick(specific).sort(free1st)), // 2.1 : outils du carnet en dernier, plus pâles
+    ...section('Spécifiques à une activité', pick(specific).sort(free1st)),
+    onlyCls.length ? h('details', { class: 'clstools' }, h('summary', null, h('b', null, `Outils du carnet de classe (${onlyCls.length})`), h('span', { class: 'muted small' }, ' · à ajouter dans le carnet de bord d\'une classe')),
+      h('div', { class: 'tooltiles big compact' }, onlyCls.map(tile))) : null,
     h('p', { class: 'muted small' }, 'Les outils libres s\'utilisent sans classe. L\'évaluation, elle, se trouve dans le carnet de bord de chaque classe.'));
 }
 

@@ -501,3 +501,47 @@ export function copyIntoEvaluation(ev, set) {
   for (const [sid, st] of Object.entries(set.status)) if (evIds.has(sid)) statuses[sid] = st;
   return { statuses };
 }
+
+// ---------- 2.4 · Groupements : équipes, duos, groupes / troupes, clubs (2 équipes rassemblées) ----------
+export const GROUP_KINDS = { equipes: 'Équipes', duos: 'Duos', groupes: 'Groupes', clubs: 'Clubs' };
+/** Type d'un groupement (les anciennes compositions sont des « équipes » ou des « clubs »). */
+export const kindOf = (set) => (set.mode === 'clubs' ? 'clubs' : set.kind || 'equipes');
+/** « Troupes » en danse et en acrosport (activités artistiques), « Groupes » ailleurs. */
+export const kindLabel = (set, actName = '') => (kindOf(set) === 'groupes' && /danse|acro|cirque|art du/i.test(actName) ? 'Troupes' : GROUP_KINDS[kindOf(set)]);
+const unitName = { equipes: 'Équipe', duos: 'Duo', groupes: 'Groupe' };
+/**
+ * Convertit (sur une copie) un groupement en un autre type.
+ * Duos : les élèves de chaque équipe sont pris deux par deux (un élève restant rejoint le dernier duo).
+ * Clubs : chaque équipe devient un club (2 équipes) ; depuis des clubs : chaque club devient une équipe.
+ */
+export function convertSet(set, to) {
+  const from = kindOf(set);
+  if (from === to) return set;
+  if (from === 'clubs') clubsToTeams(set);
+  if (to === 'clubs') { // 2.4 : un club = 2 équipes rassemblées (équipes 1 + 2 → club 1, 3 + 4 → club 2…)
+    set.kind = 'equipes';
+    const teams = teamsOnly(set);
+    set.clubs = []; set.teams = [];
+    for (let i = 0; i < teams.length; i += 2) {
+      const [t1, t2] = [teams[i], teams[i + 1]];
+      const club = { id: uid(), name: `Club ${set.clubs.length + 1}`, color: t1.color };
+      set.clubs.push(club);
+      const e1 = newTeam({ name: t1.name || 'Équipe 1', color: t1.color, kind: 'team', clubId: club.id, rank: 1 }); e1.members = t1.members.slice();
+      const e2 = newTeam({ name: t2?.name || 'Équipe 2', color: t2?.color || t1.color, kind: 'team', clubId: club.id, rank: 2 }); e2.members = t2 ? t2.members.slice() : [];
+      set.teams.push(newTeam({ name: 'Club', color: t1.color, kind: 'pool', clubId: club.id, rank: 0 }), e1, e2);
+    }
+    set.mode = 'clubs';
+    return set;
+  }
+  if (to === 'duos') {
+    const members = teamsOnly(set).flatMap((t) => t.members);
+    const pool = set.teams.filter((t) => !teamsOnly(set).includes(t));
+    const duos = [];
+    for (let i = 0; i < members.length; i += 2) duos.push(members.slice(i, i + 2));
+    if (duos.length > 1 && duos.at(-1).length === 1) duos.at(-2).push(...duos.pop());
+    set.teams = [...pool, ...duos.map((m, i) => { const t = newTeam({ name: `Duo ${i + 1}`, color: VEST_COLORS[i % VEST_COLORS.length]?.id }); t.members = m; return t; })];
+  }
+  set.kind = to;
+  teamsOnly(set).forEach((t, i) => { if (/^(Équipe|Duo|Groupe|Troupe)\s*\d+$/.test(t.name || '')) t.name = `${unitName[to]} ${i + 1}`; });
+  return set;
+}

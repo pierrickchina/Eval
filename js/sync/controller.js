@@ -33,6 +33,19 @@ export class SyncController {
     window.addEventListener('offline', () => { if (this.connected) this.setState('offline'); });
     setInterval(() => { if (this.connected && navigator.onLine && ((repo.getMeta('settings', {}) || {}).autoSync !== false)) this.syncNow(); }, 5 * 60 * 1000);
     this.setState(this.connected ? (navigator.onLine ? (repo.pendingCount() ? 'pending' : 'synced') : 'offline') : 'local');
+    // 2.4 : à l'ouverture de l'appli, et quand on la quitte (écran éteint, autre appli), on synchronise si possible
+    if (this.connected && navigator.onLine) setTimeout(() => this.syncNow(), 2500);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && this.connected && repo.pendingCount()) this.syncNow(); });
+  }
+
+  /** Se déconnecter : les données restent dans l'appareil et dans le Drive, la synchronisation s'arrête. */
+  async disconnect() {
+    try { if (this.auth.accessToken && window.google?.accounts?.oauth2) google.accounts.oauth2.revoke(this.auth.accessToken, () => {}); } catch { /* */ }
+    this.auth.invalidate();
+    await this.repo.setMeta('driveConnected', false);
+    this.setState('local');
+    toast('Déconnecté de Google Drive. Vos données restent dans la tablette et dans votre Drive.');
+    render();
   }
 
   get connected() { return !!this.repo.getMeta('driveConnected'); }
@@ -68,7 +81,7 @@ export class SyncController {
     this.setState('syncing');
     try {
       if (!this.auth.hasValidToken()) await this.auth.token({ interactive: false }).catch((e) => {
-        throw new Error('Reconnexion à Google nécessaire : ouvrez Réglages › Données et touchez « Se connecter à Google Drive ». (' + e.message + ')');
+        throw new Error('Reconnexion à Google nécessaire : Réglages › Sauvegarde › « Se connecter à Google Drive ». (' + e.message + ')');
       });
       let res = await this.engine.run();
       while (res.status === 'conflicts') {

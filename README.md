@@ -25,6 +25,21 @@ L'installation en PWA, le mode hors connexion et la connexion Google exigent une
 
 Netlify, Cloudflare Pages ou tout hébergement statique HTTPS conviennent aussi.
 
+### Nouveautés de la version 2.4
+- **Menu ☰** (en haut à gauche, partout) : Accueil, classes, AS, outils libres, et « Vous êtes ici » (le chemin jusqu'à l'écran). **Précédent remonte l'arborescence** (partie → accueil de l'outil → classe → accueil).
+- **Accueil d'outil + onglets temporaires** (4 au plus, ✕ pour fermer) : Mario Kart (« Nouvelle course V1 / V2 / V3 »), Kabaddi, Tournoi, Défi de classe, Équipes et groupes.
+- **📌 Ajouter à la séance** (outils ouverts depuis une classe) : aujourd'hui, ou une séance de la séquence ; l'outil apparaît dans la Séance du jour.
+- **Carnet** : activité en cours ★ en grand en haut (choisie à la main, sinon la dernière utilisée) ; onglets Carnet · Séance du jour · Évaluation · Notes · Résultats · Oublis ; Notes et Résultats ouverts sur l'activité en cours.
+- **Circuit training** : chrono avec un seul menu de circuits (« Libre » par défaut) et l'aperçu du circuit ; circuits triables ; onglet **Coaching** = les tableaux « 8 / 12 minutes Workout en fonction d'un projet » (mêmes colonnes, couleurs et termes), en **Consulter** ou **À remplir** (« Vérifier » colore en vert / rouge), coach et sportif facultatifs, exercices choisis, durée réelle ; onglet **Séances coaching**.
+- **Équipes et groupes** (outil du carnet) : Équipes, Duos, Groupes / Troupes, Clubs (2 équipes rassemblées), « Convertir en… ».
+- **Raquettes** : un inventaire commun au collège (outil libre « Raquettes ») ; dans une classe, onglets Prêt du jour · Inventaire, raquette suivante libre proposée.
+- **Test VMA** : allures « par tour de 180 m » ou « par distance ». **Défi de classe** : accueil, onglets, groupes en couleurs. **Zones de chute** : deux côtés avec score, « +1 faute de l'adversaire », Simple / Double.
+- **Stratégie** (icône cavalier) : onglets Classe (récapitulatif imprimable, un élève → « Jouer contre »), Fiche (la fiche verso telle quelle, mêmes symboles), Exemples, Données (2e point faible avec « + »).
+- **Séquence** : titre prérempli « Activité · niveau », rubriques en couleurs, une séance du plan ouvre bien l'onglet Séances.
+- **Réglages › Modèles** : une couleur pastel par modèle ; niveaux sans évaluation grisés, premier niveau évalué ouvert ; rôles détaillés (niveaux en couleurs, critères).
+- **Outils libres** : 3e rubrique repliable « Outils du carnet de classe » (pour mémoire).
+- **Google Drive** : chacun son compte et son dossier PEPS, synchro automatique, rien à saisir. Le test guidé est retiré (la recherche de mise à jour reste).
+
 ### Nouveautés de la version 2.3
 - **Navigation** : bandeaux à la couleur de la classe (page de la classe et tous ses outils) ; fil d'Ariane « 4e A › Handball » (chaque mot ramène à son écran) ; Précédent : onglet de l'outil → outil → page de la classe (onglet ouvert) → Carnet de bord → accueil.
 - **AS** : bandeau fin en bas de l'accueil, nouveau logo (anneau terre cuite) ; **Compétitions** : l'équipe en visuel en haut, les inscrits en dessous (un appui = dans l'équipe), rôle par appui sur l'élève, bouton **Mot aux familles** qui demande alors les détails et liste les élèves convoqués.
@@ -219,21 +234,15 @@ Les données sont dans IndexedDB, séparées du code : une mise à jour n'y touc
 
 ## 2. Google Drive (sauvegarde et synchronisation)
 
-Les données vont dans un **dossier caché de l'application** de votre Drive (`drive.appdata`) : invisible dans « Mon Drive », limité à cette application. Il faut créer un identifiant gratuit une seule fois :
+Depuis la 2.4, **chaque utilisateur se connecte avec son propre compte Google** (Réglages › Sauvegarde › « Se connecter à Google Drive ») : ses données vont dans un dossier **PEPS** visible dans *son* Drive (fichier `peps-sauvegarde.json`). Personne ne partage le dossier de quelqu'un d'autre. L'autorisation demandée est `drive.file` : l'application ne voit **que les fichiers qu'elle a créés**, jamais le reste du Drive.
 
-1. <https://console.cloud.google.com> › créer un projet (ex. « Eval EPS »).
-2. *API et services › Bibliothèque* › activer **Google Drive API**.
-3. *Écran de consentement OAuth* › type **Externe**, renseigner le nom de l'application et votre e-mail. Laisser en mode **Test** et ajouter **votre adresse Google** comme utilisateur test.
-4. *Identifiants › Créer des identifiants › ID client OAuth* › type **Application Web**. Dans **Origines JavaScript autorisées**, mettre l'adresse de l'application **sans chemin** (ex. `https://votre-compte.github.io`). Pour des essais : `http://localhost:8765`.
-5. Copier l'**ID client** (`xxxx.apps.googleusercontent.com`) dans *Réglages › Données et synchronisation*, puis **Se connecter à Google Drive**.
-
-Sur chaque nouvel appareil : mêmes réglages (adresse + ID client), puis connexion ; les données sont restaurées depuis Drive.
+L'identifiant de l'application (ID client OAuth, public) est intégré (`DEFAULT_CLIENT_ID` dans `js/sync/drive.js`) : rien à saisir. Il vient du projet Google Cloud « PEPS » (écran de consentement **publié en production**, page de confidentialité `confidentialite.html`, origine autorisée `https://pierrickchina.github.io`). Pour un autre hébergement : ajouter son origine dans *Identifiants › ID client* du projet Google Cloud.
 
 **Comportement :**
 - Les modifications sont toujours enregistrées en local d'abord ; la synchro part automatiquement (4 s après une modification, au retour du réseau, et toutes les 5 min).
 - État affiché en permanence : *Synchronisé · Modifications en attente · Synchronisation en cours · Erreur · Hors connexion*.
 - **Aucune donnée plus récente n'est jamais écrasée en silence.** Si le même élément a changé sur deux appareils, un dialogue propose : garder cette tablette, garder Drive, ou (évaluations) **fusionner cellule par cellule** en gardant la saisie la plus récente.
-- Mode « Test » de Google : la connexion doit être renouvelée de temps en temps (message explicite dans l'application) ; l'application continue de fonctionner normalement entre-temps.
+- La synchro part aussi à l'ouverture de l'application et quand on la quitte (modifications en attente). « Se déconnecter » révoque l'accès. La connexion peut être à renouveler de temps en temps (message explicite) ; l'application fonctionne normalement entre-temps.
 
 ## 3. Décisions de conception retenues
 
@@ -252,7 +261,7 @@ Le cahier des charges demandait de ne pas trancher en silence. Voici ce qui a é
 | 9 | **Prénom modifié** | L'évaluation garde le prénom figé à sa création ; l'historique individuel affiche le prénom actuel. |
 | 10 | **Années scolaires** | Champ « année scolaire » sur la classe + *Passer à l'année suivante* (copie avec les **mêmes identifiants d'élèves** : l'historique suit). |
 | 11 | **Annuler / rétablir** | 50 actions par évaluation ouverte (note, niveau, validation, statut, équipes, ajout/retrait d'élève, date). Vidé à la fermeture ; les données, elles, sont enregistrées en continu. Ctrl+Z / Ctrl+Y sur clavier. |
-| 14 | **Emplacement Drive** | Dossier caché de l'application (`drive.appdata`). |
+| 14 | **Emplacement Drive** | Dossier « PEPS » dans le Drive de chaque utilisateur (`drive.file`, 2.4). |
 | 15 | **Conflits** | Par enregistrement (classe, modèle, évaluation), avec fusion fine pour les évaluations. |
 | — | **Élève qui part** | Marqué « ancien élève » s'il a des résultats (sinon supprimé) ; son historique est conservé. |
 | — | **Élève arrivé en cours d'année** | Ajouté à la classe → présent dans les **nouvelles** évaluations seulement. |
@@ -265,7 +274,7 @@ Le cahier des charges demandait de ne pas trancher en silence. Voici ce qui a é
 ## 5. Tests
 
 ```bash
-node --test tests/*.test.mjs                               # 153 tests : calculs, synchro, import, équipes (mixité), tournois, bibliothèque, tables, temps…
+node --test tests/*.test.mjs                               # 175 tests : calculs, synchro, import, équipes (mixité), tournois, bibliothèque, tables, temps…
 python3 -m http.server 8765 &                              # puis, avec Playwright installé :
 node tests/e2e.mjs        # parcours complet dans Chromium, y compris rechargement HORS CONNEXION
 node tests/e2e2.mjs       # import xlsx/csv, élèves arrivés/partis, conflit Drive, restauration JSON
@@ -282,6 +291,7 @@ node tests/e2e11.mjs      # v1.10 : Kivaou, exercices et circuits, Mario Kart V2
 node tests/e2e14.mjs      # v1.13 : carnet replié, outils par activité, séance du jour, rotation, clubs, kabaddi, défi, rôles, résultats, export, actualiser
 node tests/e2e13.mjs      # v1.12 : accueil, outils, Retour unique, arbitrage, test VMA, boxe, oublis, sauvegarde, accueil d'un outil
 node tests/e2e15.mjs      # 2.0 : onglets et Retour, menu ⋮ commun, réglages + préréglage, genre et mixité, tirage repliable, interclasses, une page par écran
+node tests/e2e19.mjs      # 2.4 : menu ☰, Précédent dans l'arborescence, accueil d'outil + onglets, 📌 séance, ★ activité, défi, zones de chute, séquence, modèles
 ```
 (Si Playwright est installé globalement : `NODE_PATH=<dossier node_modules global> node tests/e2eN.mjs`.)
 

@@ -66,13 +66,13 @@ assert.ok(c1.activities[0].sequence.seances[0].doneAt);
 log('appel (inapte jusqu\'au…), brouillon, fin de séance : journal, S1 terminée, « à ajuster » gardé');
 
 // 3. Précédent : la page d'une classe ne se ferme pas toute seule vers l'accueil ; un outil revient en arrière
-await go('defi', A('ct')); await page.waitForSelector('.dftable');
+await go('defi', A('ct')); await page.waitForSelector('.instnew');
 await page.goBack(); await page.waitForTimeout(150);
 assert.equal((await route()).name, 'classPage', 'Précédent depuis un outil : retour à la classe');
 log('Précédent : outil → classe');
 
 // 4. Défi de classe : saisie, pourcentage et note
-await go('defi', A('ct')); await page.waitForSelector('.dftable');
+await go('defi', A('ct')); await page.click('.instnewbtn'); await page.waitForSelector('.dftable'); // 2.4 : accueil → Nouveau défi
 const inputs = page.locator('.dfin');
 assert.equal(await inputs.count(), 40, '8 exercices × 5 groupes');
 for (let i = 0; i < 5; i++) { await inputs.nth(i).fill('274'); await inputs.nth(i).press('Tab'); }
@@ -87,10 +87,12 @@ await page.click('text=Répartir au hasard');
 await page.waitForFunction(() => document.querySelectorAll('.bdcourt .schip').length === 6);
 log('terrains : 6 élèves présents répartis (absent et inapte exclus)');
 await go('raquettes', A('bd')); await page.waitForSelector('.rqtile');
-await page.click('text=Numéroter (A → Z)');
-await page.locator('.rqtile').first().click(); await page.click('.rqstate >> text=Dégradé');
-await page.click('.toolbar .seg >> text=Matériel'); await page.waitForSelector('text=À réparer ou remplacer (1)');
-log('raquettes : numéros, état au prêt, liste à réparer');
+await page.click('.topbar [aria-label="Options"]'); await page.click('.popmenu >> text=Numéroter les élèves sans numéro');
+await page.locator('.rqtile').first().click(); await page.click('.rqstate >> text=Abîmée');
+await page.click('.toolbar .seg >> text=Inventaire'); await page.waitForSelector('text=À surveiller, abîmées, cassées ou perdues (1)');
+// 2.4 : inventaire commun au collège, visible dans l'outil libre « Raquettes »
+await go('raquettes', { from: 'home', scope: 'free' }); await page.waitForSelector('text=À surveiller, abîmées, cassées ou perdues (1)');
+log('raquettes : numéros, état au prêt, inventaire commun (outil libre)');
 await go('volant', A('bd')); await page.waitForSelector('canvas.vzcourt');
 await page.waitForTimeout(100); await page.clock.runFor(200);
 const box = await page.locator('canvas.vzcourt').boundingBox();
@@ -99,18 +101,23 @@ assert.match(await page.textContent('.vzcount'), /3 volants/);
 log('zones de chute : 3 volants touchés, carte enregistrée');
 
 // 6. Circuit training : créer une séance, mode élève (sortie par appui long seulement)
-await go('circuit', A('ct', { tab: 'seance' })); await page.waitForSelector('.ctprojs');
-await page.click('.ctproj:has-text("Gain de puissance")'); await page.click('text=Proposer un circuit');
-await page.waitForSelector('.ctseance .excard');
-await page.click('text=Lancer dans le chrono'); await page.waitForSelector('.ctimer');
-assert.match(await page.textContent('select[aria-label="Circuit"]'), /Gain de puissance/);
-await go('circuit', A('ct', { tab: 'seance' })); await page.waitForSelector('.ctprojs');
+await go('circuit', A('ct', { tab: 'seance' })); await page.waitForSelector('.cttable'); // 2.4 : onglet Coaching, le tableau du projet
+assert.deepEqual(await page.locator('.cttable thead th').allTextContents(), ['', 'vitesse exécution', 'niveau exercice', 'nbre circuits', 'tps exercice', 'tps recup']);
+await page.click('.cttable tr:has-text("projet : gain de puissance")'); await page.click('.ctseance >> text=Proposer');
+await page.waitForSelector('.ctseance .ctpill');
+await page.click('text=Créer et lancer'); await page.waitForSelector('.ctimer');
+assert.match(await page.locator('select[aria-label="Circuit"] option:checked').textContent(), /Gain de puissance · 12 min/);
+assert.ok(await page.locator('.toolbar .seg >> text=Séances coaching').count(), 'onglet Séances coaching');
+await go('circuit', A('ct', { tab: 'seance' })); await page.click('.ctseance >> text=À remplir');
+await page.locator('.ctfill select').first().selectOption('explosif'); await page.click('text=Vérifier');
+assert.equal(await page.locator('.cttable td.ok').count(), 1); assert.equal(await page.locator('.cttable td.ko').count(), 14);
+log('coaching : tableau à remplir, « Vérifier » colore en vert / rouge');
 await page.click('text=Mode élève'); await page.waitForSelector('.ctstudent');
 await page.click('[aria-label="Retour"]'); await page.waitForTimeout(100);
 assert.equal(await page.locator('.ctstudent').count(), 1, 'Retour bloqué en mode élève');
 const q = page.locator('.ctquit'); const qb = await q.boundingBox();
 await page.mouse.move(qb.x + 10, qb.y + 10); await page.mouse.down(); await page.clock.runFor(1300); await page.mouse.up();
-await page.waitForSelector('.ctprojs');
+await page.waitForSelector('.ctstudent'); // le mode élève ne se quitte qu'avec le code enseignant
 log('circuit training : projet → circuit proposé → chrono ; mode élève verrouillé (appui long pour sortir)');
 
 // 7. Kivaou : GO pour tous, puis 21 minutes plus tard (veille simulée) → temps dépassé

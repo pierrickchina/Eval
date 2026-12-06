@@ -1,10 +1,14 @@
 // Google Drive : authentification (Google Identity Services) et accès au fichier de synchro.
-// Les données vont dans le dossier caché de l'application (scope drive.appdata) :
-// invisibles dans « Mon Drive », limitées à cette application.
+// 2.4 : les données vont dans un dossier « PEPS » visible dans « Mon Drive » de CHAQUE utilisateur (son propre compte).
+// Autorisation drive.file : PEPS ne voit que les fichiers qu'il a créés lui-même, rien d'autre du Drive.
 import { RemoteChangedError } from './engine.js';
 
-const SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
-const FILE_NAME = 'eps-eval-sync.json';
+const SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const FILE_NAME = 'peps-sauvegarde.json';
+const FOLDER_NAME = 'PEPS';
+const FOLDER_MIME = 'application/vnd.google-apps.folder';
+/** Identifiant du projet Google Cloud « PEPS » (public par nature : il identifie l'appli, pas l'utilisateur). */
+export const DEFAULT_CLIENT_ID = '436944841202-cdefrun38cqr7htc667hub3esb3reogc.apps.googleusercontent.com';
 const API = 'https://www.googleapis.com/drive/v3';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
 
@@ -35,7 +39,7 @@ export class GoogleAuth {
   /** interactive=true : affiche la fenêtre de consentement (geste de l'utilisateur requis). */
   async token({ interactive = false } = {}) {
     if (this.hasValidToken()) return this.accessToken;
-    const clientId = this.getClientId();
+    const clientId = this.getClientId() || DEFAULT_CLIENT_ID;
     if (!clientId) throw new Error('Identifiant client Google manquant (Réglages › Données).');
     await loadGis();
     if (!this.client || this.clientIdUsed !== clientId) {
@@ -68,9 +72,23 @@ export class DriveApi {
     return r;
   }
 
+  /** Dossier « PEPS » (créé au premier envoi). */
+  async _folder(create = false) {
+    if (this.folderId) return this.folderId;
+    const q = encodeURIComponent(`name='${FOLDER_NAME}' and mimeType='${FOLDER_MIME}' and trashed=false`);
+    const r = await this._fetch(`${API}/files?q=${q}&fields=files(id)&orderBy=createdTime&pageSize=5`);
+    const { files } = await r.json();
+    if (files?.[0]) return (this.folderId = files[0].id);
+    if (!create) return null;
+    const c = await this._fetch(`${API}/files?fields=id`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: FOLDER_NAME, mimeType: FOLDER_MIME }) });
+    return (this.folderId = (await c.json()).id);
+  }
+
   async _find() {
-    const q = encodeURIComponent(`name='${FILE_NAME}' and trashed=false`);
-    const r = await this._fetch(`${API}/files?spaces=appDataFolder&q=${q}&fields=files(id,md5Checksum,modifiedTime)&orderBy=createdTime&pageSize=5`);
+    const folder = await this._folder(false);
+    if (!folder) return null;
+    const q = encodeURIComponent(`name='${FILE_NAME}' and '${folder}' in parents and trashed=false`);
+    const r = await this._fetch(`${API}/files?q=${q}&fields=files(id,md5Checksum,modifiedTime)&orderBy=createdTime&pageSize=5`);
     const { files } = await r.json();
     return files?.[0] || null;
   }
@@ -90,7 +108,7 @@ export class DriveApi {
     const body = JSON.stringify(data);
     if (!f) {
       const b = 'epsboundary' + Math.random().toString(36).slice(2);
-      const multipart = `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: FILE_NAME, parents: ['appDataFolder'] })}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`;
+      const multipart = `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: FILE_NAME, parents: [await this._folder(true)] })}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`;
       await this._fetch(`${UPLOAD}/files?uploadType=multipart`, { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${b}` }, body: multipart });
     } else {
       await this._fetch(`${UPLOAD}/files/${f.id}?uploadType=media`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body });

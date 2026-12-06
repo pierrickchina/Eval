@@ -122,8 +122,7 @@ log('cadenas : durée totale verrouillée, les autres réglages s\'ajustent');
 
 // 5. Mario Kart V2 : cadeau
 await home(); await page.click('.toolbar .seg >> text=Outils'); await page.click('.tooltile.big:has-text("Mario Kart")');
-await page.click('.topbar [aria-label="Options"]'); await page.click('.popmenu >> text=Réglages');
-await page.click('.dlg .seg >> text=V2'); await page.click('.dlg-foot >> text=Enregistrer');
+await page.click('.instnewbtn:has-text("V2")'); // 2.4 : accueil → Nouvelle course V2
 await page.waitForSelector('.mkgift');
 await page.emulateMedia({ reducedMotion: 'reduce' });
 await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('eps-display') || '{}'); d.motion = 'reduced'; localStorage.setItem('eps-display', JSON.stringify(d)); });

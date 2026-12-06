@@ -100,7 +100,7 @@ assert.equal(await page.locator('.bdcourt .schip').count(), 2);
 log('Terrains : séances précédentes rangées par date, reprise d\'une répartition');
 
 // 6. Mario Kart : enregistrer la séance, la retrouver, la rouvrir
-await go('mariokart', A('ja')); await page.waitForSelector('.mkgrid');
+await go('mariokart', A('ja')); await page.click('.instnewbtn >> nth=0'); await page.waitForSelector('.mkgrid'); // 2.4 : accueil → Nouvelle course
 await page.locator('.mkbig').first().click(); await page.locator('.mkbig').first().click();
 await page.click('.topbar [aria-label="Options"]'); await page.click('.popmenu >> text=Enregistrer la séance et repartir à zéro');
 await page.waitForSelector('.toast:has-text("Séance enregistrée")');
@@ -141,11 +141,9 @@ log('AS : équipe en visuel, inscrits en dessous, rôle par appui, mot aux famil
 await go('settings', { tab: 'presets' }); await page.waitForSelector('.pracc');
 await go('settings', { tab: 'data' }); await page.waitForSelector('.bkdevice');
 assert.ok(await page.locator('text=Envoyer à mon autre appareil').count());
-await go('settings', { tab: 'general' }); await page.click('button:has-text("Test guidé de la version")');
-await page.waitForSelector('.guided .gtstep'); await page.locator('.gtstep input').first().check();
-assert.match(await page.textContent('.guided'), /1 \/ \d+ vérifié/);
-await page.click('.dlg-foot >> text=Fermer');
-log('Réglages : envoi à l\'autre appareil, test guidé (seulement depuis les réglages)');
+await go('settings', { tab: 'general' }); await page.waitForSelector('text=Rechercher une mise à jour'); // 2.4 : la mise à jour reste, le test guidé est retiré
+assert.equal(await page.locator('button:has-text("Test guidé de la version")').count(), 0);
+log('Réglages : envoi à l\'autre appareil, « Rechercher une mise à jour » (test guidé retiré)');
 
 // 10. Téléphone : pas de débordement horizontal
 await page.setViewportSize({ width: 390, height: 844 });

@@ -165,19 +165,19 @@ log('tables en duos : 5 duos (2 par table, le duo en trop rejoint la 1re table)'
 
 // 7. Mario Kart et Circuit training (outils libres)
 await home(); await page.click('.toolbar .seg >> text=Outils');
-await page.click('.tooltile.big:has-text("Mario Kart")'); await page.waitForSelector('.mkcard');
+await page.click('.tooltile.big:has-text("Mario Kart")'); await page.click('.instnewbtn >> nth=0'); await page.waitForSelector('.mkcard'); // 2.4 : accueil → Nouvelle course V1
 assert.equal(await page.locator('.mkcard').count(), 4);
 assert.equal(await page.locator('.mkcard >> nth=0 >> .mkb').count(), 0); // 1.11 : pas de bonus en V1
 await page.click('.mkcard >> nth=0 >> .mkbig'); await page.click('.mkcard >> nth=0 >> .mkbig');
 
 assert.equal(await page.locator('.mkcard >> nth=0 >> .mkbig b').textContent(), '2');
 await page.waitForTimeout(400); // laisser l'enregistrement se terminer avant de recharger
-await home(); await page.click('.toolbar .seg >> text=Outils'); await page.click('.tooltile.big:has-text("Mario Kart")'); await page.waitForSelector('.mkcard');
+await home(); await page.click('.toolbar .seg >> text=Outils'); await page.click('.tooltile.big:has-text("Mario Kart")'); await page.click('.sescard >> nth=0'); await page.waitForSelector('.mkcard');
 assert.equal(await page.locator('.mkcard >> nth=0 >> .mkbig b').textContent(), '2');
 log('Mario Kart : tours et bonus (liste MK), mémorisés après rechargement');
 await home(); await page.click('.toolbar .seg >> text=Outils');
 await page.click('.tooltile.big:has-text("Circuit")'); await page.waitForSelector('.ctimer');
-await page.click('.ctset .seg >> text=5 min Workout');
+await page.locator('.ctpicker').selectOption({ index: 1 }); // 2.4 : menu des circuits (5 min Workout 1 de l'équipe EPS)
 await page.click('.ctimer >> text=Démarrer');
 await page.waitForSelector('.ctimer.ph-prep');
 assert.ok((await page.locator('.cttotal').textContent()).includes('05:40'));

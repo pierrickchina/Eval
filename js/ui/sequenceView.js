@@ -25,9 +25,12 @@ const area = (obj, k, c, { rows = 2, ph = '', fid } = {}) => h('textarea', { cla
   onChange: (e) => { obj[k] = e.target.value; c.save(); } });
 
 /** Section repliable (sections ouvertes gardées pendant la séance d'utilisation). */
+// 2.4 : chaque rubrique a sa couleur discrète (bord + pastille), dans les tons de l'application
+const SEC_ICON = { fil: 'flag', plan: 'seq', profile: 'users', secu: 'aid', eval: 'check', fps: 'target' };
 function section(id, title, body, { count = '', always = false } = {}) {
   const open = always || V.open.has(id);
-  return h('section', { class: `panel sqsec ${open ? 'open' : ''}` },
+  title = h('span', { class: 'sqtitle' }, h('span', { class: 'sqico' }, icon(SEC_ICON[id] || 'note', 18)), title);
+  return h('section', { class: `panel sqsec sec-${id} ${open ? 'open' : ''}` },
     always ? h('h3', null, title) : h('button', { type: 'button', class: 'sqhead', 'aria-expanded': String(open), onClick: () => { if (open) V.open.delete(id); else V.open.add(id); render(); } },
       h('h3', null, title, count ? h('span', { class: 'sqcount' }, count) : null), icon(open ? 'up' : 'down', 20)),
     open ? body : null);
@@ -64,11 +67,12 @@ registerView('sequence', (r) => {
       h('p', null, 'Une séquence = un fil rouge et un plan de séances. La fiche de la séance du jour s\'affiche ensuite en premier dans la Séance du jour.'),
       box,
       h('div', { class: 'row', style: { justifyContent: 'center', flexWrap: 'wrap' } },
-        btn('Créer la séquence', { icon: 'plus', cls: 'primary', onClick: () => apply(() => { act.sequence = SQ.newSequence(st.n); }) }),
+        btn('Créer la séquence', { icon: 'plus', cls: 'primary', onClick: () => apply(() => { act.sequence = SQ.newSequence(st.n); act.sequence.title = [act.name, cls.level].filter(Boolean).join(' · '); }) }),
         btn('Importer (Trame EPS .docx ou fichier PEPS)', { icon: 'upload', onClick: () => importSeq(c) })),
       h('p', { class: 'muted small' }, 'Trame EPS préparée sur ordinateur : dans Google Docs, Fichier › Télécharger › Microsoft Word (.docx), puis importez le fichier ici.')));
   }
-  if (r.tab === 'seances' || r.sid) return screen(seancesTab(r, c, seq));
+  if (!seq.title) { seq.title = [act.name, cls.level].filter(Boolean).join(' · '); c.save(); } // 2.4 : titre prérempli « Activité · niveau »
+  if (r.tab === 'seances') return screen(seancesTab(r, c, seq)); // 2.4 : l'onglet décide (une séance ouverte change bien d'onglet)
   return screen(planTab(c, seq));
 });
 
@@ -94,7 +98,7 @@ function planTab(c, seq) {
   const secu = [...SECU_GENERALE, ...secuImages(act.name)];
   const fps = fpsImages(act.name, cls.level);
   return h('div', { class: 'scroll grow listpad sqpage', 'data-keep': 'sq-plan' },
-    section('fil', 'Fil rouge', [h('label', { class: 'field' }, 'Titre de la séquence', h('input', { type: 'text', 'data-fid': 'sq-title', value: seq.title || '', onChange: (e) => { seq.title = e.target.value; c.save(); render(); } })),
+    section('fil', 'Fil rouge', [h('label', { class: 'field' }, 'Titre de la séquence', h('input', { type: 'text', 'data-fid': 'sq-title', value: seq.title || '', placeholder: [act.name, cls.level].filter(Boolean).join(' · '), onChange: (e) => { seq.title = e.target.value; c.save(); render(); } })),
       area(seq, 'filRouge', c, { rows: 3, ph: 'Le fil rouge de la séquence…', fid: 'sq-fil' })], { always: true }),
     section('plan', 'Plan de séquence', planTable, { count: `${seq.seances.length} séances` }),
     profRows.length ? section('profile', 'Caractéristiques de la classe', [profRows.map(([k, l]) => h('div', { class: 'tdfl' }, h('b', null, l), h('span', null, prof[k]))),

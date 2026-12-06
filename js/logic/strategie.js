@@ -24,7 +24,7 @@ export const stratOf = (k) => STRAT.find((x) => x.k === k) || null;
 
 export function strategieOf(act) {
   act.strategie ??= { v: {}, faible: {} };
-  act.strategie.v ??= {}; act.strategie.faible ??= {};
+  act.strategie.v ??= {}; act.strategie.faible ??= {}; act.strategie.faible2 ??= {}; // 2.4 : 2e point faible
   return act.strategie;
 }
 /** Valeur suivante quand on touche une case : vide → 1 → 2 … → 5 → vide. */

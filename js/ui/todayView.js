@@ -9,6 +9,7 @@ import { studentLabel, genderRank } from '../data/schema.js';
 import { planBadges } from './badges.js';
 import { activitiesOf, TOOLS, toolColor, toolLabel, toolFits, hasTool } from '../logic/activities.js';
 import { useTool } from './carnet.js';
+import * as INST from './instances.js';
 import { teamsOnly, teamLabel, teamColorId, vestOf } from '../logic/teams.js';
 import { buzz } from './foundations.js';
 import { seg, heartbeat, setText } from './kit.js';
@@ -64,7 +65,7 @@ export function todayTab(cls) {
   // ---------- Fiche séance du jour (seulement ce qui est rempli) ----------
   const actPick = activitiesOf(cls).length > 1 ? h('select', { class: 'tdact', 'aria-label': 'Activité du jour', onChange: (e) => { T.actId = e.target.value; save(); render(); } },
     [...activitiesOf(cls)].sort((a, b) => lastUse(b) - lastUse(a)).map((a) => h('option', { value: a.id, selected: a.id === act?.id }, a.name))) : null;
-  const openSeq = (sid) => go('sequence', { from: 'classPage', classId: cls.id, scope: 'act', actId: act.id, ...(sid ? { sid } : {}) });
+  const openSeq = (sid) => go('sequence', { from: 'classPage', classId: cls.id, scope: 'act', actId: act.id, ...(sid ? { tab: 'seances', sid } : {}) });
   const line = (label, v) => (SQ.isFilled(v) ? h('div', { class: 'tdfl' }, h('b', null, label), h('span', null, v)) : null);
   const ficheBody = () => {
     const f = se?.fiche || SQ.emptyFiche();
@@ -163,13 +164,18 @@ export function todayTab(cls) {
 
   // 2.3 · Outils de la séance : raccourcis vers les outils choisis pour aujourd'hui (ajoutés au carnet au besoin)
   T.tools ??= [];
-  const linked = T.tools.filter((x) => TOOLS[x.type] && activitiesOf(cls).some((a) => a.id === x.actId));
+  // 2.4 · AS : Équipes et Tournoi sont d'office dans la séance (l'appel fait la liste des présents)
+  if (cls.as && act && !T.asTools) { T.asTools = true; for (const type of ['equipes', 'tournoi']) if (!T.tools.some((x) => x.type === type && x.actId === act.id)) T.tools.push({ type, actId: act.id }); }
+  // 2.4 : + ce qui a été préparé pour la séance de la séquence (📌 « Ajouter à la séance… » dans un outil)
+  const linked = INST.pinnedFor(cls, act).filter((x) => TOOLS[x.type] && activitiesOf(cls).some((a) => a.id === x.actId));
   const toolsPanel = foldPanel('tools', 'Outils de la séance', { cls: 'tdtools',
     mini: linked.length ? h('b', { class: 'mcmini' }, String(linked.length)) : null,
     body: h('div', { class: 'tdtoolgrid' },
       linked.map((x) => { const a = activitiesOf(cls).find((y) => y.id === x.actId);
-        return h('button', { type: 'button', class: 'tdtool', style: tintVars(toolColor(x.type)), onClick: () => useTool(cls, a, x.type) },
-          icon(TOOLS[x.type].icon, 22), h('span', { class: 'tdtoolt' }, h('b', null, toolLabel(x.type)), h('small', null, toolStatus(cls, a, x.type) || a.name))); }),
+        const openIt = () => (x.params ? go(TOOLS[x.type].route, { from: 'classPage', classId: cls.id, scope: 'act', actId: a.id, ...x.params }) : useTool(cls, a, x.type));
+        return h('button', { type: 'button', class: 'tdtool', style: tintVars(toolColor(x.type)), onClick: openIt },
+          icon(TOOLS[x.type].icon, 22), h('span', { class: 'tdtoolt' }, h('b', null, x.label || toolLabel(x.type)),
+            h('small', null, [x.label ? toolLabel(x.type) : null, toolStatus(cls, a, x.type), x.fromSeance ? `prévu S${x.fromSeance}` : null].filter(Boolean).join(' · ') || a.name))); }),
       act ? h('button', { type: 'button', class: 'tdtool add', onClick: () => addTodayTool(cls, act) }, icon('plus', 22), h('b', null, 'Outil')) : null) });
   const done = SQ.journalOf(cls).some((j) => j.date === todayISO() && j.actId === (act?.id || null));
   return h('div', { class: 'today grow' },

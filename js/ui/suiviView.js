@@ -64,6 +64,8 @@ function bonusDialog(cls, act, kind, e) {
 
 // ---------- Onglet « Résultats » d'une classe ----------
 
+/** 2.4 : l'onglet Résultats s'ouvre sur l'activité en cours. */
+export function presetResultsActivity(actId) { V.actId = actId; }
 export function resultsTab(cls) {
   const hasLadder = (a) => Object.values(a.ladders || {}).some((L) => L.sessions?.length);
   const hasKv = (a) => a.kivaou?.sessions?.some((s) => s.groups.some((g) => g.end));

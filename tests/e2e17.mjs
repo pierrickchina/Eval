@@ -44,7 +44,8 @@ assert.equal(await tt.locator('.tooltile:has-text("Séquence")').count(), 0, 'la
 log('carnet : « Nouvelle évaluation » et « Séquence » dans le bandeau de l\'activité');
 
 // 2. Stratégie : valeurs 1 à 5, point fort déduit, point faible, exemples
-await tt.locator('.tooltile:has-text("Stratégie")').click(); await page.waitForSelector('.sttab');
+await tt.locator('.tooltile:has-text("Stratégie")').click(); await page.waitForSelector('.strecards'); // 2.4 : onglet Classe d'abord
+await page.click('.toolbar .seg >> text=Données'); await page.waitForSelector('.sttab');
 const row0 = page.locator('.sttab tbody tr').first();
 for (let i = 0; i < 4; i++) await row0.locator('.stval').nth(2).click(); // jeu fort : 4
 await row0.locator('.stval').nth(0).click(); await row0.locator('.stval').nth(0).click(); // régulier : 2
@@ -54,10 +55,15 @@ await row0.locator('select.stselect').selectOption('serv');
 let c = await cls(ids.c);
 assert.deepEqual(c.activities[0].strategie.v[ids.s[0]], { fort: 4, reg: 2 });
 assert.equal(c.activities[0].strategie.faible[ids.s[0]], 'serv');
-await row0.locator('.stname').click(); await page.waitForSelector('.dlg .stcard.fort');
+await row0.locator('.stplus').click(); await row0.locator('select.stselect').nth(1).selectOption('effet'); // 2.4 : 2e point faible
+c = await cls(ids.c); assert.equal(c.activities[0].strategie.faible2[ids.s[0]], 'effet');
+assert.equal(await row0.locator('.stname').count(), 0); // Données : les prénoms ne s'ouvrent pas
+await page.click('.toolbar .seg >> text=Classe'); await page.locator('.strecard').first().click(); await page.waitForSelector('.dlg .stcard.fort');
+assert.equal(await page.locator('.dlg .stcard.faible').count(), 2);
 assert.match(await page.textContent('.dlg'), /je bloque, raquette devant moi/);
 assert.match(await page.textContent('.dlg'), /j'attaque dès la remise en jeu/);
 await page.click('.dlg >> text=Fermer');
+await page.click('.toolbar .seg >> text=Fiche'); assert.equal(await page.locator('.stfrow:not(.head)').count(), 5); assert.equal(await page.locator('.stfkey img').count(), 5);
 await page.click('.toolbar .seg >> text=Exemples');
 await page.click('.stpick.fort:has-text("Effet")'); await page.waitForSelector('.stcard.fort');
 await page.click('.stpick.faible:has-text("Jeu placé")');

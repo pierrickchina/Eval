@@ -51,7 +51,8 @@ log('Précédent de la tablette : onglet secondaire → onglet principal (classe
 const menuOf = async (r) => { await go(r.name, r); await page.waitForSelector('.topbar [aria-label="Options"]'); await page.click('.topbar [aria-label="Options"]'); const t = await page.locator('.popmenu button').allTextContents(); await page.keyboard.press('Escape'); await page.mouse.click(5, 790); return t; };
 const A = (act, more = {}) => ({ from: 'classPage', classId: ids.c, scope: 'act', actId: ids[act], ...more });
 const rot = await menuOf({ name: 'rotation', ...A('hb') });
-const kab = await menuOf({ name: 'kabaddi', from: 'home', scope: 'free' });
+await go('kabaddi', { from: 'home', scope: 'free' }); await page.click('.instnewbtn'); await page.waitForSelector('.kbattack'); // 2.4 : une partie ouverte
+const kab = await menuOf({ ...(await route()) });
 for (const m of [rot, kab]) {
   const i = (l) => m.indexOf(l);
   assert.ok(i('Réglages…') >= 0 && i('Enregistrer comme préréglage') === i('Réglages…') + 1 && i('Aide') === m.length - 1, m.join(' | '));
@@ -70,7 +71,7 @@ await page.waitForFunction(() => /7 min/.test(document.querySelector('.topbar .c
 log('réglages de l\'outil + « enregistrer aussi comme préréglage » (rotation : 7 min)');
 await go('settings', { tab: 'presets' }); await page.waitForSelector('.pracc');
 const tools = await page.locator('.prhead b').allTextContents();
-for (const t of ['Chronomètre', 'Équipes', 'Tournoi', 'Interclasses', 'Tables', 'Rings', 'Rotation d\'ateliers']) assert.ok(tools.includes(t), `préréglage ${t}`);
+for (const t of ['Chronomètre', 'Équipes et groupes', 'Tournoi', 'Interclasses', 'Tables', 'Rings', 'Rotation d\'ateliers']) assert.ok(tools.includes(t), `préréglage ${t}`);
 assert.match(await page.textContent('.pracc:has-text("Rotation") .prtag'), /Personnalisé/);
 log('préréglages : chronomètre, équipes, interclasses, tables et rings en plus');
 
@@ -90,7 +91,7 @@ assert.equal(await page.locator('.tdname').count(), 0);
 await page.click('.tddraw.folded .btn'); await page.waitForSelector('.tdname');
 log('tirage au sort : la flèche replie le panneau, « Tirer » le rouvre avec le prénom');
 
-await go('equipes', A('hb')); await page.click('.toolbar >> text=Nouvelle composition'); await page.click('.dlg-foot >> text=Créer'); await page.waitForSelector('.tgrid');
+await go('equipes', A('hb')); await page.click('.toolbar >> text=Nouveau groupement'); await page.click('.dlg-foot >> text=Créer'); await page.waitForSelector('.tgrid');
 await page.click('.topbar [aria-label="Options"]'); await page.click('.popmenu >> text=Générer les équipes…');
 await page.fill('.dlg input[type=number] >> nth=0', '2');
 await page.click('.dlg .seg >> text=Mixité équilibrée');

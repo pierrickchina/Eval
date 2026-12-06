@@ -1,4 +1,4 @@
-# PEPS — fiche de reprise (état : version 2.3, 02/12/2026)
+# PEPS — fiche de reprise (état : version 2.4, 06/12/2026)
 
 À lire en premier dans une nouvelle conversation. Elle remplace l'historique.
 
@@ -92,9 +92,26 @@
 - **Séance du jour** : `cls.today.tools = [{ type, actId }]` (raccourcis, remis à zéro chaque jour) ; `carnet.useTool` exporté.
 - **Réglages** : `block()` dans tous les éditeurs de préréglages.
 - **Sauvegarde** : meta locale `safetyBackups` (3 copies, remplace `safetyBackup`), `restoreSafetyCopy(at)` ; `sendToOtherDevice()` ; meta locale `deviceName` (aussi dans l'export) ; `newestLocal()`.
-- **Test guidé** : `ui/guidedTest.js` (Réglages › Général, jamais automatique ; coches dans localStorage `eps-guided-<version>`).
+- **Test guidé** : retiré en 2.4 (« Rechercher une mise à jour » et l'info de version restent).
 - **Téléphone** : CSS `@media (max-width: 599px)` en fin de fichier ; harness `phone` (390 × 844).
 - **Pas fait (à rediscuter)** : clôture automatique des séances d'outils à la « Fin de séance ».
+
+## 3 quinquies. Ajouts de la 2.4
+- **Menu ☰** : `ui/drawer.js` (`openDrawer`, `menuButton`, `pathOf(route)`), ajouté par `decorateTopbar` ; Précédent ferme d'abord le menu.
+- **Arborescence** : `app.treeParent(r)` ; `back()` enlève `iid` / `tid` (retour à l'accueil de l'outil), puis remonte au parent (classe, accueil).
+- **Instances** : `ui/instances.js` — registre meta `inst:<outil>:<actId|free>` = `{ list, open }`, `instanceTabs` (Accueil + onglets ✕, 4 max), `toolScreen({ tabsNode })`. Mario Kart (`mk:<ctx>:<iid>`, 'main' = ancien état), Kabaddi (`kab:…`), Tournoi (`tid`), Défi (`iid` = id de la séance de défi), Équipes (`setId`).
+- **📌** `INST.pinButton(r, { type, iid, label, params })` (seulement depuis une classe, classe CSS `seapin`) → `cls.today.tools` ou `seance.tools` ; `INST.pinnedFor(cls, act)` lu par la Séance du jour (raccourci avec `params`). AS : Équipes et Tournoi d'office (`T.asTools`).
+- **Carnet** : `cls.currentActId` (★), `activities.currentAct(cls, evals)` ; onglets hub · today · eval (si l'activité a des évaluations) · notes · results · forgets ; `P.act` filtre les notes ; `suiviView.presetResultsActivity`.
+- **Multi-sélection** : `drag.attachDrag(…, { multi: true })` (Montée de niveau, Terrains).
+- **Équipes** : `teams.GROUP_KINDS`, `kindOf`, `kindLabel` (Troupes en danse / acro / cirque), `convertSet(set, to)` (clubs = équipes 1+2, 3+4…). Outil non libre, libellé « Équipes et groupes », bouton « Nouveau groupement ».
+- **Raquettes** : inventaire commun meta `raquettesInv` = `{ total, log[] }` (migré des classes), `RQ_STATES` ok / watch / bad / out / lost, `nextFree` ; outil libre = inventaire.
+- **Circuit training** : `CT_PRESETS` n'est plus affiché dans le chrono (encore utilisé par Réglages › Préréglages) ; `circuitPicker` (« Libre », optgroups Séances coaching / équipe EPS / Mes circuits, aperçu) ; tri `C.sort` (récents / nom / nb / axe ; `at` sur les circuits) ; onglet `seance` = Coaching (`projectTable(m)` : `COLS` avec couleurs, `F` = réponses « À remplir ») ; séances meta `ctCoaching` (`{ id, at, classId, minutes, project, axe, ids, coach, sportif }`), circuit `co:<id>` ; onglet `coachs` si non vide ; `presetCircuit(cfg)` (utilisé par Défi › « Ouvrir le chrono du défi »). Mode élève : projets 8 et 12 min (plus de niveaux WO8).
+- **VMA** : `DI.mode` 'tour' | 'dist' (localStorage `eps-vma-dist`), `lapTime`.
+- **Zones de chute** : `volantScore(M, kind)` ; `M.fouls { A, B }`, `M.log` (annuler) ; `D.sides` (noms) ; onglets simple / double (couloirs grisés en simple).
+- **Stratégie** : symboles de la fiche verso dans `img/strat/*.png` (repris de l'artefact de la fiche, à l'identique) ; onglets classe · fiche · exemples · donnees ; `strategie.faible2`.
+- **Séquence** : `r.tab === 'seances'` seul décide de l'onglet (bug corrigé), titre prérempli ; couleurs par rubrique (`sec-<id>`).
+- **Modèles** : couleur pastel par ligne ; `actModel` ouvre le 1er niveau évalué, `.noeval` grisé.
+- **Drive** : `drive.file`, dossier « PEPS », `DEFAULT_CLIENT_ID` intégré (projet Google Cloud « PEPS » en production, `confidentialite.html`) ; synchro au démarrage et en quittant ; `controller.disconnect()`.
 
 ## 4. Outils (v2.0)
 - **Pour toutes les activités** : Évaluation, Chronomètre, Équipes, Tournoi, Interclasses, Rotation d'ateliers, Certificat de rôle.
@@ -111,7 +128,7 @@
 | Course d'orientation | Kivaou |
 
 - **Préréglages** (Réglages › Préréglages équipe EPS) : Chronomètre, Équipes, Tournoi, Interclasses, Rotation d'ateliers, Circuit training, Tables, Rings, Kivaou, Mario Kart, Kabaddi, Boxe française.
-- **Page d'une classe** : Carnet de bord (s'ouvre toujours dessus), Séance du jour (tri A → Z / par genre, tirage repliable), Oublis, Notes, Résultats. ⋮ › Exporter les notes (CSV).
+- **Page d'une classe** (2.4) : Carnet de bord (s'ouvre toujours dessus), Séance du jour, Évaluation (si l'activité en a), Notes, Résultats, Oublis. ⋮ › Exporter les notes (CSV).
 
 ## 5. Suite prévue
 - **À valider sur la tablette pendant la semaine de tests** : lisibilité de l'arbitre et des couleurs de tournoi de loin, thème « Sombre gymnase », sons VMA, portrait.
@@ -119,6 +136,7 @@
   - pack d'activité à partager entre collègues : il faut d'abord l'expliquer en détail à l'enseignant ;
   - Acrosport : fiche de figures et juge FIT / ART.
 - **Plus tard** : évaluation de course d'orientation reliée aux résultats de Kivaou (une grille, pas un nouvel outil) ; évaluation badminton.
+- **À valider (2.4)** : première connexion Google Drive réelle sur la tablette et le téléphone (chacun son compte), Coaching « À remplir » avec les élèves, Zones de chute avec score, impression du récapitulatif Stratégie.
 - **À valider (2.3)** : répartition Kivaou en vrai, Quick Share entre téléphone et tablette, lisibilité des bandeaux colorés.
 - **À valider (2.2)** : défi et relais Kivaou en vrai, lisibilité des tuiles compactes, import .docx de ses vraies trames.
 - **À venir (2.1)** : fichiers de séquences proposés d'après ses documents Drive, à importer lui-même (rien d'intégré à l'appli) ; bug « résultats qui se superposent » non reproduit (attendre une capture).
