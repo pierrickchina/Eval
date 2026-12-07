@@ -1,0 +1,115 @@
+// Banc de captures PEPS : données de démonstration, écrans en paysage, portrait ou téléphone, contrôle « une seule page ».
+// Serveur d'abord : python3 -m http.server 8765 (à la racine du dépôt)
+// node tools/harness.mjs <dossier> [paysage|portrait|both|phone] [filtre regex sur le nom des écrans]
+// Variables : PW_CHROME=<chemin de Chrome> (sinon le Chromium de Playwright), THEME=dark.
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const OUT = process.argv[2] || 'shots';
+const MODE = process.argv[3] || 'both';
+const FILTER = process.argv[4] || '';
+fs.mkdirSync(OUT, { recursive: true });
+const URL = 'http://127.0.0.1:8765/index.html';
+const browser = await chromium.launch(process.env.PW_CHROME ? { executablePath: process.env.PW_CHROME } : {});
+const sizes = MODE === 'both' ? [[1280, 800, 'L'], [800, 1280, 'P']] : MODE === 'portrait' ? [[800, 1280, 'P']] : MODE === 'phone' ? [[390, 844, 'T']] : [[1280, 800, 'L']];
+const report = [];
+for (const [w, hgt, tag] of sizes) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: hgt }, hasTouch: true, locale: 'fr-FR' });
+  const page = await ctx.newPage();
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+  await page.addInitScript((theme) => { localStorage.setItem('eps-skip-tour', '1'); localStorage.setItem('eps-skip-welcome', '1'); localStorage.setItem('eps-display', JSON.stringify({ motion: 'reduced', theme })); }, process.env.THEME || 'light');
+  await page.goto(URL); await page.waitForSelector('.toolbar .seg, .empty h2');
+  const ids = await page.evaluate(async () => {
+    const { newActivity } = await import('./js/logic/activities.js');
+    const T = await import('./js/logic/teams.js'); const TN = await import('./js/logic/tournament.js'); const IC = await import('./js/logic/interclasses.js');
+    const r = window.__app.repo; const uid = () => Math.random().toString(36).slice(2, 10);
+    const names = ['Ali', 'Bea', 'Cam', 'Dan', 'Eli', 'Fay', 'Gus', 'Hoa', 'Ines', 'Jul', 'Kim', 'Leo', 'Mia', 'Noa', 'Oscar', 'Paz', 'Quentin', 'Rose', 'Sami', 'Tess', 'Ugo', 'Vera', 'Wael', 'Yasmine'];
+    const c = { id: uid(), name: '4e A', level: '4e', color: '#cfe3ff', year: '2026-2027', students: names.map((f, i) => ({ id: uid(), first: f, initial: 'B', active: true, gender: i % 2 ? 'F' : 'G' })), createdAt: Date.now() };
+    const hb = newActivity('Handball', ['evaluation', 'equipes', 'tournoi', 'chrono', 'arbitre', 'rotation'], Date.now());
+    const set = T.newSet({ name: 'Leçon 1', date: '2026-11-20' });
+    for (let i = 0; i < 6; i++) { const t = T.addTeam(set); t.members = c.students.slice(i * 4, i * 4 + 4).map((s) => s.id); }
+    hb.equipes = { sets: [set] };
+    const teams = T.teamsOnly(set).map((t) => ({ id: uid(), name: T.teamLabel(set, t), color: t.color, teamId: t.id, members: t.members }));
+    const tn = TN.newTournament({ name: 'Tournoi du jour', date: '2026-11-28', teams, scope: 'act', ctx: { classId: c.id, actId: hb.id, setId: set.id } });
+    tn.matches[0].done = true; tn.matches[0].sa = 5; tn.matches[0].sb = 3;
+    hb.tournois = [tn];
+    const tt = newActivity('Tennis de table', ['evaluation', 'tables', 'montee'], Date.now() - 2000);
+    const bx = newActivity('Boxe française', ['evaluation', 'rings', 'boxefps', 'kabaddi'], Date.now() - 3000);
+    const du = newActivity('Duathlon', ['evaluation', 'vma', 'chrono', 'duathlon'], Date.now() - 9000);
+    const co = newActivity('Course d\'orientation', ['kivaou'], Date.now() - 9500);
+    const mk = newActivity('Jeux athlétiques', ['mariokart'], Date.now() - 9600);
+    const SQ = await import('./js/logic/sequence.js');
+    hb.sequence = SQ.newSequence(6); const s1 = hb.sequence.seances[0];
+    Object.assign(s1, { objectif: 'Conserver le ballon en progressant', situation: 'Match 4 c 4 + 2 jokers' });
+    Object.assign(s1.fiche, { but: 'Marquer en ayant fait au moins 3 passes', critere: '3 buts sur 5 possessions', deroule: [{ id: 'a', temps: '5′', quoi: 'Accueil, appel, sécurité', orga: 'Gradins', consignes: '' }, { id: 'b', temps: '10′', quoi: 'Échauffement passes', orga: 'Par 3, 1 ballon', consignes: 'Passe à hauteur de poitrine' }, { id: 'c', temps: '20′', quoi: 'Match 4 c 4 + 2 jokers', orga: '2 terrains', consignes: '3 passes avant de tirer' }] });
+    c.profile = { appui: 'Classe dynamique', vigilances: 'Bavardages', suivre: '' };
+    c.students[2].plans = ['PAP']; c.students[5].plans = ['PAI', 'PPS'];
+    c.activities = [hb, tt, bx, du, co, mk];
+    const bd = newActivity('Badminton', ['evaluation', 'terrains', 'raquettes', 'volant'], Date.now() - 9700); c.activities.push(bd);
+    const ct = newActivity('Circuit training', ['evaluation', 'circuit', 'defi'], Date.now() - 9800); c.activities.push(ct);
+    tt.strategie = { v: Object.fromEntries(c.students.slice(0, 10).map((x, i) => [x.id, { reg: 1 + (i % 5), place: 1 + ((i + 2) % 5), fort: 1 + ((i + 3) % 5), serv: 3, effet: 1 + ((i * 2) % 5) }])), faible: { [c.students[0].id]: 'serv' } };
+    c.today = { date: new Date().toISOString().slice(0, 10), status: { [c.students[0].id]: 'absent' } };
+    await r.save('classes', c);
+    const AS = await import('./js/logic/as.js');
+    const asc = AS.newASClass();
+    const fn = ['Ali', 'Bea', 'Cam', 'Dan', 'Eli', 'Fay', 'Gus', 'Hoa', 'Ines', 'Jul', 'Kim', 'Leo'];
+    const cl = ['6A', '5B', '4C', '3D'];
+    asc.students = fn.map((f, i) => ({ id: uid(), first: f, initial: 'Z', active: true, classe: cl[i % 4], gender: i % 3 ? 'G' : 'F', main: i % 2 ? 'Sport collectif' : ['Boxe', 'Yoga', 'Tennis de table'][i % 3], sec: i % 2 ? [i % 4 === 1 ? 'Futsal' : 'Handball'] : [], image: i !== 4, certifs: i === 1 ? { arbitre: { futsal: 'District' }, reporter: 'Établissement' } : undefined }));
+    const ap = AS.newAppel(asc, { sport: 'Futsal', cat: 'all' }); AS.applyAppel(asc, ap);
+    asc.asTeams = [{ ...AS.newTeam('Futsal', 'M'), date: '2026-12-02', lieu: 'Gymnase Jean-Jaurès', rdv: '12 h 30 au collège', members: asc.students.slice(0, 5).map((x, i) => ({ sid: x.id, roles: i ? [] : ['cap'] })) }];
+    await r.save('classes', asc); window.__asId = asc.id;
+    const made = IC.newInterclasses({ name: 'Interclasse Ultimate 4e', date: '2026-11-28', sport: 'ultimate', level: '4e', classes: ['4A', '4B', '4C', '4D', '4E'], shared: true, settings: { halfMin: 6, board: 'table' } });
+    made.ts[0].matches[0].done = true; made.ts[0].matches[0].sa = 4; made.ts[0].matches[0].sb = 2;
+    const ic = { id: uid(), type: 'interclasses', ...made }; await r.save('freetools', ic);
+    const made2 = IC.newInterclasses({ name: 'Interclasse Basket 3e', date: '2026-11-28', sport: 'basket', level: '3e', classes: ['3A', '3B', '3C', '3D'], shared: true, settings: { halfMin: 6, board: 'suivi' } });
+    const ic2 = { id: uid(), type: 'interclasses', ...made2 }; await r.save('freetools', ic2);
+    const ft = TN.newTournament({ name: 'Tournoi libre', date: '2026-11-28', teams: [0, 1, 2, 3].map((i) => ({ id: uid(), name: `Équipe ${i + 1}`, color: ['rouge', 'bleu-clair', 'jaune', 'vert'][i] })), scope: 'free' });
+    await r.save('freetools', { id: uid(), type: 'tournoi', t: ft });
+    return { as: window.__asId, bd: bd.id, ct: ct.id, c: c.id, hb: hb.id, tt: tt.id, bx: bx.id, du: du.id, co: co.id, mk: mk.id, tn: tn.id, ic: ic.id, ic2: ic2.id, ict: made.ts[0].id, ic2t: made2.ts[0].id, ft: ft.id };
+  });
+  const A = (act, more = {}) => ({ from: 'classPage', classId: ids.c, scope: 'act', actId: ids[act], ...more });
+  const routes = [
+    ['home', {}], ['home-outils', {}, async () => page.click('.seg button:has-text("Outils")')],
+    ['classe', ['classPage', { id: ids.c }]], ['classe-today', ['classPage', { id: ids.c, tab: 'today' }]], ['classe-results', ['classPage', { id: ids.c, tab: 'results' }]],
+    ['classe-forgets', ['classPage', { id: ids.c, tab: 'forgets' }]], ['classe-notes', ['classPage', { id: ids.c, tab: 'notes' }]],
+    ['tournoi-liste', ['tournoi', A('hb')]], ['tournoi-jeu', ['tournoi', A('hb', { tid: ids.tn })]], ['tournoi-libre', ['tournoi', { from: 'home', scope: 'free' }]],
+    ['tournoi-libre-jeu', ['tournoi', { from: 'home', scope: 'free', tid: ids.ft }]],
+    ['ic-liste', ['interclasses', {}]], ['ic-event', ['interclasses', { icId: ids.ic }]], ['ic-titres', ['interclasses', { icId: ids.ic, tab: 'titles' }]],
+    ['ic-jeu', ['tournoi', { scope: 'ic', icId: ids.ic, tid: ids.ict }]], ['ic2-jeu', ['tournoi', { scope: 'ic', icId: ids.ic2, tid: ids.ic2t }]],
+    ['equipes', ['equipes', A('hb', { latest: 1 })]], ['equipes-libre', ['equipes', { from: 'home', scope: 'free' }]],
+    ['chrono', ['chrono', { from: 'home', scope: 'free' }]], ['rotation', ['rotation', A('hb')]], ['boxefps', ['boxefps', A('bx')]], ['boxefps-fiche', ['boxefps', A('bx', { tab: 'fiche' })]],
+    ['vma', ['vma', A('du')]], ['vma-allures', ['vma', A('du', { tab: 'allures' })]], ['vma-libre', ['vma', { from: 'home', scope: 'free' }]],
+    ['circuit', ['circuit', { from: 'home', scope: 'free' }]], ['circuit-exos', ['circuit', { from: 'home', scope: 'free', tab: 'exos' }]],
+    ['kabaddi', ['kabaddi', A('bx')]], ['mariokart', ['mariokart', A('mk')]], ['kivaou', ['kivaou', A('co')]],
+    ['tables', ['tables', A('tt')]], ['rings', ['rings', A('bx')]], ['montee', ['montee', A('tt')]], ['arbitre', ['arbitre', A('hb')]], ['duathlon', ['duathlon', A('du')]],
+    ['sequence', ['sequence', A('hb')]], ['sequence-seances', ['sequence', A('hb', { tab: 'seances' })]], ['notes', ['classPage', { id: ids.c, tab: 'notes' }]], ['actmodel', ['actModel', { act: 'Tennis de table' }], async () => { await page.click('text=Rôles (Certificat de rôle)'); }],
+    ['terrains', ['terrains', A('bd')]], ['raquettes', ['raquettes', A('bd')]], ['volant', ['volant', A('bd')]], ['defi', ['defi', A('ct')]], ['defi-play', ['defi', A('ct')], async () => { await page.click('button:has-text("Nouveau défi")'); await page.locator('.dfin').first().fill('120'); await page.locator('.dfin').first().blur(); await page.locator('.dfin').nth(1).fill('80'); await page.locator('.dfin').nth(1).blur(); }], ['vma-allures', ['vma', { from: 'home', scope: 'free', tab: 'allures' }]], ['ct-seance', ['circuit', { from: 'home', scope: 'free', tab: 'seance' }]], ['ct-conseils', ['circuit', { from: 'home', scope: 'free', tab: 'conseils' }]], ['ct-circuits', ['circuit', { from: 'home', scope: 'free', tab: 'circuits' }]], ['ct-coach', ['circuit', A('ct', { tab: 'seance' })], async () => { await page.click('text=À remplir'); await page.locator('.ctfill select').first().selectOption({ index: 1 }); await page.click('button:has-text("Vérifier")'); }], ['ct-chrono-circ', ['circuit', A('ct')], async () => { await page.locator('.ctpicker').selectOption({ index: 1 }); }],
+    ['as-appel', ['classPage', { id: ids.as, tab: 'appel' }]], ['as-inscrits', ['classPage', { id: ids.as, tab: 'inscrits' }]], ['as-compet', ['classPage', { id: ids.as, tab: 'competitions' }]], ['as-hub', ['classPage', { id: ids.as, tab: 'hub' }]],
+    ['strategie', ['strategie', A('tt')]], ['strat-ex', ['strategie', A('tt', { tab: 'exemples' })]], ['strat-fiche', ['strategie', A('tt', { tab: 'fiche' })]], ['strat-donnees', ['strategie', A('tt', { tab: 'donnees' })], async () => { await page.locator('.stselect').first().selectOption({ index: 2 }); await page.locator('.stplus').first().click(); }], ['classedit', ['classEdit', { id: ids.c, from: 'classPage' }]], ['reglages-modeles', ['settings', { tab: 'models' }]], ['as-team', ['classPage', { id: ids.as, tab: 'competitions' }], async () => { await page.click('button:has-text("Nouvelle équipe")'); for (const n of [0, 1, 2]) await page.locator('.aspoolbtn').first().click(); }], ['quiz', ['circuit', { from: 'home', scope: 'free', tab: 'conseils' }], async () => { await page.click('button:has-text("Vote de la classe")'); await page.click('.ctqcount.v .ctqbig'); await page.click('.dlg-foot >> text=Réponse'); }],
+    ['reglages', ['settings', {}]], ['reglages-presets', ['settings', { tab: 'presets' }]], ['reglages-general', ['settings', { tab: 'general' }]], ['reglages-classes', ['settings', { tab: 'classes' }]],
+  ];
+  for (const [name, target, act] of routes) {
+    if (FILTER && !FILTER.split('|').some((f) => name.includes(f))) continue;
+    try {
+      if (Array.isArray(target)) await page.evaluate(async ([n, p]) => (await import('./js/app.js')).go(n, p), target);
+      else await page.evaluate(async () => (await import('./js/app.js')).go('home', {}));
+      if (act) await act();
+      await page.waitForTimeout(350);
+      if (!['as-team', 'quiz'].includes(name)) await page.evaluate(() => document.querySelectorAll('.backdrop').forEach((b) => b.remove()));
+      const over = await page.evaluate(() => {
+        const se = document.scrollingElement; const main = document.querySelector('#app > *');
+        return { page: se.scrollHeight - innerHeight, main: main ? Math.round(main.getBoundingClientRect().bottom - innerHeight) : 0, wide: se.scrollWidth - innerWidth };
+      });
+      const bad = over.page > 1 || over.main > 1 || over.wide > 1;
+      const fatal = await page.evaluate(() => document.querySelector('.fatal pre')?.textContent?.split('\n').slice(0, 2).join(' | '));
+      report.push(`${tag} ${name}${bad ? `  ⚠ dépasse (page ${over.page}px, main ${over.main}px, large ${over.wide}px)` : ''}${fatal ? `  ✖ ${fatal}` : ''}`);
+      await page.screenshot({ path: `${OUT}/${tag}-${name}.png` });
+    } catch (e) { report.push(`${tag} ${name} ERREUR ${e.message.split('\n')[0]}`); }
+  }
+  if (errs.length) report.push(`${tag} erreurs console : ${[...new Set(errs)].join(' | ')}`);
+  await ctx.close();
+}
+await browser.close();
+console.log(report.join('\n'));
