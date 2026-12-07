@@ -1,5 +1,6 @@
 // 2e test navigateur : import CSV/XLSX, élèves arrivés/partis, conflits Drive (interface), restauration JSON.
 // Lancer : node tests/e2e2.mjs [url]
+import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { newEvaluation, openClass, openEvalList, ensureActivity, goHome, inModel } from './nav.mjs';
@@ -7,7 +8,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const URL = process.argv[2] || 'http://127.0.0.1:8765/index.html';
-const FIX = new globalThis.URL('./fixtures/', import.meta.url).pathname;
+const FIX = fileURLToPath(new globalThis.URL('./fixtures/', import.meta.url));
 const SHOTS = process.env.SHOTS || '/tmp/claude-0/-home-claude/7c20a5a1-b5cf-5e73-87c9-df7896a28ca7/scratchpad/shots';
 mkdirSync(SHOTS, { recursive: true });
 
@@ -134,7 +135,7 @@ log('historique de l\'élève parti toujours consultable');
 await page.click('[aria-label="Retour"]');
 
 await goHome(page);
-// ---------- Conflit Drive (interface) ----------
+// ---------- Même classe modifiée sur deux appareils (2.5 : fusion automatique) ----------
 await page.evaluate(async () => {
   const app = window.__app, repo = app.repo;
   const cls = repo.list('classes').find((c) => c.name === '6e B');
@@ -153,17 +154,14 @@ await page.evaluate(async () => {
   await repo.setMeta('driveConnected', true);
   app.sync.syncNow({ manual: true });
 });
-await page.waitForSelector('.dlg >> text=Conflit de synchronisation');
-const before = await page.evaluate(() => window.__app.repo.list('classes').find((c) => c.name.startsWith('6e B')).name);
-assert.equal(before, '6e B (version tablette)'); // rien n'a été écrasé tant qu'on n'a pas décidé
-await shot('13-conflit');
-await page.click('text=Garder la version Google Drive');
-await page.click('.dlg-foot >> text=Appliquer ces choix');
-await page.waitForFunction(() => window.__fakeDrive.writes >= 0 && window.__app.syncState !== 'syncing', null, { timeout: 8000 });
+// 2.5 : plus de fenêtre de conflit : fusion automatique (la version Drive, plus récente, gagne), copie de sécurité avant
+await page.waitForFunction(() => window.__fakeDrive.writes > 0 && window.__app.syncState !== 'syncing', null, { timeout: 8000 });
 await page.waitForTimeout(300);
+assert.equal(await page.locator('.dlg >> text=Conflit de synchronisation').count(), 0, 'aucune fenêtre de conflit');
 const after = await page.evaluate(() => window.__app.repo.list('classes').find((c) => c.name.startsWith('6e B')).name);
 assert.equal(after, '6e B (version Drive)');
-log('conflit : dialogue affiché, rien d\'écrasé avant décision, choix « Drive » appliqué');
+assert.match(await page.evaluate(() => JSON.stringify(window.__app.repo.getMeta('safetyBackups', []).map((x) => x.reason))), /fusion de synchronisation/);
+log('modifié des deux côtés : fusion automatique (la plus récente gagne), copie de sécurité juste avant');
 assert.equal(await page.evaluate(() => window.__app.syncState), 'synced');
 log('état de synchro : « Synchronisé »');
 

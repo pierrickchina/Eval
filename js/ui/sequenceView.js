@@ -5,7 +5,7 @@
 import { app, registerView, go, render } from '../app.js';
 import { h, btn, icon, iconBtn, toast, openDialog, confirmDialog, download, pickFile } from './dom.js';
 import { readDocxTables, trameToSequence } from '../import/trame.js';
-import { fmtDate } from '../util.js';
+import { fmtDate, todayISO } from '../util.js';
 import { activitiesOf, touchTool } from '../logic/activities.js';
 import { toolScreen, toolMenu, stepper } from './kit.js';
 import * as SQ from '../logic/sequence.js';
@@ -138,7 +138,7 @@ function ficheEditor(r, c, seq, se) {
       se.doneAt ? h('span', { class: 'sqdone big' }, icon('check', 16), `terminée le ${fmtDate(se.doneAt)}`) : null,
       h('span', { class: 'grow' }),
       btn('Reprendre une séance…', { icon: 'copy', cls: 'small', onClick: copyFrom }),
-      btn(se.doneAt ? 'À refaire' : 'Marquer terminée', { icon: se.doneAt ? 'undo' : 'check', cls: 'small', onClick: () => apply(() => { se.doneAt = se.doneAt ? null : new Date().toISOString().slice(0, 10); }) })),
+      btn(se.doneAt ? 'À refaire' : 'Marquer terminée', { icon: se.doneAt ? 'undo' : 'check', cls: 'small', onClick: () => apply(() => { se.doneAt = se.doneAt ? null : todayISO(); }) })),
     h('div', { class: 'sqgrid2' }, SQ.PLAN_FIELDS.slice(0, 2).map(([k, l]) => h('label', { class: 'field' }, l, area(se, k, c, { rows: 2, fid: `f-${k}-${se.id}` })))),
     h('div', { class: 'sqgrid2' }, SQ.FICHE_FIELDS.map(([k, l]) => h('label', { class: 'field' }, l, area(f, k, c, { rows: 2, fid: `f-${k}-${se.id}` })))),
     h('h3', null, 'Déroulé'),

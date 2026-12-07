@@ -12,7 +12,6 @@ export const LEVELS = [
   { key: 'ac', label: 'Acquis', short: 'A', symbol: '✓' },
   { key: 'de', label: 'Dépassé', short: 'D', symbol: '★' },
 ];
-export const LEVEL_KEYS = LEVELS.map((l) => l.key);
 export const levelInfo = (k) => LEVELS.find((l) => l.key === k);
 
 export const STATUSES = [

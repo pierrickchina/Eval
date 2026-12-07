@@ -2,9 +2,9 @@
 // Mémorisé sur la tablette (par activité, ou pour l'outil libre) jusqu'à « Remettre à zéro ».
 import { app, registerView, render, go } from '../app.js';
 import * as INST from './instances.js';
-import { archiveItem, archiveScreen } from './archive.js';
+import { archivedCards } from './archive.js';
 import { h, btn, icon, iconBtn, popMenu, toast } from './dom.js';
-import { clone } from '../util.js';
+import { clone, todayISO } from '../util.js';
 import { vestOf, VEST_COLORS } from '../logic/teams.js';
 import { levelInfo } from '../data/schema.js';
 import { buzz, getDisplay } from './foundations.js';
@@ -50,10 +50,16 @@ function mkHome(r) {
   const items = [...R.list].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).map((x) => {
     const st = app.repo.getMeta(keyOf({ ...r, iid: x.id }), null);
     const g = st ? MK.normalizeMK(st).groups : [];
-    return { id: x.id, date: new Date(x.createdAt || Date.now()).toISOString().slice(0, 10), title: x.title, current: R.open.includes(x.id),
+    return { id: x.id, date: todayISO(new Date(x.createdAt || Date.now())), title: x.title, current: R.open.includes(x.id), curLabel: 'Ouverte',
       lines: g.length ? [g.map((y) => `${y.name} ${MK.totalOf(st, y)} pts`).join(' · ')] : [], open: () => open(x.id),
       remove: async () => { await INST.removeInstance('mariokart', r, R, x.id); render(); toast('Course supprimée.'); } };
   });
+  // 2.5 : anciennes séances enregistrées (2.3) = cartes de l'accueil ; « Rouvrir » en fait une nouvelle course
+  items.push(...archivedCards('mariokart', r, async (x) => {
+    const n = await INST.createInstance('mariokart', r, R, x.title || `Course ${R.list.length + 1}`);
+    await app.repo.setMeta(keyOf({ ...r, iid: n.id }), MK.normalizeMK(x.data));
+    go('mariokart', { ...r, iid: n.id, tab: undefined });
+  }));
   return toolScreen(r, { cls: 'mk', title: 'Mario Kart', sub: act ? act.name : 'Compteur de course', tabsNode: INST.instanceTabs(r, { tool: 'mariokart', R }),
     body: h('div', { class: 'scroll grow listpad insthome', 'data-keep': 'mk-home' },
       h('div', { class: 'instnew' }, Object.entries(MK.MK_VERSIONS).map(([k, v]) => h('button', { type: 'button', class: 'instnewbtn', onClick: () => create(k) }, h('b', null, `+ Nouvelle course ${v.label}`), h('small', null, v.hint || '')))),
@@ -107,16 +113,7 @@ registerView('mariokart', (r) => {
         h('span', null, b), h('b', null, String(g.bonus[b] || 0))))),
       h('div', { class: 'mktotal' }, h('span', { class: 'muted small' }, `Groupe performant : ${levelInfo(MK.lapsLevel(g.laps)).label.toLowerCase()}`), h('b', null, `${MK.totalOf(st, g)} pts`)));
   };
-  // 2.3 : séances enregistrées (copie datée), onglet « Toutes les séances »
-  const mkSummary = (x) => ({ title: `Mario Kart ${MK.MK_VERSIONS[x.version]?.label || ''} · ${x.groups.length} groupes`, lines: [x.groups.map((g) => `${g.name} ${MK.totalOf(x, g)} pts`).join(' · ')] });
-  const tabs = [['course', 'Course'], ['seances', 'Toutes les séances']];
-  if (r.tab === 'seances') {
-    return archiveScreen({ tool: 'mariokart', r, cls: 'mk', title: `Mario Kart ${MK.MK_VERSIONS[ver].label}`, sub: act ? act.name : 'Compteur de course', tabs,
-      current: st.groups.some((g) => g.laps || g.malus) ? mkSummary(st) : null, currentData: () => clone(st),
-      restore: async (data) => { Object.assign(st, data); await save(); } });
-  }
   const menu = toolMenu({
-    items: [archiveItem({ tool: 'mariokart', r, data: () => clone(st), summary: mkSummary, empty: () => !st.groups.some((g) => g.laps || g.malus), reset: () => { MK.resetMK(st); return save(); } })],
     settings: () => mkSettingsDialog(st, (S) => { Object.assign(st, S); save(); }),
     preset: { tool: 'mariokart', value: () => Object.fromEntries(PRESET_KEYS.map((k) => [k, st[k]])) },
     danger: [{ label: 'Remettre à zéro', danger: true, onClick: () => { const snap = clone(st); MK.resetMK(st); save(); render(); toast('Compteurs remis à zéro.', { action: 'Annuler', ms: 9000, onAction: () => { Object.assign(st, snap); save(); render(); } }); } }],
@@ -126,7 +123,7 @@ registerView('mariokart', (r) => {
   const R = INST.registry('mariokart', r);
   const me = R.list.find((x) => x.id === r.iid);
   if (me && !R.open.includes(r.iid)) { INST.openTab(R, r.iid); INST.saveRegistry('mariokart', r, R); }
-  return toolScreen(r, { cls: 'mk', title: `Mario Kart ${MK.MK_VERSIONS[ver].label}`, sub: act ? act.name : 'Compteur de course', menu, tabs, tabsNode: INST.instanceTabs(r, { tool: 'mariokart', R }),
+  return toolScreen(r, { cls: 'mk', title: `Mario Kart ${MK.MK_VERSIONS[ver].label}`, sub: act ? act.name : 'Compteur de course', menu, tabsNode: INST.instanceTabs(r, { tool: 'mariokart', R }),
     bar: [INST.pinButton(r, { type: 'mariokart', iid: r.iid, label: me?.title || 'Mario Kart' }),h('div', { class: `mkclock ${left <= 60000 ? 'warn' : ''} ${left <= 0 ? 'done' : ''}` }, h('b', null, clockText(Math.max(0, left), false)),
       btn(running ? 'Pause' : left <= 0 ? 'Terminé' : started ? 'Reprendre' : 'Départ', { icon: running ? 'pause' : 'play', cls: `mkgo ${running ? '' : 'primary'}`, disabled: left <= 0, onClick: () => apply(() => clk.toggle(st.clock), 'change') }),
       started && !running ? iconBtn('reset', 'Remettre le chrono à zéro', () => apply(() => clk.reset(st.clock), 'undo')) : null)],

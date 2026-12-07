@@ -3,7 +3,7 @@
 import * as INST from './instances.js';
 import { classSheets, shareXlsx } from './exports.js';
 import { app, registerView, go, render } from '../app.js';
-import { h, btn, iconBtn, openDialog, popMenu, toast } from './dom.js';
+import { h, btn, iconBtn, openDialog, toast } from './dom.js';
 import { toolScreen, toolMenu, stepper, optRow, seg as kSeg, sessionCards, block } from './kit.js';
 import { registerPreset, presetOrDefault } from './presets.js';
 import { fmtDate, todayISO, collator, uid } from '../util.js';
@@ -211,18 +211,6 @@ function forbiddenDialog(c, apply) {
   const paint = () => box.replaceChildren(...c.students.map((x) => h('button', { type: 'button', class: `chipbtn ${c.forbidden(x.id) ? 'on' : ''}`, onClick: () => { apply(() => c.toggleForbidden(x.id)); paint(); } }, c.name(x.id))));
   paint();
   openDialog({ title: 'Matériel interdit (jusqu\'à la fin de la séquence)', body: box, actions: [{ label: 'Terminé', primary: true }] });
-}
-
-export function unitMenu(anchor, c, s, u, apply) {
-  const ms = LD.membersOf(c.L, u);
-  const here = s.tables.find((t) => t.units.includes(u))?.n;
-  popMenu(anchor, [
-    ...s.tables.filter((t) => t.n !== here).map((t) => ({ label: `→ ${c.K.one} ${t.n} (${t.units.length})`, onClick: () => apply(() => LD.moveUnit(s, u, t.n)) })),
-    s.place === 'libre' && here ? { label: '→ À placer', onClick: () => apply(() => LD.moveUnit(s, u, 'pool')) } : null,
-    '-',
-    ...ms.map((sid) => ({ label: `${c.name(sid)} : inapte / absent`, onClick: () => apply(() => LD.setInapte(c.L, s, sid, true)) })),
-    ...ms.map((sid) => ({ label: `${c.name(sid)} : ${c.forbidden(sid) ? 'matériel autorisé de nouveau' : 'matériel interdit (jusqu\'à la fin de la séquence)'}`, onClick: () => apply(() => c.toggleForbidden(sid)) })),
-  ].filter(Boolean));
 }
 
 function dateDialog(s, apply) {

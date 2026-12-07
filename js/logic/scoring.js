@@ -60,7 +60,6 @@ export function clearCell(ev, sid, cid, stamp = now()) {
 // ---- Observations « brouillon » : symboles notés en cours de séance, sans fixer le degré ----
 // Stockées dans la cellule (cell.obs = ['de','ac','ac']), sans effet sur la note ni sur l'état de la cellule.
 
-export const getObs = (ev, sid, cid) => getCell(ev, sid, cid)?.obs || [];
 
 /** Compte les observations par niveau : { na, ec, ac, de }. */
 export function obsCounts(obs) {

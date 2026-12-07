@@ -4,7 +4,6 @@
 // Cadenas : un réglage verrouillé ne bouge pas ; quand on en change un autre, la durée totale verrouillée est conservée
 // en ajustant le premier réglage libre (récupération, puis travail, puis tours, puis exercices).
 
-export const CT_KEYS = ['work', 'rest', 'stations', 'rounds', 'roundRest'];
 export const CT_LIMITS = { relay: [0, 8, 1], work: [5, 300, 5], rest: [0, 300, 5], stations: [1, 30, 1], rounds: [1, 20, 1], roundRest: [0, 600, 5], total: [30, 3600, 10], prep: [0, 30, 5] };
 export const CT_PRESETS = [
   { id: 'wo5', label: '5 min Workout', cfg: { work: 20, rest: 20, stations: 3, rounds: 3, roundRest: 20, relay: 0 } },

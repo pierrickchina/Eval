@@ -210,10 +210,11 @@ const SYNC_LABELS = {
   syncing: ['Synchronisation en cours…', 'blue'],
   error: ['Erreur de synchronisation', 'red'],
   offline: ['Hors connexion', 'gray'],
+  reconnect: ['Toucher pour reconnecter', 'amber'], // 2.5 : session Google expirée (1 h sans serveur)
 };
 
 export function syncChip() {
-  const chip = h('button', { type: 'button', class: 'syncchip', onClick: () => go('settings', { tab: 'data' }) });
+  const chip = h('button', { type: 'button', class: 'syncchip', onClick: () => (app.syncState === 'reconnect' ? app.sync.connect() : go('settings', { tab: 'data' })) });
   paintChip(chip);
   return chip;
 }

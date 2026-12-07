@@ -4,7 +4,6 @@
 import { now, r4 } from '../util.js';
 import { proposedScore } from './model.js';
 
-export const getSelf = (ev, sid) => ev.selfEval?.[sid] || null;
 export const selfCell = (ev, sid, cid) => ev.selfEval?.[sid]?.cells?.[cid] || null;
 export const selfDone = (ev, sid) => !!ev.selfEval?.[sid]?.done;
 
@@ -50,7 +49,3 @@ export function reopenSelf(ev, sid, stamp = now()) {
   return true;
 }
 
-export function clearSelf(ev, sid, stamp = now()) {
-  ev.selfEval ??= {};
-  ev.selfEval[sid] = { cells: {}, done: false, u: stamp };
-}

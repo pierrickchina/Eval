@@ -343,10 +343,6 @@ export function planTime({ minutes, n, courts = 1, matchMin, changeover = 2, for
   return { perTeam: k, full: k >= full, slots: usedSlots, totalMatches: total, minutesUsed: usedSlots ? usedSlots * slotLen - changeover : 0, uneven, possible: k > 0 };
 }
 
-export const estimateMinutes = (t) => {
-  const slots = t.matches.reduce((mx, m) => Math.max(mx, m.slot + 1), 0);
-  return slots ? slots * (matchMinutes(t) + t.changeover) - t.changeover : 0;
-};
 
 // ---------- Chronomètre d'un terrain ----------
 

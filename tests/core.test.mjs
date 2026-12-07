@@ -17,7 +17,7 @@ import {
 import { EvalSession } from '../js/logic/history.js';
 import { MemStore } from '../js/data/db.js';
 import { Repo } from '../js/data/repo.js';
-import { SyncEngine, RemoteChangedError, planSync, mergeEvaluations } from '../js/sync/engine.js';
+import { SyncEngine, RemoteChangedError, planSync, mergeEvaluations, mergeRecords } from '../js/sync/engine.js';
 
 // ---------- fabriques de test ----------
 function makeModel(maxes = [5, 5, 4, 6], level = '6e') {
@@ -653,18 +653,12 @@ test('synchro : modifications différentes sur 2 appareils → conflit signalé,
   await B.repo.save('evaluations', evB);
   await B.engine.run(); // B envoie en premier
 
-  const res = await A.engine.run();
-  assert.equal(res.status, 'conflicts');
-  assert.equal(res.conflicts.length, 1);
-  // rien n'a été modifié localement ni à distance
-  assert.equal(getCell(A.repo.get('evaluations', ev.id), s0, c0).score, 2);
-  assert.equal(getCell(drive.data.records.evaluations[0], s1, c0).score, 4);
-  assert.equal(getCell(drive.data.records.evaluations[0], s0, c0), null);
-
-  // choix « fusionner » : les deux modifications sont gardées
-  const key = res.conflicts[0].key;
-  const res2 = await A.engine.run({ resolutions: { [key]: 'merge' } });
+  // 2.5 : plus de fenêtre de conflit, fusion automatique (copie de sécurité demandée juste avant)
+  let copies = 0;
+  const res2 = await A.engine.run({ beforeMerge: () => { copies++; } });
   assert.equal(res2.status, 'ok');
+  assert.equal(res2.merged, 1);
+  assert.equal(copies, 1);
   const merged = A.repo.get('evaluations', ev.id);
   assert.equal(getCell(merged, s0, c0).score, 2);
   assert.equal(getCell(merged, s1, c0).score, 4);
@@ -676,8 +670,8 @@ test('synchro : modifications différentes sur 2 appareils → conflit signalé,
   assert.equal(getCell(B.repo.get('evaluations', ev.id), s0, c0).score, 2);
 });
 
-test('synchro : conflit résolu en gardant « local » ou « distant »', async () => {
-  for (const choice of ['local', 'remote']) {
+test('synchro : même classe modifiée des deux côtés → la plus récente gagne (ou choix explicite)', async () => {
+  for (const choice of ['local', 'remote', null]) {
     const drive = new FakeDrive();
     const A = await device(drive), B = await device(drive);
     const { cls } = setup();
@@ -688,10 +682,8 @@ test('synchro : conflit résolu en gardant « local » ou « distant »', async 
     await tick();
     const cB = B.repo.get('classes', cls.id); cB.name = 'Nom B'; await B.repo.save('classes', cB);
     await B.engine.run();
-    const r1 = await A.engine.run();
-    assert.equal(r1.status, 'conflicts');
-    await A.engine.run({ resolutions: { [r1.conflicts[0].key]: choice } });
-    const expected = choice === 'local' ? 'Nom A' : 'Nom B';
+    await A.engine.run(choice ? { resolutions: { [`classes:${cls.id}`]: choice } } : {});
+    const expected = choice === 'local' ? 'Nom A' : 'Nom B'; // sans choix : B, la plus récente
     assert.equal(A.repo.get('classes', cls.id).name, expected);
     assert.equal(drive.data.records.classes[0].name, expected);
     await B.engine.run();
@@ -701,7 +693,7 @@ test('synchro : conflit résolu en gardant « local » ou « distant »', async 
   }
 });
 
-test('synchro : appareil neuf avec données locales différentes → conflit, pas d\'écrasement par une vieille sauvegarde', async () => {
+test('synchro : appareil neuf avec données locales différentes → fusion, pas d\'écrasement par une vieille sauvegarde', async () => {
   const drive = new FakeDrive();
   const A = await device(drive);
   const { cls } = setup();
@@ -713,11 +705,12 @@ test('synchro : appareil neuf avec données locales différentes → conflit, pa
   await tick();
   await B.repo.save('classes', copy);
   const res = await B.engine.run();
-  assert.equal(res.status, 'conflicts');
+  assert.equal(res.merged, 1);
   assert.equal(B.repo.get('classes', cls.id).name, 'Modifiée hors ligne');
+  assert.equal(drive.data.records.classes[0].name, 'Modifiée hors ligne');
 });
 
-test('synchro : suppression douce propagée ; suppression vs modification = conflit', async () => {
+test('synchro : suppression propagée partout ; suppression vs modification → la plus récente gagne', async () => {
   const drive = new FakeDrive();
   const A = await device(drive), B = await device(drive);
   const { ev } = setup();
@@ -728,16 +721,33 @@ test('synchro : suppression douce propagée ; suppression vs modification = conf
   await A.engine.run();
   await B.engine.run();
   assert.equal(B.repo.list('evaluations').length, 0);
-  // restaurer côté B et modifier côté A en même temps
-  await tick();
-  await B.repo.restore('evaluations', ev.id);
-  await tick();
-  const evA = A.repo.get('evaluations', ev.id);
-  evA.date = '2030-01-01';
-  await A.repo.save('evaluations', evA);
-  await B.engine.run();
-  const res = await A.engine.run();
-  assert.equal(res.status, 'conflicts');
+  // B modifie, puis A supprime (plus récent) : supprimée partout
+  await tick(); await B.repo.restore('evaluations', ev.id); await B.engine.run(); await A.engine.run(); // de nouveau présente partout
+  await tick(); const eB = B.repo.get('evaluations', ev.id); eB.date = '2031-01-01'; await B.repo.save('evaluations', eB);
+  await tick(); await A.repo.remove('evaluations', ev.id);
+  await B.engine.run(); const r1 = await A.engine.run(); await B.engine.run();
+  assert.equal(r1.merged, 1);
+  assert.ok(A.repo.get('evaluations', ev.id).deleted && B.repo.get('evaluations', ev.id).deleted, 'supprimée sur les deux appareils');
+  // A supprime, puis B modifie (plus récent) : la modification l'emporte, l'évaluation revient partout
+  await tick(); await B.repo.restore('evaluations', ev.id); await B.engine.run(); await A.engine.run();
+  await tick(); await A.repo.remove('evaluations', ev.id);
+  await tick(); const eB2 = B.repo.get('evaluations', ev.id); eB2.date = '2032-01-01'; await B.repo.save('evaluations', eB2);
+  await A.engine.run(); await B.engine.run(); await A.engine.run();
+  for (const R of [A.repo, B.repo]) { const x = R.get('evaluations', ev.id); assert.ok(!x.deleted); assert.equal(x.date, '2032-01-01'); }
+});
+
+test('mergeRecords : élèves et activités réunis, la version récente gagne, réglages partagés fusionnés', () => {
+  const a = { id: 'c', name: 'A', updatedAt: 10, students: [{ id: 's1', first: 'Ali' }, { id: 's2', first: 'Bea' }], extra: 1 };
+  const b = { id: 'c', name: 'B', updatedAt: 20, students: [{ id: 's1', first: 'Alia' }, { id: 's3', first: 'Cam' }] };
+  const m = mergeRecords('classes', a, b, 'dev');
+  assert.equal(m.name, 'B');
+  assert.deepEqual(m.students.map((x) => x.first), ['Alia', 'Cam', 'Bea']);
+  assert.equal(m.extra, 1);
+  assert.ok(m.updatedAt > 20); assert.equal(m.deviceId, 'dev');
+  const ma = { id: 'meta:k', type: 'meta', updatedAt: 5, value: [{ id: 'x' }] }, mb = { id: 'meta:k', type: 'meta', updatedAt: 6, value: [{ id: 'y' }] };
+  assert.deepEqual(mergeRecords('freetools', ma, mb, 'd').value.map((x) => x.id), ['y', 'x']);
+  const del = mergeRecords('classes', { ...a, deleted: true, updatedAt: 30 }, b, 'd');
+  assert.ok(del.deleted, 'suppression plus récente');
 });
 
 test('synchro : le fichier distant a changé pendant la synchro → nouvel essai automatique', async () => {

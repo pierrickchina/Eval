@@ -1,7 +1,6 @@
 // Correspondance colonnes ↔ champs, construction des compétences, contrôles.
 import { parseNum, r4 } from '../util.js';
 import { newCompetence } from '../data/schema.js';
-import { sumMax } from '../logic/model.js';
 import { setCompetenceMax } from '../logic/model.js';
 
 export const FIELDS = [
@@ -95,4 +94,3 @@ export function buildCompetences(rows, mapping, { headerRow = 0, step = 0.5 } = 
   return { competences, issues };
 }
 
-export const importSum = (comps) => sumMax(comps);

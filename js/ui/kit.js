@@ -190,7 +190,7 @@ export function sessionCards(items, { empty = 'Pas encore de séance enregistré
     return h('div', { class: `sescard ${x.current ? 'current' : ''}`, role: 'button', tabindex: 0, onClick: x.open, onKeydown: (e) => { if (e.key === 'Enter') x.open(); } },
       d ? h('div', { class: 'sesdate' }, h('small', null, JOURS[d.getDay()]), h('b', null, String(d.getDate())), h('small', null, MOIS[d.getMonth()])) : null,
       h('div', { class: 'sesbody' }, h('div', { class: 'sestitle' }, x.title || 'Séance',
-        x.current ? h('span', { class: 'sesbadge cur' }, 'Aujourd\'hui') : null,
+        x.current ? h('span', { class: 'sesbadge cur' }, x.curLabel || 'Aujourd\'hui') : null,
         x.done === true ? h('span', { class: 'sesbadge done' }, 'Terminée') : x.done === false ? h('span', { class: 'sesbadge open' }, 'En cours') : null),
       (x.lines || []).filter(Boolean).length ? h('div', { class: 'seslines' }, x.lines.filter(Boolean).map((l) => h('span', null, l))) : null, x.extra || null),
       more, h('span', { class: 'seschev' }, icon('next', 20)));

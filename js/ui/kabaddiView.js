@@ -1,9 +1,9 @@
 // Outil Kabaddi : attaques de 2 minutes, un bouton par attaquant (+100 puis +10), Ace +1000, faute −1, tableau Attaque × Défense.
 import { app, registerView, go, render } from '../app.js';
 import * as INST from './instances.js';
-import { archiveItem, archiveScreen } from './archive.js';
+import { archivedCards } from './archive.js';
 import { h, btn, icon, toast } from './dom.js';
-import { clone, uid } from '../util.js';
+import { clone, uid, todayISO } from '../util.js';
 import { vestOf, VEST_COLORS, teamsOnly, teamLabel, teamColorId } from '../logic/teams.js';
 import { studentLabel } from '../data/schema.js';
 import { activitiesOf } from '../logic/activities.js';
@@ -58,10 +58,16 @@ function kbHome(r) {
   };
   const items = [...R.list].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).map((x) => {
     const st = app.repo.getMeta(keyOf({ ...r, iid: x.id }), null);
-    return { id: x.id, date: new Date(x.createdAt || Date.now()).toISOString().slice(0, 10), title: x.title, current: R.open.includes(x.id),
+    return { id: x.id, date: todayISO(new Date(x.createdAt || Date.now())), title: x.title, current: R.open.includes(x.id), curLabel: 'Ouverte',
       lines: st ? [st.teams.map((t) => `${t.name} ${KB.teamTotal(st, t.id)} pts`).join(' · '), `${st.attacks.filter((y) => y.done).length}/${st.attacks.length} attaques`] : [],
       open: () => open(x.id), remove: async () => { await INST.removeInstance('kabaddi', r, R, x.id); render(); } };
   });
+  // 2.5 : anciennes séances enregistrées (2.3) = cartes de l'accueil ; « Rouvrir » en fait une nouvelle partie
+  items.push(...archivedCards('kabaddi', r, async (x) => {
+    const n = await INST.createInstance('kabaddi', r, R, x.title || `Partie ${R.list.length + 1}`);
+    await app.repo.setMeta(keyOf({ ...r, iid: n.id }), x.data);
+    go('kabaddi', { ...r, iid: n.id, tab: undefined });
+  }));
   return toolScreen(r, { cls: 'kabaddi', title: 'Kabaddi', sub: r.scope === 'act' ? 'Parties de la classe' : 'Outil libre', tabsNode: INST.instanceTabs(r, { tool: 'kabaddi', R }),
     body: h('div', { class: 'scroll grow listpad insthome', 'data-keep': 'kb-home' },
       h('div', { class: 'instnew' }, h('button', { type: 'button', class: 'instnewbtn', onClick: create }, h('b', null, '+ Nouvelle partie'), h('small', null, r.scope === 'act' ? 'avec les équipes de la séquence' : 'équipes à nommer'))),
@@ -79,17 +85,7 @@ registerView('kabaddi', (r) => {
   const left = a ? st.attackMin * 60000 - KB.elapsedMs(a) : 0;
   const running = clk.on(a?.clock);
   if (running) keepAwake();
-  // 2.3 : séances enregistrées
-  const kbSummary = (x) => ({ title: `Kabaddi · ${x.teams.length} équipes`, lines: [x.teams.map((t) => `${t.name} ${KB.teamTotal(x, t.id)} pts`).join(' · '), `${x.attacks.filter((y) => y.done).length}/${x.attacks.length} attaques jouées`] });
-  const played = () => st.attacks.some((x) => x.events.length || x.done);
-  const tabs = [['partie', 'Partie'], ['seances', 'Toutes les séances']];
-  if (r.tab === 'seances') {
-    return archiveScreen({ tool: 'kabaddi', r, cls: 'kabaddi', title: 'Kabaddi', sub: `${st.teams.length} équipes`, tabs,
-      current: played() ? kbSummary(st) : null, currentData: () => clone(st),
-      restore: async (data) => { Object.keys(st).forEach((k) => delete st[k]); Object.assign(st, data); await save(); } });
-  }
   const menu = toolMenu({ items: [
-    archiveItem({ tool: 'kabaddi', r, data: () => clone(st), summary: kbSummary, empty: () => !played(), reset: () => { st.attacks.forEach((x) => { x.events = []; x.done = false; x.clock = { base: 0, startedAt: null }; }); st.current = st.attacks[0]?.id; return save(); } }),
     r.scope === 'act' ? { label: 'Reprendre les équipes de la séquence', disabled: !seqTeams(r), onClick: () => { const snap = clone(st); const nx = fromTeams(r); Object.keys(st).forEach((k) => delete st[k]); Object.assign(st, nx); save(); render(); toast('Équipes reprises de l\'outil Équipes (scores remis à zéro).', { action: 'Annuler', ms: 8000, onAction: () => { Object.keys(st).forEach((k) => delete st[k]); Object.assign(st, snap); save(); render(); } }); } } : null,
     r.scope === 'act' ? { label: 'Changer les équipes (glisser-déposer)…', onClick: () => go('equipes', { from: 'classPage', classId: r.classId, scope: 'act', actId: r.actId, latest: 1 }) } : null,
   ],
@@ -130,7 +126,7 @@ registerView('kabaddi', (r) => {
   const R = INST.registry('kabaddi', r);
   const me = R.list.find((x) => x.id === r.iid);
   if (me && !R.open.includes(r.iid)) { INST.openTab(R, r.iid); INST.saveRegistry('kabaddi', r, R); }
-  return toolScreen(r, { cls: 'kabaddi', title: 'Kabaddi', sub: `${st.teams.length} équipes · ${st.attacks.filter((x) => x.done).length}/${st.attacks.length} attaques jouées`, menu, tabs,
+  return toolScreen(r, { cls: 'kabaddi', title: 'Kabaddi', sub: `${st.teams.length} équipes · ${st.attacks.filter((x) => x.done).length}/${st.attacks.length} attaques jouées`, menu,
     tabsNode: INST.instanceTabs(r, { tool: 'kabaddi', R }), bar: INST.pinButton(r, { type: 'kabaddi', iid: r.iid, label: me?.title || 'Kabaddi' }),
     body: h('div', { class: 'kblayout' }, attackPanel(), matrix) });
 });

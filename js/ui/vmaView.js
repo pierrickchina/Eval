@@ -4,7 +4,7 @@
 import { app, registerView, go, render } from '../app.js';
 import { archiveItem, archiveScreen } from './archive.js';
 import { h, btn, popMenu, toast, confirmDialog } from './dom.js';
-import { collator } from '../util.js';
+import { collator, todayISO } from '../util.js';
 import { studentLabel } from '../data/schema.js';
 import { activitiesOf, touchTool } from '../logic/activities.js';
 import { buzz } from './foundations.js';
@@ -63,7 +63,7 @@ registerView('vma', (r) => {
   const mark = (sid) => { // arrêt d'un élève : palier en cours
     if (!T.startedAt) { buzz('error'); return toast('Le test n\'a pas commencé.'); }
     const st = VM.stateAt(elapsedS());
-    const res = { stage: st.stage, vma: VM.vmaOf(st.stage), dist: st.totalLegs * VM.LEG_M, date: new Date().toISOString().slice(0, 10) };
+    const res = { stage: st.stage, vma: VM.vmaOf(st.stage), dist: st.totalLegs * VM.LEG_M, date: todayISO() };
     if (c.free) c.st.list.push({ n: c.st.list.length + 1, ...res }); else c.results[sid] = res;
     buzz('tap'); c.save(); render();
   };

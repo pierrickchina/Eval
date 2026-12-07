@@ -5,7 +5,7 @@
   "type": "module",
   "description": "PEPS — application hors connexion (PWA) pour l'EPS au collège. Aucun build : les fichiers sont servis tels quels.",
   "scripts": {
-    "serve": "python3 -m http.server 8765",
+    "serve": "node tools/serve.mjs",
     "test": "node --test tests/*.test.mjs",
     "e2e": "for f in tests/e2e*.mjs; do echo \"== $f\"; node $f || exit 1; done",
     "lint": "eslint js sw.js",

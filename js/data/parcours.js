@@ -31,4 +31,3 @@ export function fpsImages(name, level) {
   return [...(p.fps.all || []), ...(level && p.fps[level] ? p.fps[level] : [])];
 }
 /** Toutes les images (pour la mise en cache hors connexion). */
-export const ALL_PF_IMAGES = [...new Set([...SECU_GENERALE, ...PARCOURS.flatMap((p) => [...p.secu, ...Object.values(p.fps).flat()])])];

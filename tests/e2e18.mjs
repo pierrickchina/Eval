@@ -1,5 +1,5 @@
 // Test 2.3 dans Chromium : fil d'Ariane et couleur de la classe, Précédent (onglet → carnet → accueil), AS Compétitions (visuel + mot),
-// Kivaou répartition et séances, Tables / Terrains / Mario Kart « Toutes les séances », Séance du jour « + Outil »,
+// Kivaou répartition et séances, Tables / Terrains « Toutes les séances », Séance du jour « + Outil »,
 // réglages en blocs, sauvegarde (copies, envoi à l'autre appareil), test guidé, rendu téléphone, pas d'erreur console.
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
@@ -99,16 +99,7 @@ await page.waitForSelector('.bdcourt .schip');
 assert.equal(await page.locator('.bdcourt .schip').count(), 2);
 log('Terrains : séances précédentes rangées par date, reprise d\'une répartition');
 
-// 6. Mario Kart : enregistrer la séance, la retrouver, la rouvrir
-await go('mariokart', A('ja')); await page.click('.instnewbtn >> nth=0'); await page.waitForSelector('.mkgrid'); // 2.4 : accueil → Nouvelle course
-await page.locator('.mkbig').first().click(); await page.locator('.mkbig').first().click();
-await page.click('.topbar [aria-label="Options"]'); await page.click('.popmenu >> text=Enregistrer la séance et repartir à zéro');
-await page.waitForSelector('.toast:has-text("Séance enregistrée")');
-assert.equal(await page.locator('.mkbig b').first().textContent(), '0');
-await page.click('.toolbar .seg >> text=Toutes les séances'); await page.waitForSelector('.sescard');
-await page.click('.sescard'); await page.click('.dlg-foot >> text=Rouvrir cette séance'); await page.waitForSelector('.mkgrid');
-assert.equal(await page.locator('.mkbig b').first().textContent(), '2');
-log('Mario Kart : séance enregistrée, retrouvée dans « Toutes les séances », rouverte');
+// 6. Mario Kart : les anciennes séances sont sur l'accueil de l'outil (2.5, voir e2e20)
 
 // 7. Séance du jour › + Outil
 await go('classPage', { id: ids.c, tab: 'today' }); await page.waitForSelector('.tdtools');

@@ -12,7 +12,6 @@ export const ICON_PALETTES = {
   corail: ['#FBE3DF', '#F8D49A', '#C9564A', '#E58B7E'],
   ocean: ['#DCEAF7', '#C4E1EE', '#3E77B3', '#79A6D6'],
 };
-export const PALETTE_NAMES = { sable: 'Sable', menthe: 'Menthe', lavande: 'Lavande', corail: 'Corail', ocean: 'Océan' };
 export const DEFAULT_ICON = { shape: 'duo', palette: 'sable' };
 
 const NS = 'http://www.w3.org/2000/svg';

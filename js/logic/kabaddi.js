@@ -12,7 +12,6 @@ export const KB_TEAMS = [
   { name: 'Équipe 5', color: 'violet' },
   { name: 'Équipe 6', color: 'jaune' },
 ];
-export const ATTACK_MS = 2 * 60000;
 
 const newTeam = (i) => ({ id: uid(), name: KB_TEAMS[i % KB_TEAMS.length].name, color: KB_TEAMS[i % KB_TEAMS.length].color, players: Array.from({ length: 9 }, (_, k) => ({ n: k + 1, name: '' })) });
 

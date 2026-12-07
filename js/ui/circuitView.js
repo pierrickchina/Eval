@@ -1,7 +1,7 @@
 // Outil Circuit training : Chrono (cadenas, préréglages, circuit affiché) · Exercices (fiches, tri, hasard, matériel) · Circuits (créés et nommés).
 import { app, registerView, go, render } from '../app.js';
 import { h, btn, icon, iconBtn, openDialog, popMenu, toast } from './dom.js';
-import { uid } from '../util.js';
+import { uid, todayISO } from '../util.js';
 import { buzz } from './foundations.js';
 import { presetFor, registerPreset } from './presets.js';
 import { clockText, setText, heartbeat, keepAwake, toolScreen, toolMenu, stepper, optRow, block, sessionCards } from './kit.js';
@@ -421,7 +421,7 @@ function coachingsTab() {
   const nm = (sid) => { const s = cls?.students.find((x) => x.id === sid); return s ? studentLabel(s) : null; };
   const items = coachingsHere().map((x) => {
     const c = seanceCfg(x.ids.length, x);
-    return { id: x.id, date: new Date(x.at).toISOString().slice(0, 10), title: coachingName(x),
+    return { id: x.id, date: todayISO(new Date(x.at)), title: coachingName(x),
       lines: [[x.coach && `Coach : ${nm(x.coach) || '?'}`, x.sportif && `Sportif : ${nm(x.sportif) || '?'}`].filter(Boolean).join(' · '),
         `${AXES.find(([k]) => k === x.axe)?.[1] || ''} · ${x.ids.length} exercices · ${c.rounds} circuits · ${c.work} s / ${c.rest} s · ${fmtTotal(c)}`,
         x.ids.map((id) => exById(id)?.name).filter(Boolean).join(' → ')],

@@ -1,6 +1,7 @@
 // Sauvegarde : « Partager la sauvegarde » (menu de partage de la tablette → Google Drive, Mes fichiers, mail…)
 // et rappel de la dernière sauvegarde. Aucune connexion à un compte, aucun identifiant à créer.
 import { app  } from '../app.js';
+import { todayISO } from '../util.js';
 import { download, toast } from './dom.js';
 import { DATA_STORES } from '../data/repo.js';
 
@@ -36,7 +37,7 @@ export function backupNeedsAttention() {
   return days >= 7 && changesSinceBackup() > 0;
 }
 
-const stamp = () => new Date().toISOString().slice(0, 10);
+const stamp = () => todayISO();
 
 /**
  * Ouvre le menu de partage de la tablette (Drive, Mes fichiers, mail…).
@@ -92,7 +93,6 @@ export async function makeSafetyCopy(reason) {
   await app.repo.setMeta('safetyBackups', list);
   await app.repo.removeMeta?.('safetyBackup');
 }
-export const safetyInfo = () => { const b = safetyList()[0]; return b ? { at: b.at, reason: b.reason } : null; };
 export async function restoreSafetyCopy(at = null) {
   const b = at ? safetyList().find((x) => x.at === at) : safetyList()[0];
   if (!b?.data) throw new Error('Aucune copie de sécurité.');

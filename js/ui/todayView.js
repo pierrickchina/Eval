@@ -92,7 +92,7 @@ export function todayTab(cls) {
   const tapStudent = (s) => { TD.setToday(cls, s.id, TD.nextStatus(TD.statusToday(cls, s.id))); buzz('tap'); save(); render(); };
   const untilDialog = (s) => {
     const cur = TD.inapteUntil(cls, s.id) || '';
-    const plus = (days) => { const d = new Date(); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); };
+    const plus = (days) => { const d = new Date(); d.setDate(d.getDate() + days); return todayISO(d); };
     const inp = h('input', { type: 'date', value: cur || plus(7), min: todayISO() });
     const set = (v) => { TD.setInapteUntil(cls, s.id, v); save(); render(); };
     openDialog({ title: `${studentLabel(s)} · inapte jusqu'au…`, body: [

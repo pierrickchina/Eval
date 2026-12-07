@@ -24,16 +24,6 @@ export async function saveActModel(repo, model) {
   all[actKey(model.name)] = model;
   await repo.setMeta('actModels', all);
 }
-export async function removeActModel(repo, name) {
-  const all = { ...allActModels(repo) }; delete all[actKey(name)]; await repo.setMeta('actModels', all);
-}
-/** Noms d'activité connus : modèles d'activité + modèles d'évaluation (regroupés par activité). */
-export function knownActivities(repo) {
-  const names = new Map();
-  for (const m of repo.list('models')) if (!m.deleted && m.activity) names.set(actKey(m.activity), m.activity.trim());
-  for (const m of Object.values(allActModels(repo))) names.set(actKey(m.name), m.name);
-  return [...names.values()];
-}
 /** Modèles d'évaluation d'une activité pour un niveau (np = tous). */
 export function evalModelsFor(repo, name, lv) {
   return repo.list('models').filter((m) => !m.deleted && actKey(m.activity) === actKey(name) && (lv === 'np' || !m.levels || m.levels[lv]));

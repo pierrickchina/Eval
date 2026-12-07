@@ -26,8 +26,8 @@ export function parseNum(s) {
 
 export const collator = new Intl.Collator('fr', { sensitivity: 'base', numeric: true });
 
-export function todayISO() {
-  const d = new Date();
+/** Date locale AAAA-MM-JJ (toISOString donnerait la date de Greenwich : la veille entre minuit et 1 h ou 2 h). */
+export function todayISO(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 

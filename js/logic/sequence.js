@@ -53,7 +53,6 @@ export function previousSeance(seq, d = todayISO()) {
 }
 
 export const profileOf = (cls) => (cls.profile ??= { appui: '', vigilances: '', suivre: '' });
-export const profileHasContent = (cls) => PROFILE_FIELDS.some(([k]) => filled(cls.profile?.[k]));
 export const journalOf = (cls) => (Array.isArray(cls.journal) ? cls.journal : (cls.journal = []));
 
 /** Rappel « pour cette séance » : la dernière note « pour la prochaine fois » d'une séance passée (même activité de préférence). */

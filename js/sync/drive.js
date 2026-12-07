@@ -3,6 +3,9 @@
 // Autorisation drive.file : PEPS ne voit que les fichiers qu'il a créés lui-même, rien d'autre du Drive.
 import { RemoteChangedError } from './engine.js';
 
+/** 2.5 : la session Google a expiré ou a été refusée → pastille « Toucher pour reconnecter » (pas une erreur). */
+export class AuthError extends Error {}
+
 const SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const FILE_NAME = 'peps-sauvegarde.json';
 const FOLDER_NAME = 'PEPS';
@@ -25,8 +28,10 @@ function loadGis() {
 }
 
 export class GoogleAuth {
-  constructor(getClientId) {
+  /** getHint : adresse Google mémorisée (login_hint) pour renouveler le jeton sans choisir le compte. */
+  constructor(getClientId, getHint = () => '') {
     this.getClientId = getClientId;
+    this.getHint = getHint;
     this.accessToken = null;
     this.expiresAt = 0;
     this.client = null;
@@ -36,7 +41,10 @@ export class GoogleAuth {
   hasValidToken() { return !!this.accessToken && Date.now() < this.expiresAt - 30000; }
   invalidate() { this.accessToken = null; this.expiresAt = 0; }
 
-  /** interactive=true : affiche la fenêtre de consentement (geste de l'utilisateur requis). */
+  /**
+   * interactive=true : fenêtre Google (geste de l'utilisateur requis) ; le consentement n'est redemandé que si besoin.
+   * interactive=false : renouvellement silencieux (prompt 'none') ; échoue (AuthError) s'il faut une action de l'utilisateur.
+   */
   async token({ interactive = false } = {}) {
     if (this.hasValidToken()) return this.accessToken;
     const clientId = this.getClientId() || DEFAULT_CLIENT_ID;
@@ -48,13 +56,14 @@ export class GoogleAuth {
     }
     return new Promise((resolve, reject) => {
       this.client.callback = (resp) => {
-        if (resp.error) return reject(new Error(resp.error_description || resp.error));
+        if (resp.error) return reject(new AuthError(resp.error_description || resp.error));
         this.accessToken = resp.access_token;
         this.expiresAt = Date.now() + (Number(resp.expires_in) || 3600) * 1000;
         resolve(this.accessToken);
       };
-      this.client.error_callback = (err) => reject(new Error(err.type === 'popup_closed' ? 'Connexion annulée.' : `Connexion Google impossible (${err.type || 'erreur'}).`));
-      this.client.requestAccessToken({ prompt: interactive ? 'consent' : '' });
+      this.client.error_callback = (err) => reject(new AuthError(err.type === 'popup_closed' ? 'Connexion annulée.' : `Connexion Google impossible (${err.type || 'erreur'}).`));
+      const hint = this.getHint();
+      this.client.requestAccessToken({ prompt: interactive ? '' : 'none', ...(hint ? { login_hint: hint } : {}) });
     });
   }
 }
@@ -66,10 +75,17 @@ export class DriveApi {
   async _fetch(url, opts = {}) {
     const token = await this.auth.token();
     const r = await fetch(url, { ...opts, headers: { Authorization: `Bearer ${token}`, ...(opts.headers || {}) } });
-    if (r.status === 401) { this.auth.invalidate(); throw new Error('Session Google expirée : touchez « Se connecter à Google Drive ».'); }
+    if (r.status === 401) { this.auth.invalidate(); throw new AuthError('Session Google expirée.'); }
     if (r.status === 403) throw new Error('Accès Google Drive refusé (API Drive non activée ou autorisation manquante).');
+    if (r.status === 404) this.folderId = null; // dossier « PEPS » supprimé dans le Drive : on le recherchera
     if (!r.ok) throw new Error(`Google Drive : erreur ${r.status}.`);
     return r;
+  }
+
+  /** Adresse du compte connecté (sert de login_hint ; l'autorisation drive.file suffit). */
+  async email() {
+    const r = await this._fetch(`${API}/about?fields=user(emailAddress)`);
+    return (await r.json()).user?.emailAddress || '';
   }
 
   /** Dossier « PEPS » (créé au premier envoi). */

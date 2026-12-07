@@ -40,7 +40,6 @@ export function pathOf(route = app.route) {
 
 let open = null;
 export function closeDrawer() { open?.remove(); open = null; }
-export function drawerOpen() { return !!open; }
 
 export function openDrawer() {
   closeDrawer();

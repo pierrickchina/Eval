@@ -19,8 +19,9 @@ export function planSync(local, remote, base) {
     if (R && !L) { plan.toLocal.push(R); continue; }
     // « Identiques » = même contenu, ou même version produite par le même appareil.
     // (Deux appareils différents avec le même horodatage mais un contenu différent ne sont PAS identiques.)
-    if (stable(L.rec) === stable(R.rec) || (L.rec.updatedAt === R.rec.updatedAt && L.rec.deviceId === R.rec.deviceId)) { plan.same.push(L); continue; }
-    if (L.rec.deleted && R.rec.deleted) { plan.same.push(L); continue; }
+    // 2.5 : même contenu mais tampons différents → on adopte celui du distant (sinon « en attente » pour toujours)
+    const sameStamp = L.rec.updatedAt === R.rec.updatedAt;
+    if (stable(L.rec) === stable(R.rec) || (sameStamp && L.rec.deviceId === R.rec.deviceId) || (L.rec.deleted && R.rec.deleted)) { (sameStamp ? plan.same : plan.toLocal).push(sameStamp ? L : R); continue; }
     const b = base[key];
     if (b === L.rec.updatedAt) plan.toLocal.push(R);        // seul le distant a changé
     else if (b === R.rec.updatedAt) plan.toRemote.push(L);  // seul le local a changé
@@ -76,6 +77,41 @@ export function mergeEvaluations(a, b, deviceId = a.deviceId) {
   return out;
 }
 
+const isIdList = (v) => Array.isArray(v) && v.length > 0 && v.every((x) => x && typeof x === 'object' && x.id != null);
+/** Réunit deux listes d'éléments { id } : ceux de la version récente d'abord (ils gagnent), puis ceux absents d'elle. */
+function unionById(newer, older) {
+  const ids = new Set(newer.map((x) => x.id));
+  return [...clone(newer), ...clone(older.filter((x) => !ids.has(x.id)))];
+}
+/**
+ * 2.5 · Fusion automatique de deux versions d'un même élément modifié sur deux appareils (plus de fenêtre de conflit).
+ * La plus récente gagne ; ce qui n'existe que dans l'autre est ajouté (champs absents, élèves, activités, séances…).
+ * Une suppression plus récente que la modification l'emporte (supprimée partout, restaurable) ; l'inverse aussi.
+ * shortcut: sans copie de la version commune, un élément retiré d'une liste d'un côté peut réapparaître ; suffisant tant que les conflits restent rares.
+ */
+export function mergeRecords(store, a, b, deviceId) {
+  if (store === 'evaluations' && !a.deleted && !b.deleted) return mergeEvaluations(a, b, deviceId);
+  const [newer, older] = (a.updatedAt || 0) >= (b.updatedAt || 0) ? [a, b] : [b, a];
+  const out = clone(newer);
+  if (!newer.deleted && !older.deleted) {
+    for (const [k, v] of Object.entries(older)) {
+      if (!(k in out)) out[k] = clone(v);
+      else if (isIdList(out[k]) && isIdList(v)) out[k] = unionById(out[k], v);
+    }
+    // réglage partagé (séances enregistrées, registres d'outils…) : une couche de plus
+    if (out.value && older.value && typeof out.value === 'object' && typeof older.value === 'object') {
+      if (isIdList(out.value) && isIdList(older.value)) out.value = unionById(out.value, older.value);
+      else if (!Array.isArray(out.value)) for (const [k, v] of Object.entries(older.value)) {
+        if (!(k in out.value)) out.value[k] = clone(v);
+        else if (isIdList(out.value[k]) && isIdList(v)) out.value[k] = unionById(out.value[k], v);
+      }
+    }
+  }
+  out.updatedAt = Math.max(now(), a.updatedAt || 0, b.updatedAt || 0) + 1;
+  out.deviceId = deviceId;
+  return out;
+}
+
 export class SyncEngine {
   /**
    * api : { getRemote() -> {version, data|null}, putRemote(data, expectedVersion) -> newVersion }
@@ -99,27 +135,25 @@ export class SyncEngine {
   }
 
   /**
-   * Étape 1 : calcule le plan. Si des conflits existent et qu'aucune décision n'est fournie,
-   * renvoie { status:'conflicts', conflicts } sans rien modifier.
-   * resolutions : { [clé]: 'local' | 'remote' | 'merge' }
+   * Synchronise. Un élément modifié des deux côtés est fusionné automatiquement (mergeRecords),
+   * sauf décision explicite : resolutions = { [clé]: 'local' | 'remote' | 'merge' }.
+   * beforeMerge() (facultatif) est attendu avant toute fusion : copie de sécurité.
    */
-  async run({ resolutions = null, attempt = 0 } = {}) {
+  async run({ resolutions = null, attempt = 0, beforeMerge = null } = {}) {
     const { version, data } = await this.api.getRemote();
     const remote = SyncEngine.remoteMap(data);
     const local = this.localMap();
     const base = this.repo.getMeta('syncBase', {});
     const plan = planSync(local, remote, base);
-
-    const needDecision = plan.conflicts.filter((c) => !resolutions?.[c.key]);
-    if (needDecision.length) return { status: 'conflicts', conflicts: needDecision, plan };
+    if (plan.conflicts.length && beforeMerge) await beforeMerge(plan.conflicts);
 
     const toLocal = [...plan.toLocal];
     const toRemote = [...plan.toRemote];
     for (const c of plan.conflicts) {
-      const choice = resolutions[c.key];
+      const choice = resolutions?.[c.key] || 'merge';
       if (choice === 'remote') toLocal.push({ store: c.store, rec: c.remote });
-      else if (choice === 'merge' && c.store === 'evaluations') {
-        const merged = mergeEvaluations(c.local, c.remote, this.repo.deviceId);
+      else if (choice === 'merge') {
+        const merged = mergeRecords(c.store, c.local, c.remote, this.repo.deviceId);
         toLocal.push({ store: c.store, rec: merged });
         toRemote.push({ store: c.store, rec: merged });
       } else {
@@ -152,7 +186,7 @@ export class SyncEngine {
       try {
         await this.api.putRemote(out, version);
       } catch (e) {
-        if (e instanceof RemoteChangedError && attempt < 2) return this.run({ resolutions, attempt: attempt + 1 });
+        if (e instanceof RemoteChangedError && attempt < 2) return this.run({ resolutions, attempt: attempt + 1, beforeMerge: plan.conflicts.length ? null : beforeMerge });
         throw e;
       }
     }
@@ -168,6 +202,6 @@ export class SyncEngine {
     await this.repo.setMeta('syncBase', newBase);
     await this.repo.setMeta('lastSync', Date.now());
     this.repo._emit({ store: '*', sync: true });
-    return { status: 'ok', pulled: toLocal.length, pushed: toRemote.length };
+    return { status: 'ok', pulled: toLocal.length, pushed: toRemote.length, merged: plan.conflicts.length };
   }
 }

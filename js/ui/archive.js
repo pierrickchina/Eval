@@ -33,6 +33,21 @@ export function archiveItem(opts) {
 }
 
 /**
+ * 2.5 · Outils avec accueil (Mario Kart, Kabaddi) : les anciennes séances enregistrées (2.3) deviennent des cartes
+ * de l'accueil. « Rouvrir » en fait une nouvelle partie (reopen(x) → promesse) et la retire des archives.
+ */
+export function archivedCards(tool, r, reopen) {
+  return [...archiveOf(tool, r)].sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0)).map((x) => ({ id: x.id, date: x.date, title: x.title, lines: x.lines, done: true,
+    open: () => openDialog({ title: `${x.title || 'Séance'} · ${fmtDate(x.date)}`, body: h('div', null, (x.lines || []).map((l) => h('p', null, l))),
+      actions: [{ label: 'Fermer' }, { label: 'Rouvrir', primary: true, onClick: async () => {
+        await store(tool, r, archiveOf(tool, r).filter((y) => y.id !== x.id));
+        await reopen(x);
+      } }] }),
+    remove: async () => { const all = archiveOf(tool, r); const i = all.findIndex((y) => y.id === x.id); all.splice(i, 1); await store(tool, r, all); render();
+      toast('Séance supprimée.', { action: 'Annuler', ms: 8000, onAction: async () => { const a2 = archiveOf(tool, r); a2.splice(i, 0, x); await store(tool, r, a2); render(); } }); } }));
+}
+
+/**
  * Onglet « Toutes les séances ».
  * opts : { tool, r, title, sub, tabs, menu, restore(data) (promesse), current: { title, lines } | null, mainTab }
  */

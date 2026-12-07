@@ -48,6 +48,12 @@ registerView('classPage', (r) => {
   const tabs = [['hub', 'Carnet de bord'], ['today', 'Séance du jour'], curEvals.length ? ['eval', 'Évaluation'] : null, ['notes', 'Notes'], ['results', 'Résultats'], ['forgets', 'Oublis']].filter(Boolean);
   const tab = tabs.some(([k]) => k === r.tab) ? r.tab : 'hub';
   if (tab === 'results' || tab === 'notes') presetActivity(cls, cur);
+  // 2.5 : une seule évaluation → on l'ouvre directement ; Précédent ramène au carnet (jamais à cet onglet : pas de boucle)
+  if (tab === 'eval' && curEvals.length === 1) {
+    for (const x of app.stack) if (x.name === 'classPage' && x.id === cls.id && x.tab === 'eval') delete x.tab;
+    queueMicrotask(() => go('eval', { id: curEvals[0].id, from: 'classPage', classId: cls.id }, { replace: true }));
+    return h('div');
+  }
   return toolScreen(r, { cls: 'classpage', title: cls.name, sub: `${cls.level}${cls.year ? ' · ' + cls.year : ''} — ${activeStudents(cls).length} élèves`, menu, tabs, fallback: () => go('home'),
     tools: tab === 'hub' ? btn('Nouvelle activité', { icon: 'plus', cls: 'primary', onClick: () => newActivityDialog(cls) }) : tab === 'notes' ? notesToolbar(cls) : tab === 'forgets' ? forgetsToolbar(cls) : null,
     body: tab === 'hub' ? hubTab(cls) : tab === 'today' ? todayTab(cls) : tab === 'eval' ? evalTab(cls, cur, curEvals) : tab === 'forgets' ? forgetsTab(cls) : tab === 'results' ? resultsTab(cls) : notesTab(cls) });

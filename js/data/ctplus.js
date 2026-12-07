@@ -27,12 +27,6 @@ export const PROJECTS = [
   { id: 'tonification', label: 'Tonification', speed: 'Dynamique', level: '1', color: '#2e9b4f',
     d: { 12: { rounds: 5, work: 25, rest: 25 }, 8: { rounds: 4, work: 25, rest: 20 } } },
 ];
-/** 8 min Workout (présentation « Circuit Training ») : 4 exercices × 2 tours, 1 minute par exercice partagée selon le niveau. */
-export const WO8_LEVELS = [{ n: 1, work: 35, rest: 25 }, { n: 2, work: 40, rest: 20 }, { n: 3, work: 45, rest: 15 }];
-export function wo8Cfg(level = 2) {
-  const L = WO8_LEVELS.find((x) => x.n === level) || WO8_LEVELS[1];
-  return { work: L.work, rest: L.rest, stations: 4, rounds: 2, roundRest: L.rest, relay: 0 };
-}
 export const projectOf = (id) => PROJECTS.find((p) => p.id === id) || PROJECTS[2];
 /** Réglages du chrono pour un projet et une durée (12 ou 8 min), avec n exercices par circuit (3 par défaut). */
 export function projectCfg(id, minutes = 12, n = 3) {

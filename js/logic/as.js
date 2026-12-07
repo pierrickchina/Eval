@@ -28,7 +28,6 @@ export const COACH_LEVELS = ['Établissement', 'District', 'Départemental', 'Ac
 export const ROLES = { cap: 'Capitaine', jo: 'Jeune officiel', coach: 'Jeune coach' };
 export const AS_COLOR = '#f2b796';
 
-export const isAS = (cls) => !!cls?.as;
 export function newASClass(t = now()) {
   return { id: uid(), name: 'AS', as: true, level: 'Autres', color: AS_COLOR, year: '', students: [], createdAt: t,
     activities: AS_ACTIVITIES.map(([n, tools], i) => ({ ...newActivity(n, tools, t - i), color: ['#9dcfe0', '#a9d3b0', '#ead27a', '#efb0bc', '#c2b4ec', '#9fd9c8'][i] })),

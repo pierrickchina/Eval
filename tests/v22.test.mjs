@@ -7,7 +7,6 @@ import * as KV from '../js/logic/kivaou.js';
 import { tablesFromXml, trameToSequence } from '../js/import/trame.js';
 import { readPrefs, writePrefs } from '../js/data/repo.js';
 import { paletteFromColor } from '../js/ui/classIcon.js';
-import { wo8Cfg } from '../js/data/ctplus.js';
 
 test('stratégie : point fort = valeur la plus haute, ex aequo possibles', () => {
   assert.deepEqual(ST.pointsForts({ reg: 2, place: 5, effet: 5 }), ['place', 'effet']);
@@ -88,8 +87,7 @@ test('Kivaou : défi lié, arrivée trop rapide', () => {
   assert.equal(KV.tooShort(g), true);
 });
 
-test('Icônes de classe : couleurs tirées de la couleur choisie ; 8 min WO', () => {
+test('Icônes de classe : couleurs tirées de la couleur choisie', () => {
   const p = paletteFromColor('#a5d0f2');
   assert.equal(p.length, 4); assert.ok(p.every((x) => x.startsWith('hsl(')));
-  assert.deepEqual([wo8Cfg(1).work, wo8Cfg(1).rest, wo8Cfg(3).work, wo8Cfg(3).rest, wo8Cfg(2).stations, wo8Cfg(2).rounds], [35, 25, 45, 15, 4, 2]);
 });

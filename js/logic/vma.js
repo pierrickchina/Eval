@@ -30,7 +30,6 @@ export function stateAt(t) {
 /** VMA d'un élève qui s'arrête pendant le palier `stage`. */
 export const vmaOf = (stage) => speedAt(stage);
 /** Distance totale parcourue (m) au moment de l'arrêt. */
-export const distanceAt = (t) => stateAt(t).totalLegs * LEG_M;
 /** Allure : mètres à parcourir en `sec` secondes à `pct` % de la VMA (arrondi à 5 m). */
 export const allure = (vma, pct, sec) => Math.round((vma / 3.6) * (pct / 100) * sec / 5) * 5;
 export const fmtKmh = (v) => String(v).replace('.', ',');

@@ -1,24 +1,19 @@
 // Contrôleur de synchronisation : état affiché, déclenchement automatique, conflits.
 import { app, render, updateSyncChips } from '../app.js';
-import { h, openDialog, toast } from '../ui/dom.js';
-import { debounce, fmtDate } from '../util.js';
+import { toast } from '../ui/dom.js';
+import { debounce } from '../util.js';
 import { SyncEngine } from './engine.js';
-import { GoogleAuth, DriveApi } from './drive.js';
-
-const recLabel = (store, r) =>
-  store === 'classes' ? `Classe « ${r.name} » (${r.level})`
-    : store === 'models' ? `Modèle « ${r.activity} — ${r.name} »`
-      : `Évaluation « ${r.classInfo?.name} · ${r.model?.activity} » du ${fmtDate(r.date)}`;
-
-const when = (r) => `${new Date(r.updatedAt).toLocaleString('fr-FR')}${r.deviceId ? ' (appareil ' + r.deviceId.slice(0, 4) + ')' : ''}`;
+import { GoogleAuth, DriveApi, AuthError } from './drive.js';
+import { makeSafetyCopy } from '../ui/backup.js';
 
 export class SyncController {
   constructor(repo) {
     this.repo = repo;
     this.lastError = '';
     this.running = false;
-    this.auth = new GoogleAuth(() => (repo.getMeta('settings', {}) || {}).googleClientId || '');
-    this.engine = new SyncEngine({ repo, api: new DriveApi(this.auth) });
+    this.auth = new GoogleAuth(() => (repo.getMeta('settings', {}) || {}).googleClientId || '', () => repo.getMeta('driveEmail', ''));
+    this.api = new DriveApi(this.auth);
+    this.engine = new SyncEngine({ repo, api: this.api });
     this.schedule = debounce(() => this.syncNow(), 4000);
 
     repo.onChange((info) => {
@@ -56,13 +51,14 @@ export class SyncController {
   }
 
   statusText() {
-    return { local: 'Local uniquement (non connecté à Google Drive)', synced: 'Synchronisé', pending: 'Modifications en attente', syncing: 'Synchronisation en cours…', error: 'Erreur de synchronisation', offline: 'Hors connexion — modifications conservées' }[app.syncState];
+    return { local: 'Local uniquement (non connecté à Google Drive)', synced: 'Synchronisé', pending: 'Modifications en attente', syncing: 'Synchronisation en cours…', error: 'Erreur de synchronisation', offline: 'Hors connexion — modifications conservées', reconnect: 'Session Google à renouveler — touchez la pastille' }[app.syncState];
   }
 
   async connect() {
     try {
       await this.auth.token({ interactive: true });
       await this.repo.setMeta('driveConnected', true);
+      try { await this.repo.setMeta('driveEmail', await this.api.email()); } catch { /* sans adresse : simple choix du compte la prochaine fois */ }
       toast('Connecté à Google Drive.');
       await this.syncNow({ manual: true });
     } catch (e) {
@@ -80,19 +76,14 @@ export class SyncController {
     this.lastError = '';
     this.setState('syncing');
     try {
-      if (!this.auth.hasValidToken()) await this.auth.token({ interactive: false }).catch((e) => {
-        throw new Error('Reconnexion à Google nécessaire : Réglages › Sauvegarde › « Se connecter à Google Drive ». (' + e.message + ')');
-      });
-      let res = await this.engine.run();
-      while (res.status === 'conflicts') {
-        const resolutions = await this.askConflicts(res.conflicts);
-        if (!resolutions) { this.setState('pending'); this.running = false; return; }
-        res = await this.engine.run({ resolutions });
-      }
+      if (!this.auth.hasValidToken()) await this.auth.token({ interactive: false }); // 2.5 : renouvellement silencieux
+      // 2.5 : un élément modifié sur deux appareils est fusionné tout seul ; copie de sécurité juste avant
+      const res = await this.engine.run({ beforeMerge: () => makeSafetyCopy('avant une fusion de synchronisation') });
       this.setState(this.repo.pendingCount() ? 'pending' : 'synced');
       if (res.pulled) render();
-      if (manual) toast(`Synchronisation terminée (${res.pushed} envoyé(s), ${res.pulled} reçu(s)).`);
+      if (manual) toast(`Synchronisation terminée (${res.pushed} envoyé(s), ${res.pulled} reçu(s)${res.merged ? `, ${res.merged} fusionné(s)` : ''}).`);
     } catch (e) {
+      if (e instanceof AuthError) { this.lastError = ''; this.setState('reconnect'); if (manual) toast('Session Google à renouveler : touchez la pastille orange « Toucher pour reconnecter ».', { ms: 6000 }); return; }
       this.lastError = e.message;
       this.setState('error');
       if (manual) toast(e.message, { ms: 8000 });
@@ -100,33 +91,5 @@ export class SyncController {
       this.running = false;
       if (app.route.name === 'settings') render();
     }
-  }
-
-  /** Affiche les conflits et renvoie { clé: 'local' | 'remote' | 'merge' } ou null si annulé. */
-  askConflicts(conflicts) {
-    return new Promise((resolve) => {
-      const choice = {};
-      conflicts.forEach((c) => { choice[c.key] = c.store === 'evaluations' ? 'merge' : (c.local.updatedAt >= c.remote.updatedAt ? 'local' : 'remote'); });
-      const body = [
-        h('p', { class: 'dlg-msg' }, 'Les mêmes éléments ont été modifiés sur cette tablette et sur Google Drive (autre appareil). Rien n\'a été écrasé. Choisissez quoi garder pour chacun :'),
-        ...conflicts.map((c) => {
-          const name = `r-${c.key}`;
-          const opt = (val, label, hint) => h('label', { class: 'row', style: { alignItems: 'flex-start', padding: '4px 0' } },
-            h('input', { type: 'radio', name, checked: choice[c.key] === val, style: { width: '22px', height: '22px', marginTop: '2px' }, onChange: () => { choice[c.key] = val; } }),
-            h('span', null, label, h('div', { class: 'muted small' }, hint)));
-          return h('div', { class: 'panel', style: { boxShadow: 'none', border: '1px solid var(--line)', marginBottom: 0 } },
-            h('b', null, recLabel(c.store, c.local.deleted ? c.remote : c.local)),
-            opt('local', 'Garder la version de cette tablette' + (c.local.deleted ? ' (supprimée)' : ''), `modifiée le ${when(c.local)}`),
-            opt('remote', 'Garder la version Google Drive' + (c.remote.deleted ? ' (supprimée)' : ''), `modifiée le ${when(c.remote)}`),
-            c.store === 'evaluations' && !c.local.deleted && !c.remote.deleted ? opt('merge', 'Fusionner (recommandé)', 'garde, cellule par cellule, la saisie la plus récente des deux versions') : null);
-        }),
-      ];
-      let done = false;
-      openDialog({
-        title: 'Conflit de synchronisation', body, wide: true,
-        onClose: () => { if (!done) resolve(null); },
-        actions: [{ label: 'Décider plus tard' }, { label: 'Appliquer ces choix', primary: true, onClick: () => { done = true; resolve({ ...choice }); } }],
-      });
-    });
   }
 }
