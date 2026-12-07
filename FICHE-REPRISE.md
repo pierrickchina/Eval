@@ -1,4 +1,4 @@
-# PEPS — fiche de reprise (état : version 2.4, 06/12/2026)
+# PEPS — fiche de reprise (état : version 2.5, 07/12/2026)
 
 À lire en premier dans une nouvelle conversation. Elle remplace l'historique.
 
@@ -11,7 +11,7 @@
 - **Technique** : JS vanilla (modules ES), sans framework ni build. Stockage IndexedDB, service worker `sw.js`.
 - **Tests** :
   - `node --test tests/*.test.mjs` (175 tests) ;
-  - e2e Playwright `node tests/e2eN.mjs` (N = vide, 2 à 19), après `python3 -m http.server 8765` à la racine ;
+  - e2e Playwright `node tests/e2eN.mjs` (N = vide, 2 à 19), après `npm run serve` à la racine ;
   - si Playwright est installé globalement : `NODE_PATH=<node_modules global> node tests/e2e15.mjs`.
 
 ## 2. Façon de travailler (préférences de l'enseignant)
@@ -112,6 +112,16 @@
 - **Séquence** : `r.tab === 'seances'` seul décide de l'onglet (bug corrigé), titre prérempli ; couleurs par rubrique (`sec-<id>`).
 - **Modèles** : couleur pastel par ligne ; `actModel` ouvre le 1er niveau évalué, `.noeval` grisé.
 - **Drive** : `drive.file`, dossier « PEPS », `DEFAULT_CLIENT_ID` intégré (projet Google Cloud « PEPS » en production, `confidentialite.html`) ; synchro au démarrage et en quittant ; `controller.disconnect()`.
+
+## 3 sexies. Ajouts de la 2.5
+- **Synchro** : `engine.mergeRecords(store, a, b, deviceId)` fusionne tout conflit (évaluations : `mergeEvaluations` ; sinon le plus récent gagne, champs absents repris, listes d'éléments `{ id }` réunies, y compris `value` des réglages partagés ; suppression plus récente = supprimée). `run({ resolutions?, beforeMerge? })` : plus de statut 'conflicts', `merged` dans le résultat ; `resolutions` reste possible ('local' | 'remote' | 'merge'). `planSync` : même contenu mais tampons différents → le distant est adopté (sinon « en attente » à vie). `controller.askConflicts` supprimé ; copie de sécurité `makeSafetyCopy('avant une fusion de synchronisation')` avant chaque fusion.
+- **Google** : `drive.AuthError` ; `GoogleAuth(getClientId, getHint)` : `prompt: ''` (interactif, consentement seulement si besoin) ou `'none'` (silencieux) + `login_hint` = meta locale `driveEmail` (lue par `DriveApi.email()` = `about.user.emailAddress`, autorisée par drive.file). État de synchro `reconnect` : pastille « Toucher pour reconnecter » → `app.sync.connect()`. 404 → `folderId` oublié.
+- **Archives** : `archive.archivedCards(tool, r, reopen)` = anciennes séances (meta `seances:<outil>:…`) en cartes de l'accueil (Mario Kart, Kabaddi) ; `archiveScreen` / `archiveItem` restent pour Montée, VMA, Tables, Terrains, Kivaou. `sessionCards` : `curLabel` (badge « Ouverte »).
+- **Carnet** : onglet `eval` avec une seule évaluation → `go('eval', …, { replace: true })` ; les entrées `classPage` + `tab: 'eval'` de la pile perdent leur onglet (pas de boucle).
+- **Dates** : `util.todayISO(d = new Date())` (date locale) remplace tous les `toISOString().slice(0, 10)`.
+- **Interface** : `app.markScrollers()` (après chaque rendu) : classes `ovf` / `mid` / `atend` sur `.toolbar` et `.seg` qui débordent, onglet actif centré. 📌 : libellé dans `.seapinl` (masqué sur téléphone). Icônes `racket` (redessinée) et `download` pour « Sauvegarder ». CSS 2.5 en fin de fichier (téléphone : fenêtres en bas d'écran, `.instnew` en colonne, `.bxstage` carré, `.icgrid` / `.rs-grid` / `.rs-aside` sur une colonne ; tablette : `.tdside` étiré ; étiquettes sans capitales espacées).
+- **Code mort retiré** : ALL_PF_IMAGES, LEVEL_KEYS, importSum, removeActModel, knownActivities, arbitre.setSelf, isAS, CT_KEYS, ATTACK_MS, getObs, getSelf, clearSelf, profileHasContent, estimateMinutes, distanceAt, safetyInfo, PALETTE_NAMES, drawerOpen, unitMenu, WO8_LEVELS / wo8Cfg.
+- **Outils** : `tools/serve.mjs` (`npm run serve`, Node) ; `harness.mjs` signale les éléments « rognés » ; `tests/e2e20.mjs` (2.5) ; e2e2 corrigé pour Windows (`fileURLToPath`).
 
 ## 4. Outils (v2.0)
 - **Pour toutes les activités** : Évaluation, Chronomètre, Équipes, Tournoi, Interclasses, Rotation d'ateliers, Certificat de rôle.

@@ -198,7 +198,21 @@ export function render() {
       try { el.setSelectionRange(typed.from, typed.to); } catch { /* champ sans sélection */ }
     }
   }
+  markScrollers();
   updateSyncChips();
+}
+
+/** 2.5 · Barres et onglets qui défilent (téléphone) : l'onglet actif est montré, un fondu signale la suite. */
+function markScrollers() {
+  for (const el of root.querySelectorAll('.toolbar, .seg')) {
+    const ovf = el.scrollWidth > el.clientWidth + 1;
+    el.classList.toggle('ovf', ovf);
+    if (!ovf) continue;
+    const on = el.querySelector(':scope > button.on, :scope > .seg > button.on');
+    if (on) { const x = on.getBoundingClientRect().left - el.getBoundingClientRect().left + el.scrollLeft; el.scrollLeft = Math.max(0, x - (el.clientWidth - on.offsetWidth) / 2); }
+    const end = () => { el.classList.toggle('atend', el.scrollLeft + el.clientWidth >= el.scrollWidth - 2); el.classList.toggle('mid', el.scrollLeft > 2); };
+    end(); el.addEventListener('scroll', end, { passive: true });
+  }
 }
 
 // ---------- Pastille de synchronisation ----------

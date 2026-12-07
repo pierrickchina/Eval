@@ -1,4 +1,4 @@
-# PEPS — document de passation (version 2.4, 7 décembre 2026)
+# PEPS — document de passation (version 2.5, 7 décembre 2026)
 
 Passage du développement de claude.ai (conversation du projet « EPS ») vers **Claude Code**.
 À lire avec `CLAUDE.md` (consignes courtes, lues automatiquement) et `FICHE-REPRISE.md` (détail technique par version).
@@ -14,7 +14,7 @@ Passage du développement de claude.ai (conversation du projet « EPS ») vers *
 | **Où** | Dépôt `pierrickchina/Eval`, branche `main`, publiée par GitHub Pages : https://pierrickchina.github.io/Eval/ |
 | **Appareils** | Tablette Samsung (paysage 1280 × 800 et portrait), au doigt ; téléphone (< 600 px) ; jamais d'ordinateur devant les élèves. |
 | **Technique** | HTML / CSS / JavaScript pur (modules ES), **sans build ni dépendance** à l'exécution. IndexedDB, service worker, synchro Google Drive facultative. |
-| **Taille** | ≈ 17 000 lignes (JS + CSS), 175 tests unitaires, 19 parcours de bout en bout (Playwright). |
+| **Taille** | ≈ 17 000 lignes (JS + CSS), 176 tests unitaires, 20 parcours de bout en bout (Playwright). |
 | **Version en ligne** | 2.4 (commit `c9c5313`, 06/12/2026), vérifiée en ligne. |
 
 ---
@@ -78,7 +78,7 @@ js/ui/                     écrans (un fichier par outil)
 
 tests/
   *.test.mjs               tests unitaires (node --test), un fichier par version (v11 … v24) + core, import
-  e2e.mjs, e2e2 … e2e19    parcours complets dans Chromium (Playwright), serveur local requis
+  e2e.mjs, e2e2 … e2e20    parcours complets dans Chromium (Playwright), serveur local requis
   nav.mjs, fixtures/       aides et fichiers d'exemple (trame-test.docx…)
 tools/harness.mjs          banc de captures d'écran (paysage, portrait, téléphone) avec données de démonstration
 ```
@@ -132,15 +132,17 @@ Tout ce qui suit est en ligne et couvert par les tests automatiques (sauf mentio
 
 ## 5. Ce qui reste à faire
 
-### 5.1 Retours de ses premiers tests de la 2.4 (priorité 1, discutés le 06/12, pas encore codés)
-1. **Bug Kabaddi / Mario Kart** : dans une partie, l'ancien onglet « Toutes les séances » (2.3) fait doublon avec la nouvelle page d'accueil.
-   → Proposé : retirer cet onglet dans `kabaddiView.js` et `mkView.js` (tableau `tabs` + `archiveScreen`) et afficher les anciennes séances archivées (meta `seances:<outil>:…`) comme cartes sur l'accueil de l'outil. Les outils sans accueil (Tables, Rings, Terrains, Kivaou, Montée, VMA) gardent leur onglet.
-2. **Onglet Évaluation** : s'il n'y a qu'une évaluation, l'ouvrir directement ; Précédent revient au carnet (pas à l'onglet, sinon boucle). Créer une 2e évaluation : bouton existant dans le bandeau de l'activité.
-3. **Ergonomie du téléphone** à revoir entièrement : onglets sur une ligne qui glisse, boutons du bandeau en icônes (le 📌 est trop large), tableaux larges (Coaching, Défi) en cartes, fenêtres plein écran, actions en bas. Puis revue écran par écran avec `node tools/harness.mjs shots phone`.
-   → **Question en attente** : ce qu'il fait vraiment sur le téléphone (appel, notes, AS…), pour commencer par ces écrans.
-4. **Rester connecté à Google** : une appli sans serveur reçoit un jeton de 1 h. Proposé : renouvellement silencieux (`prompt: ''` + `login_hint` de l'adresse mémorisée) à l'ouverture et avant chaque synchro ; en cas d'échec, une pastille discrète « Toucher pour reconnecter » au lieu d'une erreur. Une connexion vraiment permanente exigerait un serveur gardant un jeton : déconseillé.
-5. **Synchro « par ajout »** : il voulait « la version qui a le plus de choses gagne ». Proposé à la place : **fusion élément par élément** (ce qui n'existe que d'un côté est ajouté ; même élément modifié des deux côtés → le plus récent ; notes fusionnées case par case ; listes d'élèves et séances réunies ; suppressions gardées en « pierres tombales » et annulables) → plus de fenêtre de conflit sauf cas rare. Code : `js/sync/engine.js` (`planSync`, `mergeEvaluations`).
-   → **Question en attente** : une suppression sur un appareil doit-elle supprimer partout (proposé) ou jamais automatiquement ?
+### 5.1 Fait en 2.5 (retours des tests de la 2.4) — à vérifier par lui
+1. Kabaddi / Mario Kart : plus d'onglet « Toutes les séances », anciennes séances en cartes sur l'accueil de l'outil.
+2. Onglet Évaluation : une seule évaluation → ouverte directement, Précédent → carnet.
+3. Téléphone (il fait « à peu près tout » dessus) : onglets et barres qui glissent, 📌 en icône, fenêtres plein écran avec actions en bas, gros boutons « Nouvelle… », Boxe, Interclasses et tournois sur une colonne, Coaching / Défi avec 1re colonne fixe (le tableau Coaching garde la mise en page de sa fiche : glissement plutôt que cartes). Revue des 65 écrans avec `node tools/harness.mjs <dossier> phone` : plus rien de rogné.
+4. Google : renouvellement silencieux + pastille « Toucher pour reconnecter ».
+5. Synchro par fusion automatique ; **décision de l'enseignant (07/12)** : une suppression supprime partout (restaurable, la plus récente des deux actions gagne).
+6. Symboles corrigés (Raquettes, Sauvegarder) ; étiquettes sans capitales espacées. **Décision (07/12)** : garder ses couleurs, ses symboles (leur sens), le logo de l'appli et celui de l'AS ; le reste peut être optimisé.
+
+### 5.1 bis Pour la suite
+- Ses retours sur le téléphone après usage réel (écrans les plus utilisés : appel, notes, AS) ; les écrans d'outils denses (Montée de niveau, Tables, Stratégie › Données) restent en glissement horizontal.
+- Couleurs écrites en dur dans `css/style.css` (≈ 600) : les ranger en variables seulement si un nouveau thème est demandé (pas de gain visible sinon).
 
 ### 5.2 Pas fait / à rediscuter
 - Sélection de plusieurs élèves d'un coup dans **Équipes** (existe dans Montée de niveau et Terrains : `drag.attachDrag(..., { multi: true })`).
@@ -161,13 +163,11 @@ Tout ce qui suit est en ligne et couvert par les tests automatiques (sauf mentio
 
 | Problème | Détail | Où |
 |---|---|---|
-| Doublon « Toutes les séances » | Voir 5.1 n°1. | `kabaddiView.js`, `mkView.js` |
-| Drive jamais testé « pour de vrai » | Testé avec un Drive simulé seulement. Jeton de 1 h sans renouvellement silencieux (5.1 n°4). La fenêtre de conflit peut encore apparaître (5.1 n°5). | `js/sync/` |
+| Drive jamais testé « pour de vrai » | Testé avec un Drive simulé seulement. 2.5 : renouvellement silencieux (`prompt: 'none'`) et fusion automatique, à confirmer avec le vrai Google (Google peut refuser la fenêtre silencieuse : la pastille « Toucher pour reconnecter » prend alors le relais). | `js/sync/` |
 | Tester Drive en local | L'origine `http://localhost:8765` n'est peut-être pas autorisée dans la console Google : l'ajouter dans Identifiants › ID client si besoin. | console Google Cloud |
-| Téléphone | Tableaux Coaching / Défi qui débordent (glissement horizontal), barres d'outils chargées, bouton 📌 large. | `css/style.css` (fin) |
+| Téléphone | Revu en 2.5 ; tableaux larges en glissement horizontal (1re colonne fixe). | `css/style.css` (fin) |
 | Défi de classe dans le chrono | Le préréglage « Défi » a quitté le chrono du Circuit training avec les préréglages 5 / 8 / 12 min ; on passe par Défi › ⋮ › « Ouvrir le chrono du défi » (`circuitView.presetCircuit`). | `defiView.js`, `circuitView.js` |
 | `CT_PRESETS` | N'est plus affiché dans le chrono mais sert encore à Réglages › Préréglages. | `logic/intervals.js` |
-| Mode élève 8 min | Choisit maintenant un projet (tableau 8 min) au lieu de 3 niveaux ; `WO8_LEVELS` / `wo8Cfg` ne sont plus utilisés par l'écran. | `circuitView.js`, `data/ctplus.js` |
 | Couverture e2e | Le parcours « clubs depuis l'outil libre Équipes » a disparu de `e2e7` (Équipes n'est plus libre) ; la conversion en clubs est testée en unitaire (`v24.test.mjs`). | `tests/` |
 | Modèle « Non précisé » | Le niveau `np` montre toutes les grilles, donc n'est jamais grisé (voulu). | `actmodels.evalModelsFor` |
 | Mises à jour | Si `VERSION` n'est pas changée, les appareils gardent l'ancien cache. | `sw.js` |
@@ -180,8 +180,8 @@ Tout ce qui suit est en ligne et couvert par les tests automatiques (sauf mentio
 npm install                       # une fois : eslint + playwright (dev seulement)
 npx playwright install chromium   # une fois : le navigateur des tests
 npm run serve                     # serveur local http://127.0.0.1:8765 (laisser tourner)
-npm test                          # 175 tests unitaires
-node tests/e2e19.mjs              # un parcours (e2e, e2e2 … e2e19) ; npm run e2e = tous (≈ 5 min)
+npm test                          # 176 tests unitaires
+node tests/e2e20.mjs              # un parcours (e2e, e2e2 … e2e20) ; npm run e2e = tous (≈ 5 min)
 npm run lint                      # ESLint
 node tools/harness.mjs shots both "strat|ct-"   # captures paysage + portrait des écrans filtrés
 node tools/harness.mjs shots phone              # captures téléphone (390 × 844)

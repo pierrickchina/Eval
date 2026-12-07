@@ -9,7 +9,7 @@ Application web (HTML / CSS / JavaScript pur, sans build ni dépendance) pour é
 ### Essayer sur un ordinateur
 ```bash
 cd eps-eval
-python3 -m http.server 8765        # ou : npx serve .
+npm run serve                      # serveur local (Node), http://127.0.0.1:8765
 # ouvrir http://localhost:8765
 ```
 `localhost` est accepté par les navigateurs pour le mode hors connexion et l'installation. Ouvrir `index.html` directement par double-clic (`file://`) ne fonctionne pas (modules JS bloqués).
@@ -24,6 +24,16 @@ L'installation en PWA, le mode hors connexion et la connexion Google exigent une
 5. Ouvrir l'application **une première fois avec du réseau** : elle se met en cache, puis fonctionne sans connexion.
 
 Netlify, Cloudflare Pages ou tout hébergement statique HTTPS conviennent aussi.
+
+### Nouveautés de la version 2.5
+- **Synchro Google Drive par fusion** : un élément modifié sur deux appareils est fusionné tout seul (le plus récent gagne, ce qui n'existe que d'un côté est ajouté : élèves, activités, séances ; notes case par case). Plus de fenêtre « Conflit ». Une suppression part sur tous les appareils (restaurable). Une copie de sécurité est faite juste avant chaque fusion.
+- **Rester connecté à Google** : renouvellement discret de la session à l'ouverture et avant chaque synchro. Si Google demande une action, la pastille devient orange « Toucher pour reconnecter » : un toucher suffit.
+- **Mario Kart, Kabaddi** : plus d'onglet « Toutes les séances » dans une partie ; les anciennes séances enregistrées sont des cartes de l'accueil de l'outil (« Rouvrir » en fait une nouvelle partie). Badge « Ouverte » sur les parties en onglet.
+- **Onglet Évaluation** : s'il n'y a qu'une évaluation, elle s'ouvre directement ; Précédent ramène au carnet.
+- **Téléphone** : onglets et barres sur une ligne qui glisse (l'onglet actif est montré, un fondu indique la suite), bouton 📌 en icône, fenêtres en plein écran avec les boutons en bas, « Nouvelle partie / course » en gros boutons, cadran de la Boxe française à pleine largeur, Interclasses et tournois à table de marque sur une colonne, Coaching et Défi : la 1re colonne reste visible quand on fait glisser le tableau.
+- **Symboles** : Raquettes = une raquette (plus une loupe), « Sauvegarder » = enregistrer un fichier (plus un nuage, réservé à Drive). Étiquettes en minuscules (plus de capitales espacées), boutons inactifs clairement grisés, focus clavier visible.
+- **Corrections** : dates enregistrées à la veille entre minuit et 2 h ; pastille bloquée sur « Modifications en attente » quand deux appareils avaient le même contenu ; code mort retiré (20 fonctions inutilisées).
+- **Développement** : serveur local en Node (`npm run serve`, plus besoin de Python) ; captures : alerte « rogné » quand un élément est coupé au bord de l'écran.
 
 ### Nouveautés de la version 2.4
 - **Menu ☰** (en haut à gauche, partout) : Accueil, classes, AS, outils libres, et « Vous êtes ici » (le chemin jusqu'à l'écran). **Précédent remonte l'arborescence** (partie → accueil de l'outil → classe → accueil).
@@ -275,7 +285,7 @@ Le cahier des charges demandait de ne pas trancher en silence. Voici ce qui a é
 
 ```bash
 node --test tests/*.test.mjs                               # 175 tests : calculs, synchro, import, équipes (mixité), tournois, bibliothèque, tables, temps…
-python3 -m http.server 8765 &                              # puis, avec Playwright installé :
+npm run serve &                                           # puis, avec Playwright installé :
 node tests/e2e.mjs        # parcours complet dans Chromium, y compris rechargement HORS CONNEXION
 node tests/e2e2.mjs       # import xlsx/csv, élèves arrivés/partis, conflit Drive, restauration JSON
 node tests/e2e4.mjs       # v1.2 : Précédent, en-tête, fiche compacte, auto-évaluation + code, partage

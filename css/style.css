@@ -1290,7 +1290,7 @@ html[data-theme="dark"] .vmtab tr.hl { background: transparent; font-weight: 800
 /* ---------- Compléments communs (5) : séance du jour, rotations, résultats ---------- */
 /* Grand texte (zoom) : l'appli garde exactement la hauteur de l'écran, l'en-tête ne défile jamais */
 html[data-text="large"] #app, html[data-text="xlarge"] #app { height: calc(100dvh / var(--z)); }
-html, body { overflow: hidden; }
+html, body { overflow: clip; } /* 2.5 : clip plutôt que hidden (n'empêche pas les éléments collés) */
 /* Carnet : activités repliées en bandeau */
 .actframe.folded { padding: 0; }
 .actframe.folded .foldhead { width: 100%; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 12px; min-height: 60px; }
@@ -1634,8 +1634,8 @@ html[data-theme="dark"] .tdremind { background: #3b3322; color: #f3e2b8; border-
 .excard.picked { outline: 4px solid var(--accent); outline-offset: -4px; }
 .excard:disabled { opacity: .45; }
 .ctquit { position: relative; overflow: hidden; }
-.ctquit.holding::after { content: ''; position: absolute; left: 0; bottom: 0; height: 4px; background: var(--accent); animation: ctquit 1.2s linear forwards; }
-@keyframes ctquit { from { width: 0; } to { width: 100%; } }
+.ctquit.holding::after { content: ''; position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; transform-origin: left; background: var(--accent); animation: ctquit 1.2s linear forwards; }
+@keyframes ctquit { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .ctconseils { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
 .ctconseil { background: var(--panel); border-radius: 14px; box-shadow: var(--shadow); padding: 12px 14px; border-top: 6px solid var(--kc); }
 .ctconseil h3 { margin: 6px 0 4px; font-size: 17px; }
@@ -1976,7 +1976,7 @@ html[data-theme="dark"] .tdmc { background: #3a3626; }
   .listpad { padding: 8px; }
   .sescard { gap: 10px; padding: 10px; }
   /* fenêtres : pleine largeur */
-  .dlg { width: calc(100vw - 16px) !important; max-width: none; max-height: calc(100dvh - 16px); }
+  .dlg { width: calc(100% - 16px) !important; max-width: none; max-height: calc(100dvh - 16px); }
   .dlg-foot { flex-wrap: wrap; }
   /* AS */
   .astmembers, .aspool { grid-template-columns: 1fr 1fr; }
@@ -2204,3 +2204,56 @@ html[data-theme="dark"] .tdmc { background: #3a3626; }
 /* téléphone : la fiche garde sa mise en page, on la fait glisser */
 .stfiche:not(.print) { min-width: 860px; }
 [data-keep="st-fiche"] { overflow-x: auto; }
+
+/* ===== 2.5 ===== */
+/* Onglets et barres qui défilent : un léger fondu au bord indique qu'il y a la suite (classe posée par app.render) */
+.toolbar.ovf, .seg.ovf { --fl: 0px; --fr: 28px; -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); }
+.toolbar.ovf.mid, .seg.ovf.mid { --fl: 28px; }
+.toolbar.ovf.atend, .seg.ovf.atend { --fr: 0px; }
+/* Titres : retour à la ligne équilibré ; étiquettes en minuscules normales (plus de capitales espacées, plus lisible de loin) */
+h1, h2, h3 { text-wrap: balance; }
+.toolsec, .kblock .ktitle, .zlabel, .tn-ranktab th, .sesdate small, .sesbadge, .drwtitle, .strline small, .kvvs, .brand span { text-transform: none; letter-spacing: normal; }
+.toolsec { font-size: 14px; }
+/* Boutons inactifs : grisés ET curseur interdit (pas seulement plus pâles) */
+:where(.btn, .iconbtn, .popmenu button, .stepper button, .tn-mini, .vmchip, .excard):disabled { cursor: not-allowed; filter: saturate(.25); }
+/* Focus clavier visible partout (tablette avec clavier, accessibilité) */
+:where(button, [role="button"], a, summary, input, select, textarea):focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* Séance du jour (tablette) : les panneaux de droite prennent toute la largeur de la colonne */
+.tdside { align-items: stretch; }
+.tdside > * { width: auto; }
+/* Fiche Coaching et Défi : la 1re colonne reste visible quand on fait glisser le tableau */
+.cttablewrap { overflow-x: auto; }
+.cttable tbody th { position: sticky; left: 0; z-index: 1; } /* garde ses couleurs (fiche Coaching à l'identique) */
+.dftable { width: max-content; min-width: 100%; } /* chaque colonne prend sa place : la 1re, collée, ne cache plus « Objectif » */
+.dftable tbody th, .dftable tfoot th { position: sticky; left: 0; z-index: 1; background: var(--panel); }
+
+@media (max-width: 599px) {
+  /* barres : chaque élément garde sa largeur (la barre défile), le titre cède sa place aux boutons */
+  .toolbar > * { flex: none; }
+  .toolbar > span, .toolbar > .muted { white-space: nowrap; }
+  .topbar > .grow { flex: 1 1 120px; }
+  /* bouton 📌 : l'icône seule (le texte reste lu par le lecteur d'écran) */
+  .seapin { padding: 0; width: var(--tap); }
+  .seapin .seapinl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* « Nouvelle partie / course » : de vrais gros boutons pleine largeur */
+  .instnew { flex-direction: column; }
+  .instnewbtn { width: 100%; min-width: 0; }
+  /* fenêtres : plein écran, actions en bas, à portée du pouce */
+  .backdrop { padding: 0; align-items: flex-end; }
+  .dlg { width: 100% !important; max-width: none; max-height: 100dvh; min-height: 40dvh; border-radius: 18px 18px 0 0; }
+  .dlg-foot { position: sticky; bottom: 0; background: var(--panel); border-top: 1px solid var(--line); padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .dlg-foot > .btn { flex: 1 1 auto; }
+  /* Interclasses : une colonne, rien de rogné ; titres : libellé au-dessus de la valeur */
+  .interclasses .icgrid { grid-template-columns: minmax(0, 1fr); }
+  .ictitles .listrow { flex-wrap: wrap; row-gap: 4px; }
+  .ictitles .listrow > b.grow { flex: 1 1 100%; }
+  /* Boxe française / rotation : le cadran prend toute la largeur, les consignes dessous */
+  .bxwrap { display: block; overflow-y: auto; padding: 6px 8px; }
+  .bxstage { height: min(100vw, 70dvh); }
+  .bxrules { margin-top: 10px; }
+  /* Tournois à table de marque (interclasses basket…) : une carte de match par ligne, panneaux du bas empilés */
+  .rs-grid, .rs-main:has(.rs-col + .rs-col) .rs-grid { grid-template-columns: minmax(0, 1fr); }
+  .rs-aside { flex-direction: column; max-height: none; }
+  /* Réglages › Modèles : le texte d'aide sur toute la largeur */
+  .amhelp { flex: 1 1 100%; order: 3; }
+}

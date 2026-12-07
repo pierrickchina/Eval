@@ -114,7 +114,7 @@ function backupChip() {
   const short = backupText().replace('Dernière sauvegarde : ', '').replace('Aucune sauvegarde pour l\'instant', 'jamais sauvegardé');
   return h('button', { type: 'button', class: `backupchip ${warn ? 'warn' : ''}`, title: `${backupText()}${n && warn ? ` · ${n} élément(s) modifié(s) depuis` : ''}. Toucher pour sauvegarder.`,
     onClick: async () => { await shareBackup(); render(); } },
-  icon('cloud', 18), h('span', null, h('b', null, 'Sauvegarder'), h('small', null, short)));
+  icon('download', 18), h('span', null, h('b', null, 'Sauvegarder'), h('small', null, short)));
 }
 
 // ---------- Duplication ----------

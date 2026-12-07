@@ -1,5 +1,5 @@
 // Banc de captures PEPS : données de démonstration, écrans en paysage, portrait ou téléphone, contrôle « une seule page ».
-// Serveur d'abord : python3 -m http.server 8765 (à la racine du dépôt)
+// Serveur d'abord : npm run serve (à la racine du dépôt)
 // node tools/harness.mjs <dossier> [paysage|portrait|both|phone] [filtre regex sur le nom des écrans]
 // Variables : PW_CHROME=<chemin de Chrome> (sinon le Chromium de Playwright), THEME=dark.
 import { createRequire } from 'node:module';
@@ -102,7 +102,18 @@ for (const [w, hgt, tag] of sizes) {
         const se = document.scrollingElement; const main = document.querySelector('#app > *');
         return { page: se.scrollHeight - innerHeight, main: main ? Math.round(main.getBoundingClientRect().bottom - innerHeight) : 0, wide: se.scrollWidth - innerWidth };
       });
-      const bad = over.page > 1 || over.main > 1 || over.wide > 1;
+      // 2.5 : éléments rognés au bord droit (coupés par un parent, hors zone qui défile)
+      over.cut = await page.evaluate(() => {
+        const scrolls = (el) => { for (let p = el.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if ((o === 'auto' || o === 'scroll') && p.scrollWidth > p.clientWidth + 1) return true; } return false; };
+        const out = new Set();
+        for (const el of document.querySelectorAll('#app *')) {
+          const r = el.getBoundingClientRect();
+          if (r.width && r.right > innerWidth + 2 && r.left < innerWidth && !scrolls(el)) out.add(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')}`);
+        }
+        return [...out].slice(0, 4).join(' ');
+      });
+      const bad = over.page > 1 || over.main > 1 || over.wide > 1 || over.cut;
+      if (over.cut) over.wide = `${over.wide}, rogné : ${over.cut}`;
       const fatal = await page.evaluate(() => document.querySelector('.fatal pre')?.textContent?.split('\n').slice(0, 2).join(' | '));
       report.push(`${tag} ${name}${bad ? `  ⚠ dépasse (page ${over.page}px, main ${over.main}px, large ${over.wide}px)` : ''}${fatal ? `  ✖ ${fatal}` : ''}`);
       await page.screenshot({ path: `${OUT}/${tag}-${name}.png` });

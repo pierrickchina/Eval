@@ -97,7 +97,7 @@ function modelsTab() {
   return [
     h('div', { class: 'row wrap', style: { marginBottom: '12px' } },
       btn('Nouvelle activité', { icon: 'plus', cls: 'primary', onClick: () => newActModelDialog() }),
-      h('span', { class: 'muted small grow' }, 'Un modèle = une activité, avec un onglet par niveau : évaluations, rôles, équipes, sécurité, FPS. Les grilles se créent ou s\'importent dans chaque modèle.'),
+      h('span', { class: 'muted small grow amhelp' }, 'Un modèle = une activité, avec un onglet par niveau : évaluations, rôles, équipes, sécurité, FPS. Les grilles se créent ou s\'importent dans chaque modèle.'),
       (() => { const more = iconBtn('more', 'Autres actions', () => popMenu(more, [
         { label: 'Remettre une grille du Projet EPS (bibliothèque)…', onClick: () => libraryDialog() },
         { label: 'Importer une grille partagée (fichier)…', onClick: () => { const [inp] = importModelButton(() => { inp.remove(); render(); }); document.body.append(inp); inp.click(); } }]), 'sm'); return more; })()),
@@ -208,7 +208,7 @@ function dataTab(which = 'data') {
         h('div', { class: 'grow' }, h('b', null, backupText()),
           h('div', null, changesSinceBackup() ? `${changesSinceBackup()} élément(s) modifié(s) depuis.` : 'Rien de nouveau depuis.'),
           h('div', { class: 'muted small' }, `Contenu : ${counts}, réglages et préréglages des outils.`)),
-        btn('Sauvegarder maintenant', { icon: 'cloud', cls: 'primary bigbtn', onClick: async () => { await shareBackup(); render(); } })),
+        btn('Sauvegarder maintenant', { icon: 'download', cls: 'primary bigbtn', onClick: async () => { await shareBackup(); render(); } })),
       h('p', { class: 'muted small', style: { margin: '10px 0' } }, '« Sauvegarder maintenant » ouvre le menu de partage de la tablette : choisissez Google Drive (le dossier de votre choix), Mes fichiers ou un mail. Les données restent aussi enregistrées automatiquement dans la tablette.'),
       h('div', { class: 'row wrap' },
         btn('Restaurer une sauvegarde…', { icon: 'upload', onClick: () => fileInput.click() }), fileInput,
@@ -264,7 +264,7 @@ function dataTab(which = 'data') {
           await reg.update(); toast('Recherche effectuée. Une nouvelle version, si elle existe, vous sera proposée.');
         } })),
       h('p', { class: 'muted small', style: { margin: '10px 0 0' } },
-        `Version ${window.__APP_VERSION || '2.4'} · ${navigator.onLine ? 'en ligne' : 'hors connexion'} · `,
+        `Version ${window.__APP_VERSION || '2.5'} · ${navigator.onLine ? 'en ligne' : 'hors connexion'} · `,
         h('span', { id: 'persist-state' }, 'stockage…')),
     ),
   ];

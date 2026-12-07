@@ -113,7 +113,7 @@ export function pinButton(r, item) {
         }))));
     }
     const dlg = openDialog({ title: 'Ajouter à la séance', body, actions: [{ label: 'Fermer' }, ...actions] });
-  } }, icon('pin', 18), on ? (inToday ? 'Dans la séance du jour' : `Prévu S${inSeance.n}`) : 'Ajouter à la séance');
+  } }, icon('pin', 18), h('span', { class: 'seapinl' }, on ? (inToday ? 'Dans la séance du jour' : `Prévu S${inSeance.n}`) : 'Ajouter à la séance'));
 }
 
 /** Date courte pour les cartes. */
