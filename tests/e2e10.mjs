@@ -127,7 +127,7 @@ assert.equal(await page.locator('.ldcard').nth(1).locator('.ldchip').count(), 2)
 log('inapte : l\'élève va dans la case « Inapte », son ring se réorganise');
 const s1 = await page.evaluate((ids) => window.__app.repo.get('classes', ids.c3).activities[0].ladders.rings.sessions[0], ids);
 // séance suivante d'après les résultats
-await page.click('[aria-label="Retour"]'); await page.click('.toolbar >> text=Nouvelle séance');
+await page.click('[aria-label="Retour"]'); await page.click('.instnewbtn'); // 2.7 : « Nouvelle séance » sur l’Accueil
 assert.ok(await page.locator('.dlg input[name=place]:checked').evaluate((e) => e.parentElement.textContent.includes('libres'))); await page.click('.dlg label.radio:has-text("résultats")'); // 2.2 : libre présélectionné
 await page.click('.dlg-foot >> text=Créer la séance'); await page.waitForSelector('.ldgrid');
 const s2 = await page.evaluate((ids) => window.__app.repo.get('classes', ids.c3).activities[0].ladders.rings.sessions.at(-1), ids);

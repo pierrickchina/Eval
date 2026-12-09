@@ -82,7 +82,7 @@ for (const [w, hgt, tag] of sizes) {
     ['chrono', ['chrono', { from: 'home', scope: 'free' }]], ['rotation', ['rotation', A('hb')]], ['boxefps', ['boxefps', A('bx')]], ['boxefps-fiche', ['boxefps', A('bx', { tab: 'fiche' })]],
     ['vma', ['vma', A('du')]], ['vma-allures', ['vma', A('du', { tab: 'allures' })]], ['vma-libre', ['vma', { from: 'home', scope: 'free' }]],
     ['circuit', ['circuit', { from: 'home', scope: 'free' }]], ['circuit-exos', ['circuit', { from: 'home', scope: 'free', tab: 'exos' }]],
-    ['kabaddi', ['kabaddi', A('bx')]], ['mariokart', ['mariokart', A('mk')]], ['kivaou', ['kivaou', A('co')]],
+    ['kabaddi', ['kabaddi', A('bx')]], ['mariokart', ['mariokart', A('mk')]], ['kivaou', ['kivaou', A('co')]], ['kivaou-accueil', ['kivaou', A('co', { tab: 'seances' })]], ['montee-accueil', ['montee', A('tt', { tab: 'seances' })]], ['vma-accueil', ['vma', A('du', { tab: 'seances' })]], ['terrains-accueil', ['terrains', A('bd', { tab: 'seances' })]],
     ['tables', ['tables', A('tt')]], ['tables-seance', ['tables', A('tt')], async () => { await page.click('button:has-text("Nouvelle séance")'); await page.click('.dlg-foot .btn.primary'); await page.waitForTimeout(200); const cf = page.locator('.topbar > button:visible:has-text("Classement final")'); if (await cf.count()) await cf.click(); else { await page.locator('.topbar > .iconbtn.boxed').last().click(); await page.click('.popmenu >> text=Classement final'); } }], ['rings', ['rings', A('bx')]], ['montee', ['montee', A('tt')]], ['arbitre', ['arbitre', A('hb')]], ['duathlon', ['duathlon', A('du')]],
     ['sequence', ['sequence', A('hb')]], ['sequence-seances', ['sequence', A('hb', { tab: 'seances' })]], ['notes', ['classPage', { id: ids.c, tab: 'notes' }]], ['actmodel', ['actModel', { act: 'Tennis de table' }], async () => { await page.click('text=Rôles (Certificat de rôle)'); }],
     ['terrains', ['terrains', A('bd')]], ['raquettes', ['raquettes', A('bd')]], ['volant', ['volant', A('bd')]], ['defi', ['defi', A('ct')]], ['defi-play', ['defi', A('ct')], async () => { await page.click('button:has-text("Nouveau défi")'); await page.locator('.dfin').first().fill('120'); await page.locator('.dfin').first().blur(); await page.locator('.dfin').nth(1).fill('80'); await page.locator('.dfin').nth(1).blur(); }], ['vma-allures', ['vma', { from: 'home', scope: 'free', tab: 'allures' }]], ['ct-seance', ['circuit', { from: 'home', scope: 'free', tab: 'seance' }]], ['ct-conseils', ['circuit', { from: 'home', scope: 'free', tab: 'conseils' }]], ['ct-circuits', ['circuit', { from: 'home', scope: 'free', tab: 'circuits' }]], ['ct-coach', ['circuit', A('ct', { tab: 'seance' })], async () => { await page.click('text=À remplir'); await page.locator('.ctfill select').first().selectOption({ index: 1 }); await page.click('button:has-text("Vérifier")'); }], ['ct-chrono-circ', ['circuit', A('ct')], async () => { await page.locator('.ctpicker').selectOption({ index: 1 }); }],
@@ -114,8 +114,10 @@ for (const [w, hgt, tag] of sizes) {
       });
       const bad = over.page > 1 || over.main > 1 || over.wide > 1 || over.cut;
       if (over.cut) over.wide = `${over.wide}, rogné : ${over.cut}`;
+      // 2.7 : charte, un seul bouton principal coloré visible dans les barres
+      const prim = await page.evaluate(() => [...document.querySelectorAll('.topbar .btn.primary, .toolbar .btn.primary')].filter((b) => b.offsetParent).map((b) => b.textContent.trim()));
       const fatal = await page.evaluate(() => document.querySelector('.fatal pre')?.textContent?.split('\n').slice(0, 2).join(' | '));
-      report.push(`${tag} ${name}${bad ? `  ⚠ dépasse (page ${over.page}px, main ${over.main}px, large ${over.wide}px)` : ''}${fatal ? `  ✖ ${fatal}` : ''}`);
+      report.push(`${tag} ${name}${bad ? `  ⚠ dépasse (page ${over.page}px, main ${over.main}px, large ${over.wide}px)` : ''}${fatal ? `  ✖ ${fatal}` : ''}${prim.length > 1 ? `  ◆ ${prim.length} boutons principaux : ${prim.join(' / ')}` : ''}`);
       await page.screenshot({ path: `${OUT}/${tag}-${name}.png` });
     } catch (e) { report.push(`${tag} ${name} ERREUR ${e.message.split('\n')[0]}`); }
   }

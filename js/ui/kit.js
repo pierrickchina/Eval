@@ -68,6 +68,21 @@ export function tabOf(r, items) {
   app.tabs = { first: keys[0] };
   return keys.includes(r.tab) ? r.tab : keys[0];
 }
+/**
+ * 2.7 · Outils « à séance » (Tables, Terrains, Kivaou, Montée, VMA) : même rangée que les outils à cartes,
+ * 🏠 Accueil (r.tab = 'seances' : cartes des séances, « Nouvelle séance ») puis l'onglet de la séance en cours.
+ * L'outil s'ouvre toujours sur la séance en cours (rapide en classe).
+ */
+export function sessionTabs(r, label) {
+  const home = r.tab === 'seances';
+  const to = (tab) => { const { name, tab: _t, ...p } = r; go(name, tab ? { ...p, tab } : p); };
+  return h('div', { class: 'insttabs', role: 'tablist' },
+    h('button', { type: 'button', class: `insttab home ${home ? 'on' : ''}`, onClick: () => to('seances') }, icon('home', 16), 'Accueil'),
+    h('div', { class: `insttab ${home ? '' : 'on'}` }, h('button', { type: 'button', class: 'insttabt', onClick: () => to(null) }, label)));
+}
+/** 2.7 · Gros bouton « Nouvelle séance » de l'accueil d'un outil (même allure que Défi, Mario Kart…). */
+export const newSessionBtn = (label, hint, onClick) => h('div', { class: 'instnew' },
+  h('button', { type: 'button', class: 'instnewbtn', onClick }, h('b', null, `+ ${label}`), hint ? h('small', null, hint) : null));
 const toTab = (r, k, first) => { const { name, tab: _t, ...p } = r; go(name, k === first ? p : { ...p, tab: k }); };
 
 // ---------- Petits contrôles ----------

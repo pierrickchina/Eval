@@ -5,7 +5,7 @@
 import { app, go, render } from '../app.js';
 import { h, openDialog, toast } from './dom.js';
 import { uid, todayISO, fmtDate } from '../util.js';
-import { toolScreen, sessionCards } from './kit.js';
+import { toolScreen, sessionCards, sessionTabs, newSessionBtn } from './kit.js';
 
 const keyOf = (tool, r) => `seances:${tool}:${r.scope === 'act' || r.actId ? r.actId : 'free'}`;
 export const archiveOf = (tool, r) => app.repo.getMeta(keyOf(tool, r), null) || [];
@@ -48,8 +48,9 @@ export function archivedCards(tool, r, reopen) {
 }
 
 /**
- * Onglet « Historique ».
- * opts : { tool, r, title, sub, tabs, menu, restore(data) (promesse), current: { title, lines } | null, mainTab }
+ * 2.7 · Accueil d'un outil « à séance » (onglet 🏠 Accueil) : « Nouvelle séance », la séance en cours, les séances gardées.
+ * opts : { tool, r, title, sub, label (onglet de la séance), menu, restore(data) (promesse), current: { title, lines } | null,
+ *          currentData(), newSession: { label, hint, onClick } }
  */
 export function archiveScreen(opts) {
   const { tool, r } = opts;
@@ -64,10 +65,12 @@ export function archiveScreen(opts) {
       go(r.name, { ...r, tab: undefined });
     } }] });
   const items = [
-    opts.current ? { id: 'now', date: todayISO(), title: `En cours · ${opts.current.title}`, current: true, lines: opts.current.lines, open: () => go(r.name, { ...r, tab: undefined }) } : null,
+    opts.current ? { id: 'now', date: todayISO(), title: opts.current.title, current: true, lines: opts.current.lines, open: () => go(r.name, { ...r, tab: undefined }) } : null,
     ...[...list].sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0)).map((x) => ({ id: x.id, date: x.date, title: x.title, lines: x.lines, done: true, open: () => open(x),
       remove: async () => { const all = archiveOf(tool, r); const i = all.findIndex((y) => y.id === x.id); all.splice(i, 1); await store(tool, r, all); render();
         toast('Séance supprimée.', { action: 'Annuler', ms: 8000, onAction: async () => { const a2 = archiveOf(tool, r); a2.splice(i, 0, x); await store(tool, r, a2); render(); } }); } }))].filter(Boolean);
-  return toolScreen(r, { cls: opts.cls || '', title: opts.title, sub: opts.sub, tabs: opts.tabs, menu: opts.menu,
-    body: h('div', { class: 'scroll grow listpad', 'data-keep': `ses-${tool}` }, sessionCards(items, { empty: 'Aucune séance enregistrée. Dans l\'outil : ⋮ › « Enregistrer la séance et repartir à zéro ».' })) });
+  const nw = opts.newSession;
+  return toolScreen(r, { cls: opts.cls || '', title: opts.title, sub: opts.sub, tabsNode: sessionTabs(r, opts.label), menu: opts.menu, onBack: opts.onBack,
+    body: h('div', { class: 'scroll grow listpad insthome', 'data-keep': `ses-${tool}` }, nw ? newSessionBtn(nw.label, nw.hint, nw.onClick) : null,
+      sessionCards(items, { empty: 'Aucune séance gardée pour l’instant.' })) });
 }

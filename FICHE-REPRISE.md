@@ -1,4 +1,4 @@
-# PEPS — fiche de reprise (état : version 2.6, 09/12/2026)
+# PEPS — fiche de reprise (état : version 2.7, 09/12/2026)
 
 À lire en premier dans une nouvelle conversation. Elle remplace l'historique.
 
@@ -135,6 +135,12 @@
 - **Impression** : `printView.fitA4(root, landscape)` mesure la page à la largeur imprimable et règle `zoom` (une page ; deux si l'échelle tomberait sous 60 %) ; la mise en forme de `#print-root` est sortie de `@media print` pour pouvoir être mesurée.
 - **Mots** : « Toutes les séances » → « Historique » partout ; bouton « Enregistrer, finir plus tard » (Tables) retiré.
 - **Outils** : `tools/peek.mjs` (capture d'un écran après un script) ; harness : écran `tables-seance` ; `tests/v26.test.mjs` (5), `tests/e2e21.mjs`.
+
+## 3 octies. Ajouts de la 2.7 (même squelette pour tous les outils)
+- `kit.sessionTabs(r, label)` : rangée 🏠 Accueil (`r.tab = 'seances'`) + onglet de la séance en cours (sans ✕) pour les outils « à état » ; `kit.newSessionBtn(label, hint, onClick)` = gros bouton « + Nouvelle… » de l'accueil.
+- `archive.archiveScreen` devient l'Accueil : options `label` (onglet de la séance) et `newSession` ; plus de `tabs`. Montée (`Échelle`), VMA (`Test du jour`, onglets internes Test · Allures), Terrains (`Séance du jour`, « Nouvelle séance » range la répartition dans `D.sessions`), Kivaou (`Séance du jour`, onglets internes Course · Bilan ; `newSes`).
+- Tables / Rings : `ldTabs(r, c, s)` = `INST.instanceTabs` avec `param: 'sid'` (registre `inst:tables|rings:<actId>`) ; l'Accueil (`listView`) garde les onglets Séances · Tableau général ; anciens liens `tab: sessions|overview` dans une séance → Accueil.
+- Harness : écrans `*-accueil` ; signale « ◆ n boutons principaux » quand une barre en colore plusieurs. `tests/e2e22.mjs`.
 
 ## 4. Outils (v2.0)
 - **Pour toutes les activités** : Évaluation, Chronomètre, Équipes, Tournoi, Interclasses, Rotation d'ateliers, Certificat de rôle.

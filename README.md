@@ -25,6 +25,10 @@ L'installation en PWA, le mode hors connexion et la connexion Google exigent une
 
 Netlify, Cloudflare Pages ou tout hébergement statique HTTPS conviennent aussi.
 
+### Nouveautés de la version 2.7
+- **Tous les outils sur le même modèle** : Tables / Rings, Terrains, Kivaou, Montée de niveau et Test VMA ont maintenant, comme Mario Kart, Kabaddi ou Défi, un onglet 🏠 **Accueil** (gros bouton « Nouvelle séance » + une carte par séance) suivi de l'onglet de la séance. L'outil s'ouvre toujours directement sur la séance en cours. Tables : un onglet par séance ouverte (✕ pour le fermer), le Tableau général est sur l'Accueil.
+- « Nouvelle séance » quitte le menu ⋮ pour l'Accueil (Kivaou, Montée, VMA, Terrains).
+
 ### Nouveautés de la version 2.6
 - **Une charte commune à tous les outils** : barre du haut sur une seule ligne, titre toujours lisible ; quand la place manque, les boutons passent d'eux-mêmes dans le menu ⋮ (sur téléphone, seul le bouton principal reste). Partout le même mot « Historique » pour les anciennes séances. Plus de bouton « Enregistrer, finir plus tard » : tout s'enregistre tout seul.
 - **Mouvement discret** : l'élément touché « pulse » quand il change (au lieu d'un message), les icônes se transforment avec un léger flou, les cartes entrent par un balayage à l'ouverture d'un écran. « Réduire les animations » coupe tout.

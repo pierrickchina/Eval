@@ -4,7 +4,7 @@ import * as INST from './instances.js';
 import { classSheets, shareXlsx } from './exports.js';
 import { app, registerView, go, render } from '../app.js';
 import { h, btn, iconBtn, openDialog, toast } from './dom.js';
-import { toolScreen, toolMenu, stepper, optRow, seg as kSeg, sessionCards, block } from './kit.js';
+import { toolScreen, toolMenu, stepper, optRow, seg as kSeg, sessionCards, block, newSessionBtn } from './kit.js';
 import { registerPreset, presetOrDefault } from './presets.js';
 import { fmtDate, todayISO, collator, uid } from '../util.js';
 import { studentLabel } from '../data/schema.js';
@@ -49,16 +49,25 @@ function view(r, kind) {
 
 // ---------- Liste des séances ----------
 
+/** 2.7 · 🏠 Accueil puis un onglet par séance ouverte (✕ pour la fermer), comme Mario Kart ou Défi. */
+function ldTabs(r, c, s = null) {
+  const R = INST.registry(c.kind, r);
+  R.list = c.L.sessions.map((x) => ({ id: x.id, title: fmtDate(x.date) }));
+  if (s && !R.open.includes(s.id)) { INST.openTab(R, s.id); INST.saveRegistry(c.kind, r, R); }
+  R.open = R.open.filter((id) => R.list.some((x) => x.id === id));
+  return INST.instanceTabs(r, { tool: c.kind, R, param: 'sid' });
+}
+
 function listView(r, c) {
   const sessions = LD.sortedSessions(c.L).reverse();
   const newBtn = () => btn('Nouvelle séance', { icon: 'plus', cls: 'primary', onClick: () => setupDialog(r, c) });
   const menu = toolMenu({ items: [c.K.duos ? { label: 'Duos…', onClick: () => duosDialog(c) } : null, { label: 'Exporter (tableur)', onClick: () => shareXlsx(`${c.K.label} ${c.cls.name}`, classSheets(c.cls).filter((x) => x.name.startsWith(c.K.label))) }], help: c.kind });
   return toolScreen(r, { title: c.K.label, sub: `${c.act.name} · ${c.cls.name}`, menu,
-    tabs: sessions.length ? [['sessions', 'Historique'], ['overview', 'Tableau général']] : null, tools: sessions.length ? newBtn() : null,
+    tabsNode: sessions.length ? ldTabs(r, c) : null, tabs: sessions.length ? [['sessions', 'Séances'], ['overview', 'Tableau général']] : null,
     body: !sessions.length ? h('div', { class: 'empty' }, h('h2', null, 'Aucune séance'),
       h('p', null, `Répartissez les élèves sur ${c.kind === 'rings' ? 'les rings' : 'les tables'} (8 au plus). Pendant la séance, rangez le classement final de chaque ${c.K.one.toLowerCase()} : à la séance suivante, le 1er monte et le dernier descend.`), newBtn())
       : r.tab === 'overview' ? h('div', { class: 'scroll grow listpad', 'data-keep': 'ld-over' }, overviewNode(c))
-        : h('div', { class: 'scroll grow listpad', 'data-keep': 'ld-list' }, sessionsNode(r, c, sessions)) });
+        : h('div', { class: 'scroll grow listpad insthome', 'data-keep': 'ld-list' }, newSessionBtn('Nouvelle séance', `Répartir les élèves sur ${c.kind === 'rings' ? 'les rings' : 'les tables'}`, () => setupDialog(r, c)), sessionsNode(r, c, sessions)) });
 }
 
 /** 2.3 : cartes des séances (liste commune à tous les outils). */
@@ -180,14 +189,9 @@ function sessionView(r, c, s) {
       h('div', { class: 'ldcol left' }, tables.filter((t) => t.n >= 4).sort((a, b) => b.n - a.n).map(card)),
       h('div', { class: 'ldcol right' }, tables.filter((t) => t.n < 4).sort((a, b) => a.n - b.n).map(card)))
     : h('div', { class: 'ldgrid scroll', 'data-keep': 'ldgrid' }, tables.map(card));
-  // 2.3 : onglets « Séance · Historique · Tableau général » (plus dans le menu ⋮)
-  const tabs = [['seance', 'Séance'], ['sessions', 'Historique'], ['overview', 'Tableau général']];
-  if (r.tab === 'sessions' || r.tab === 'overview') {
-    return toolScreen(r, { cls: 'ladder', title: c.K.label, sub: `${c.act.name} · ${c.cls.name}`, tabs, fallback: r.direct ? undefined : () => go(c.kind, { ...r, sid: undefined, tab: undefined }),
-      tools: btn('Nouvelle séance', { icon: 'plus', onClick: () => setupDialog(r, c) }),
-      body: r.tab === 'overview' ? h('div', { class: 'scroll grow listpad', 'data-keep': 'ld-over' }, overviewNode(c)) : h('div', { class: 'scroll grow listpad', 'data-keep': 'ld-list' }, sessionsNode(r, c)) });
-  }
-  const root = toolScreen(r, { cls: `ladder ${plan ? 'plan' : ''}`, title: `${c.K.label} · ${fmtDate(s.date)}`, sub: `${c.act.name} · ${c.cls.name} · ${LD.FORMATS[s.format].label}`, menu, tabs,
+  // 2.7 : 🏠 Accueil (séances, Tableau général) · un onglet par séance ouverte
+  if (r.tab === 'sessions' || r.tab === 'overview') return listView({ ...r, sid: undefined }, c); // anciens liens
+  const root = toolScreen(r, { cls: `ladder ${plan ? 'plan' : ''}`, title: `${c.K.label} · ${fmtDate(s.date)}`, sub: `${c.act.name} · ${c.cls.name} · ${LD.FORMATS[s.format].label}`, menu, tabsNode: ldTabs(r, c, s),
     fallback: r.direct ? undefined : () => go(c.kind, { ...r, sid: undefined }),
     bar: [INST.pinButton(r, { type: c.kind, iid: s.id, label: `${c.K.label} · ${fmtDate(s.date)}`, params: { sid: s.id } }), null, // 2.6 : enregistrement automatique, plus de bouton « Enregistrer, finir plus tard »
       btn(V.rank ? 'Terminé' : 'Classement final', { icon: V.rank ? 'check' : 'trophy', cls: V.rank && !allRanked ? 'primary' : '', onClick: () => { V.rank = !V.rank; render(); } }),

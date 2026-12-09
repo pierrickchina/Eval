@@ -8,7 +8,7 @@ import { collator, todayISO } from '../util.js';
 import { studentLabel } from '../data/schema.js';
 import { activitiesOf, touchTool } from '../logic/activities.js';
 import { buzz } from './foundations.js';
-import { clockText, setText, heartbeat, keepAwake, toolScreen, toolMenu, stepper, optRow } from './kit.js';
+import { clockText, setText, heartbeat, keepAwake, toolScreen, toolMenu, stepper, optRow, sessionTabs } from './kit.js';
 import * as VM from '../logic/vma.js';
 import { practices } from '../logic/today.js';
 
@@ -78,19 +78,21 @@ registerView('vma', (r) => {
   const empty = () => (c.free ? !c.st.list.length : !Object.keys(c.results).length);
   const resetData = () => { if (c.free) c.st.list = []; else for (const k of Object.keys(c.results)) delete c.results[k]; return c.save(); };
   const menu = toolMenu({
-    items: [archiveItem({ tool: 'vma', r, data: getData, summary: vmSummary, empty, reset: resetData }),
-      c.free ? null : { label: 'Voir les résultats de la classe', onClick: () => { stop(); go('classPage', { id: c.cls.id, tab: 'results' }); } }],
+    items: [c.free ? null : { label: 'Voir les résultats de la classe', onClick: () => { stop(); go('classPage', { id: c.cls.id, tab: 'results' }); } }],
     danger: [{ label: c.free ? 'Effacer la liste des arrêts' : 'Effacer les résultats de la classe', danger: true, disabled: c.free ? !c.st.list.length : !Object.keys(c.results).length, onClick: clear }],
     help: 'vma',
   });
-  const tabs = [['test', 'Test'], ['allures', 'Allures'], ['seances', 'Historique']];
+  // 2.7 : 🏠 Accueil (tests gardés, « Nouveau test ») · Test du jour (Test · Allures)
+  const tabs = [['test', 'Test'], ['allures', 'Allures']];
+  const keep = archiveItem({ tool: 'vma', r, data: getData, summary: vmSummary, empty, reset: resetData });
   if (r.tab === 'seances') {
-    return archiveScreen({ tool: 'vma', r, cls: 'vma', title: 'Test VMA', sub: 'Léger navette 20 m', tabs, onBack,
+    return archiveScreen({ tool: 'vma', r, cls: 'vma', title: 'Test VMA', sub: 'Léger navette 20 m', label: 'Test du jour', onBack,
+      newSession: { label: 'Nouveau test', hint: 'Garde les résultats actuels et repart d’une liste vide', onClick: async () => { if (!empty()) await keep.onClick(); go('vma', { ...r, tab: undefined }); } },
       current: empty() ? null : vmSummary(getData()), currentData: getData,
       restore: async (data) => { if (c.free) c.st.list = data.list || []; else { for (const k of Object.keys(c.results)) delete c.results[k]; Object.assign(c.results, data.results || {}); } await c.save(); } });
   }
   return toolScreen(r, {
-    cls: 'vma', title: 'Test VMA', sub: `Léger navette 20 m${c.act ? ` · ${c.act.name} · ${c.cls.name}` : ''}`, tabs, menu, onBack,
+    cls: 'vma', title: 'Test VMA', sub: `Léger navette 20 m${c.act ? ` · ${c.act.name} · ${c.cls.name}` : ''}`, tabs, tabsNode: sessionTabs(r, 'Test du jour'), menu, onBack,
     body: r.tab === 'allures' ? allures(c) : h('div', { class: 'vmlayout' }, testPanel(s, run, start, finish), c.free ? freeList(c, mark, run) : classList(c, mark, run)),
   });
 });

@@ -1,4 +1,4 @@
-# PEPS — document de passation (version 2.6, 9 décembre 2026)
+# PEPS — document de passation (version 2.7, 9 décembre 2026)
 
 Passage du développement de claude.ai (conversation du projet « EPS ») vers **Claude Code**.
 À lire avec `CLAUDE.md` (consignes courtes, lues automatiquement) et `FICHE-REPRISE.md` (détail technique par version).
@@ -14,8 +14,8 @@ Passage du développement de claude.ai (conversation du projet « EPS ») vers *
 | **Où** | Dépôt `pierrickchina/Eval`, branche `main`, publiée par GitHub Pages : https://pierrickchina.github.io/Eval/ |
 | **Appareils** | Tablette Samsung (paysage 1280 × 800 et portrait), au doigt ; téléphone (< 600 px) ; jamais d'ordinateur devant les élèves. |
 | **Technique** | HTML / CSS / JavaScript pur (modules ES), **sans build ni dépendance** à l'exécution. IndexedDB, service worker, synchro Google Drive facultative. |
-| **Taille** | ≈ 17 000 lignes (JS + CSS), 181 tests unitaires, 21 parcours de bout en bout (Playwright). |
-| **Version en ligne** | 2.6 (09/12/2026). |
+| **Taille** | ≈ 17 000 lignes (JS + CSS), 181 tests unitaires, 22 parcours de bout en bout (Playwright). |
+| **Version en ligne** | 2.6 (09/12/2026) ; 2.7 prête. |
 
 ---
 
@@ -151,10 +151,12 @@ Tout ce qui suit est en ligne et couvert par les tests automatiques (sauf mentio
 4. Tables de marque de taille fixe ; Kivaou (élèves pas encore partis, parcours du jour, Bilan par élève) ; impressions sur une page A4.
 5. Corrections : Tables en portrait, accueil téléphone.
 
-### 5.0 bis Pour la 2.7 (la suite de la refonte)
-- Faire passer **tous** les outils au même squelette « accueil en cartes + onglet temporaire par carte ouverte » (aujourd'hui : Mario Kart, Kabaddi, Tournois, Équipes ; Tables, Terrains, Kivaou, Montée, VMA, Défi gardent « Séance · Historique »).
+### 5.0 bis Fait en 2.7
+- Tous les outils à séances au même squelette : 🏠 Accueil (« Nouvelle séance » + cartes) puis l'onglet de la séance ; ouverture directe sur la séance en cours.
+- Contrôle automatique « un seul bouton principal » sur tous les écrans (harness) : aucun écart trouvé.
+
+### 5.0 ter Pour la suite
 - Réglages modifiables en cours pour les outils qui ne l'ont pas encore (vérifier outil par outil).
-- Un bouton principal par écran : revoir les écrans qui en colorent plusieurs.
 - Mode d'emploi court pour les collègues (une page, d'après la charte).
 
 ### 5.1 Fait en 2.5 (retours des tests de la 2.4) — à vérifier par lui

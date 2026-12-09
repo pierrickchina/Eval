@@ -10,7 +10,7 @@ import { buzz } from './foundations.js';
 import { practices } from '../logic/today.js';
 import { registerPreset, presetOrDefault } from './presets.js';
 import * as KV from '../logic/kivaou.js';
-import { heartbeat, keepAwake, setText, toolScreen, toolMenu, stepper as kStepper, checkRow, settingsDialog, sessionCards, block, pastelHue, pastel } from './kit.js';
+import { heartbeat, keepAwake, setText, toolScreen, toolMenu, stepper as kStepper, checkRow, settingsDialog, sessionCards, block, pastelHue, pastel, sessionTabs, newSessionBtn } from './kit.js';
 
 const V = { showBack: false, sessionId: null, sortBy: 'rank', alarmed: new Set() };
 const saveClass = (cls) => app.repo.save('classes', cls);
@@ -78,20 +78,23 @@ registerView('kivaou', (r) => {
       actions: [{ label: 'Voir le bilan', onClick: () => { V.sessionId = x.id; go('kivaou', { ...r, tab: 'bilan' }); } },
         { label: 'Reprendre cette séance', primary: true, onClick: () => { apply(() => { x.resumedOn = today; c.K.currentId = x.id; }); go('kivaou', { ...r, tab: undefined }); } }] });
   };
-  const menu = toolMenu({ items: [
-    { label: c.K.settings.grouped ? 'Départ groupé : activé' : 'Départ groupé : désactivé', active: c.K.settings.grouped, onClick: () => apply(() => { c.K.settings.grouped = !c.K.settings.grouped; }) },
-    { label: 'Nouvelle séance (tout repart à zéro)', disabled: !s.groups.length, onClick: async () => {
+  // 2.7 : « Nouvelle séance » est sur l'Accueil de l'outil
+  const newSes = async () => {
       if (out.length && !(await confirmDialog(`${out.length} groupe(s) ne sont pas rentrés. Ouvrir quand même une nouvelle séance ?`, 'Nouvelle séance', { danger: true }))) return;
       const prevId = c.K.currentId;
       const ns = { id: uid(), date: today, groups: [], createdAt: Date.now() };
       apply(() => { c.K.sessions.push(ns); c.K.currentId = ns.id; V.sessionId = ns.id; });
-      toast('Nouvelle séance : la précédente est gardée dans le bilan.', { action: 'Annuler', ms: 9000, onAction: () => apply(() => { c.K.sessions = c.K.sessions.filter((x) => x !== ns || x.groups.length); c.K.currentId = prevId; V.sessionId = prevId; }) });
-    } }],
+      toast('Nouvelle séance : la précédente est gardée sur l’Accueil.', { action: 'Annuler', ms: 9000, onAction: () => apply(() => { c.K.sessions = c.K.sessions.filter((x) => x !== ns || x.groups.length); c.K.currentId = prevId; V.sessionId = prevId; }) });
+      go('kivaou', { ...r, tab: undefined });
+  };
+  const menu = toolMenu({ items: [
+    { label: c.K.settings.grouped ? 'Départ groupé : activé' : 'Départ groupé : désactivé', active: c.K.settings.grouped, onClick: () => apply(() => { c.K.settings.grouped = !c.K.settings.grouped; }) },
+    ],
     settings: () => settingsDialog({ title: 'Réglages · Kivaou', value: c.K.settings, edit: kivaouEdit, preset: 'kivaou', toPreset: ({ lastCourse: _l, ...P }) => P,
       onSave: (S) => { c.K.settings = S; c.save(); } }),
     help: 'kivaou' });
   const screen = (body) => toolScreen(r, { cls: 'kivaou', title: 'Kivaou', sub: `${c.act.name} · ${c.cls.name} · ${fmtDate(s.date)} · ${c.K.settings.maxMin} min max`, onBack, bar: INST.pinButton(r, { type: 'kivaou', label: 'Kivaou' }), menu,
-    tabs: [['course', 'Course'], ['bilan', 'Bilan'], ['seances', 'Historique']],
+    tabsNode: sessionTabs(r, 'Séance du jour'), tabs: tab === 'seances' ? null : [['course', 'Course'], ['bilan', 'Bilan']], // 2.7 : 🏠 Accueil · Séance du jour (Course · Bilan)
     tools: tab === 'course' ? [
       c.K.settings.grouped && ready.length ? btn(`GO pour tous (${ready.length})`, { icon: 'play', cls: 'primary kvgoall', onClick: () => apply(() => { const t0 = Date.now(); for (const g of ready) KV.go(g, t0); buzz('change'); }) }) : null,
       btn('Nouveau groupe', { icon: 'plus', cls: c.K.settings.grouped && ready.length ? '' : 'primary', onClick: () => groupDialog(c, s, apply) })] : [],
@@ -100,7 +103,7 @@ registerView('kivaou', (r) => {
   if (tab === 'seances') {
     // 2.3 : les séances sont enregistrées à chaque geste (et donc en quittant l'outil) ; on peut en reprendre une
     const list = [...c.K.sessions].filter((x) => x.groups.length || x.id === s.id).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.createdAt || 0) - (a.createdAt || 0)));
-    return screen(h('div', { class: 'scroll grow listpad', 'data-keep': 'kv-ses' }, sessionCards(list.map((x) => {
+    return screen(h('div', { class: 'scroll grow listpad insthome', 'data-keep': 'kv-ses' }, newSessionBtn('Nouvelle séance', 'Tout repart à zéro ; la séance actuelle reste ici', newSes), sessionCards(list.map((x) => {
       const back = x.groups.filter((g) => g.end).length, outN = KV.outGroups(x).length;
       return { id: x.id, date: x.date, title: x.id === s.id ? 'Séance en cours' : `${x.groups.length} groupe${x.groups.length > 1 ? 's' : ''}`, current: x.id === s.id,
         done: x.groups.length ? !outN && back === x.groups.length && !x.groups.some((g) => !g.start) : undefined,
