@@ -15,7 +15,7 @@ Passage du développement de claude.ai (conversation du projet « EPS ») vers *
 | **Appareils** | Tablette Samsung (paysage 1280 × 800 et portrait), au doigt ; téléphone (< 600 px) ; jamais d'ordinateur devant les élèves. |
 | **Technique** | HTML / CSS / JavaScript pur (modules ES), **sans build ni dépendance** à l'exécution. IndexedDB, service worker, synchro Google Drive facultative. |
 | **Taille** | ≈ 17 000 lignes (JS + CSS), 182 tests unitaires, 23 parcours de bout en bout (Playwright). |
-| **Version en ligne** | 2.7 (commit `0538175`, 09/12/2026), vérifiée en ligne. |
+| **Version en ligne** | 2.7.2 (commit `546d921`, 09/12/2026), vérifiée en ligne. |
 
 ---
 
