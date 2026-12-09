@@ -1,5 +1,11 @@
 // Aides DOM : création d'éléments, icônes, boîtes de dialogue, notifications.
 
+// 2.7.2 : replaceChildren(…, null) affichait « null » dans certaines fenêtres : les éléments vides sont ignorés partout
+if (typeof Element !== 'undefined') {
+  const rc = Element.prototype.replaceChildren;
+  Element.prototype.replaceChildren = function (...kids) { return rc.apply(this, kids.flat(Infinity).filter((k) => k != null && k !== false)); };
+}
+
 export function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   let value;

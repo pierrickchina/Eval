@@ -1,4 +1,4 @@
-# PEPS — document de passation (version 2.7.1, 9 décembre 2026)
+# PEPS — document de passation (version 2.7.2, 9 décembre 2026)
 
 Passage du développement de claude.ai (conversation du projet « EPS ») vers **Claude Code**.
 À lire avec `CLAUDE.md` (consignes courtes, lues automatiquement) et `FICHE-REPRISE.md` (détail technique par version).

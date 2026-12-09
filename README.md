@@ -25,6 +25,9 @@ L'installation en PWA, le mode hors connexion et la connexion Google exigent une
 
 Netlify, Cloudflare Pages ou tout hébergement statique HTTPS conviennent aussi.
 
+### Nouveautés de la version 2.7.2
+- **Choix plus lisibles** dans toutes les fenêtres et les Réglages (Nouvel inscrit, Appel AS, réglages des outils…) : le titre au-dessus, des pastilles séparées, celle choisie colorée et cochée ✓ ; plus d'espace entre les groupes. Un « null » qui s'affichait en bas de certaines fenêtres a disparu.
+
 ### Nouveautés de la version 2.7.1
 - **AS en double corrigée** : un appareil relié à Drive récupère d'abord ses données avant de créer la classe AS ; l'appli ouvre toujours l'AS qui a des élèves ; une AS vide en double est retirée seule après la synchro (restaurable). Rien n'avait été effacé : la vraie AS était restée à côté de la copie vide.
 - **Séance du jour réorganisée** : élèves en haut ; au centre, Outils de la séance et Dernières équipes ; à côté, la fiche séance et le brouillon ; en bas, une barre « Fin de séance · Tirer au sort · Chrono ».

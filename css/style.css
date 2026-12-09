@@ -2396,3 +2396,24 @@ html[data-theme="dark"] .pastel { --pcbg: color-mix(in srgb, hsl(var(--pc, 205) 
   .tdbar .tdmc .btn.small, .tdbar .tdmc .iconbtn:nth-last-child(-n+2) { display: none; }
   .tdb-name { font-size: 18px; }
 }
+
+/* ===== 2.7.2 · Choix lisibles (fenêtres, réglages) ===== */
+/* Un titre au-dessus, puis des pastilles séparées : la choisie est colorée et cochée. */
+div.field { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+div.field > .seg, div.field > .row { color: var(--ink); }
+.dlg .seg, .field .seg, .settings .seg { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; background: transparent; border-radius: 0; }
+.dlg .seg button, .field .seg button, .settings .seg button {
+  min-height: 40px; padding: 0 14px; border-radius: 99px; border: 1.5px solid var(--line); background: var(--panel);
+  color: var(--ink); font-size: 14px; font-weight: 600; box-shadow: none;
+}
+.dlg .seg button.on, .field .seg button.on, .settings .seg button.on {
+  background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); font-weight: 800;
+}
+.dlg .seg button.on::before, .field .seg button.on::before, .settings .seg button.on::before, .chipbtn.on::before { content: '✓ '; }
+.chipbtn { margin: 0; }
+.dlg .row.wrap { row-gap: 12px; column-gap: 16px; }
+.dlg h3 { margin: 14px 0 2px; }
+html[data-gym="1"] .dlg .seg button.on, html[data-gym="1"] .field .seg button.on, html[data-gym="1"] .settings .seg button.on { background: #e8ecf2; color: #0e1014; border-color: #e8ecf2; }
+.asappel { gap: 14px; }
+.asappel > .row { gap: 10px 14px; }
+.dlg div.field + div.field, .dlg div.field + label.field, .dlg label.field + div.field { margin-top: 10px; }

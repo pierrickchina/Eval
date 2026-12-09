@@ -102,7 +102,7 @@ function studentDialog(cls, s, isNew = false) {
   S.certifs ??= {}; S.certifs.arbitre ??= {}; S.certifs.coach ??= {}; S.tests ??= {}; S.sec ??= [];
   const box = h('div', { class: 'col' });
   const sel = (val, opts, set, empty = '—') => h('select', { onChange: (e) => set(e.target.value || null) }, h('option', { value: '' }, empty), opts.map((o) => h('option', { value: o, selected: val === o }, o)));
-  const paint = () => box.replaceChildren(
+  const paint = () => box.replaceChildren(...[ // (2.7.2 : sans « null » affiché en bas)
     h('div', { class: 'row wrap' },
       h('label', { class: 'field', style: { flex: 1 } }, 'Prénom', h('input', { type: 'text', value: S.first, onChange: (e) => { S.first = e.target.value.trim() || S.first; } })),
       h('label', { class: 'field' }, 'Initiale du nom', h('input', { type: 'text', maxlength: 1, value: S.initial || '', style: { width: '80px' }, onChange: (e) => { S.initial = e.target.value.trim().slice(0, 1).toUpperCase(); } })),
@@ -125,7 +125,7 @@ function studentDialog(cls, s, isNew = false) {
       h('label', { class: 'field' }, 'Test d\'arbitrage futsal', h('input', { type: 'text', value: S.tests.futsal ?? '', placeholder: '15/20', style: { width: '110px' }, onChange: (e) => { S.tests.futsal = e.target.value.trim() || undefined; } })),
       h('label', { class: 'field' }, 'Test d\'arbitrage hand', h('input', { type: 'text', value: S.tests.hand ?? '', placeholder: '15/20', style: { width: '110px' }, onChange: (e) => { S.tests.hand = e.target.value.trim() || undefined; } })),
       h('label', { class: 'field', style: { flex: 1 } }, 'Cross UNSS', h('input', { type: 'text', value: S.cross || '', placeholder: 'participation, place, temps…', onChange: (e) => { S.cross = e.target.value.trim(); } }))),
-    S.diplomes ? h('p', { class: 'muted small' }, `Tableau d'inscription : ${S.diplomes}`) : null);
+    S.diplomes ? h('p', { class: 'muted small' }, `Tableau d'inscription : ${S.diplomes}`) : null].filter(Boolean));
   paint();
   openDialog({ title: isNew ? 'Nouvel inscrit' : studentLabel(s), wide: true, body: box, actions: [
     { label: 'Retirer de l\'AS', danger: true, onClick: async () => { s.active = false; await save(cls); render(); toast(`${studentLabel(s)} retiré(e) de l'AS.`, { action: 'Annuler', ms: 8000, onAction: async () => { s.active = true; await save(cls); render(); } }); } },

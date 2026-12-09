@@ -1,4 +1,4 @@
-# PEPS — fiche de reprise (état : version 2.7.1, 09/12/2026)
+# PEPS — fiche de reprise (état : version 2.7.2, 09/12/2026)
 
 À lire en premier dans une nouvelle conversation. Elle remplace l'historique.
 
@@ -149,6 +149,11 @@
 - **Interclasses** : `icTabItems` = play · deroule · rank · titles ; sans onglet → écran de jeu (tournoi scope ic) ; ← des scores → liste des interclasses (`treeParent` `{ list: true }`). Tournoi partagé sur un terrain : `mixedList` (table de marque) et colonne `mixedCol` (sans table) suivent `IC.rundown` ; pastille `tnTag`.
 - **Divers** : `app.motion` sans `reveal` ; thème « dark » lu comme « gym » ; `toolScreen({ tabsBack: false })` pour les onglets de choix (niveaux d'un modèle).
 - Tests : `tests/v271.test.mjs`, `tests/e2e23.mjs`.
+
+## 3 decies. Ajouts de la 2.7.2
+- CSS « Choix lisibles » (fin de fichier) : `.dlg .seg`, `.field .seg`, `.settings .seg` en pastilles séparées (choisie : `--accent-soft` + ✓) ; `div.field` = titre au-dessus. Les onglets (`.toolbar .seg`) ne changent pas.
+- `dom.js` : `Element.prototype.replaceChildren` ignore `null` / `false` (un « null » s'affichait dans la fiche d'un inscrit AS).
+- Harness : captures de fenêtres `dlg-as-inscrit`, `dlg-as-appel` (préfixe `dlg-` : la fenêtre reste ouverte).
 
 ## 4. Outils (v2.0)
 - **Pour toutes les activités** : Évaluation, Chronomètre, Équipes, Tournoi, Interclasses, Rotation d'ateliers, Certificat de rôle.
