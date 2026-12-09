@@ -9,6 +9,7 @@ import { activitiesOf, touchTool } from '../logic/activities.js';
 import * as TN from '../logic/tournament.js';
 import { printNode } from './printView.js';
 import { icTabsNode, printRundown, liveSettingsDialog } from './interclassesView.js';
+import { rundown } from '../logic/interclasses.js';
 import { buzz } from './foundations.js';
 import { registerPreset, presetFor } from './presets.js';
 import { clockText, setText, heartbeat, keepAwake, toolScreen, toolMenu, stepper as kStepper, optRow, seg as kSeg, sessionCards, block, settingsDialog } from './kit.js';
@@ -342,7 +343,7 @@ function playView(r, ctx, t) {
   return toolScreen(r, { cls: `tplay ${partner && !t.shared ? 'tn-split' : ''} ${r.scope === 'ic' ? 'is-ic' : ''}`, title: baseName, menu: more, onBack,
     tabsNode: r.scope === 'ic' ? icTabsNode(r, ctx.rec) : tnTabs(r, ctx), bar: INST.pinButton(r, { type: 'tournoi', iid: t.id, label: baseName, params: { tid: t.id } }),
     sub: `${TN.SPORTS[t.sport]?.label} · ${played} matchs joués${left ? ` · reste ≈ ${left} min` : ''}`,
-    fallback: () => (r.scope === 'ic' ? go('interclasses', { icId: r.icId, from: r.from }) : go('tournoi', { ...r, tid: undefined })),
+    fallback: () => (r.scope === 'ic' ? go('interclasses', { from: r.from }) : go('tournoi', { ...r, tid: undefined })),
     body: t.board === 'suivi' ? resultsPanel(ctx, ts) : t.shared && partner ? sharedPanel(ctx, ts) : h('div', { class: 'tn-body' }, ts.map((x) => tournamentPanel(ctx, x, !!partner))) });
 }
 
@@ -353,24 +354,29 @@ const nextMatch = (t) => ordered(t).find((m) => !m.done && m.a && m.b) || null;
 function resultsPanel(ctx, ts) {
   const turn = ts.length > 1 && ts[0].shared ? TN.sharedTurn(ts) : null;
   const nows = turn ? [[turn, nextMatch(turn)]] : ts.map((t) => [t, nextMatch(t)]);
-  const col = (t) => {
+  // une carte de match ; tag = pastille du tournoi quand les deux tournois sont mélangés
+  const card = (t, m, lab, tag = null) => {
     const nx = nextMatch(t);
-    let n = 0;
-    const cards = ordered(t).map((m) => {
-      const lab = m.phase === 'finale' ? 'Finale' : m.phase === 'petite' ? 'Petite finale' : `Match ${++n}`;
       const known = m.a && m.b;
       const team = (id) => h('span', { class: 'rs-team' }, dot(vest(t, id).hex), h('span', null, nameOf(t, id)));
       const win = m.done ? (m.sa > m.sb ? 'a' : m.sb > m.sa ? 'b' : '') : '';
       return h('button', { type: 'button', class: `rscard ${m.done ? 'done' : ''} ${nx && m.id === nx.id && (!turn || turn === t) ? 'next' : ''}`, 'data-mid': m.id,
         onClick: () => (known ? resultDialog(ctx, t, m) : toast('Ce match sera complété à la fin de la poule.')) },
-      h('span', { class: 'rs-top' }, h('b', null, lab), t.courts === 2 && m.phase === 'poule' ? h('span', null, `Terrain ${m.court + 1}`) : null, m.ref ? refPill(t, m.ref, 'sm') : null),
+      h('span', { class: 'rs-top' }, h('b', null, lab), tag, t.courts === 2 && m.phase === 'poule' ? h('span', null, `Terrain ${m.court + 1}`) : null, m.ref ? refPill(t, m.ref, 'sm') : null),
       known ? h('span', { class: 'rs-mid' }, h('span', { class: `rs-side a ${win === 'a' ? 'win' : ''}` }, team(m.a)), h('b', { class: 'rs-score' }, m.done ? `${m.sa} – ${m.sb}` : '–'), h('span', { class: `rs-side b ${win === 'b' ? 'win' : ''}` }, team(m.b)))
         : h('span', { class: 'rs-mid muted' }, m.phase === 'finale' ? '1er contre 2e' : '3e contre 4e'));
-    });
+  };
+  const labOf = (m, n) => (m.phase === 'finale' ? 'Finale' : m.phase === 'petite' ? 'Petite finale' : `Match ${n}`);
+  const col = (t) => {
+    let n = 0;
+    const cards = ordered(t).map((m) => card(t, m, labOf(m, m.phase === 'poule' ? ++n : n)));
     return h('section', { class: `rs-col ${t.side ? `side-${t.side}` : ''}` },
       ts.length > 1 ? h('div', { class: 'rs-head' }, h('b', null, t.label || t.name), h('span', { class: 'muted small' }, `${t.matches.filter((m) => m.done).length}/${t.matches.length} joués`)) : null,
       h('div', { class: 'rs-grid scroll', 'data-keep': `rs-${t.id}` }, cards));
   };
+  // 2.7.1 : deux tournois sur un terrain → une seule colonne, en alternance (comme le Déroulé) ; classements séparés
+  const mixedCol = () => h('section', { class: 'rs-col mixed' },
+    h('div', { class: 'rs-grid scroll', 'data-keep': 'rs-mixed' }, rundown({ ts }).map(({ t, m, n }) => card(t, m, labOf(m, n), tnTag(t)))));
   const nowCard = h('div', { class: 'tn-card rs-now' }, h('div', { class: 'tn-cardhead' }, h('b', null, 'À jouer')),
     nows.some(([, m]) => m) ? nows.filter(([, m]) => m).map(([t, m]) => h('button', { type: 'button', class: `rs-nowbtn ${ts.length > 1 ? `side-${t.side}` : ''}`, onClick: () => resultDialog(ctx, t, m) },
       ts.length > 1 ? h('small', null, t.label || t.name) : null,
@@ -378,7 +384,7 @@ function resultsPanel(ctx, ts) {
       h('em', null, 'Noter le résultat')))
       : h('p', { class: 'muted' }, 'Tous les matchs sont joués.'));
   return h('div', { class: `tn-body rs ${ts.length > 1 ? 'two' : ''} ${ts.reduce((a, t) => a + t.matches.length, 0) > 12 ? 'dense' : ''}` },
-    h('div', { class: 'rs-main' }, ts.map(col)),
+    h('div', { class: 'rs-main' }, turn ? mixedCol() : ts.map(col)),
     h('aside', { class: 'rs-aside' }, nowCard, h('div', { class: 'rs-ranks' }, ts.map((t) => rankCard(t, ts.length > 1 ? (t.label || t.name) : 'Classement', ts.length > 1 ? t.side : null)))));
 }
 
@@ -413,9 +419,9 @@ function sharedPanel(ctx, ts) {
     h('section', { class: `tn-panel ${turn ? `side-${turn.side}` : ''}` },
       turn ? h('div', { class: `tn-turn side-${turn.side}` }, h('span', null, 'En jeu'), h('b', null, turn.label || turn.name), other ? h('small', null, `ensuite : ${other.label || other.name.replace(/^.*·\s*/, '')}`) : null) : null,
       h('div', { class: 'tn-stage n1' }, allDone ? h('div', { class: 'tn-twopod' }, ts.map((x) => podium(x))) : turn ? board(ctx, turn, 0, nextOther ? { t: other, m: nextOther } : null) : null),
-      h('div', { class: 'tn-aside' }, ts.map((x) => h('div', { class: `tn-card tn-matches side-${x.side}` },
-        h('div', { class: 'tn-cardhead' }, h('b', null, x.label || x.name.replace(/^.*·\s*/, '')), h('span', { class: 'small' }, `${x.matches.filter((m) => m.done).length}/${x.matches.length} joués · ${TN.matchMinutes(x)} min`)),
-        matchList(ctx, x, [0]))))));
+      h('div', { class: 'tn-aside' }, h('div', { class: 'tn-card tn-matches' },
+        h('div', { class: 'tn-cardhead' }, h('b', null, 'Matchs'), h('span', { class: 'small' }, ts.map((x) => `${x.label || ''} ${x.matches.filter((m) => m.done).length}/${x.matches.length}`).join(' · '))),
+        mixedList(ctx, ts)))));
 }
 
 function tournamentPanel(ctx, t, split) {
@@ -538,12 +544,16 @@ function matchList(ctx, t, courts) {
   const ordered = t.matches.slice().sort((a, b) => a.slot - b.slot || a.court - b.court);
   let n = 0;
   const label = (m) => (m.phase === 'finale' ? 'F' : m.phase === 'petite' ? 'PF' : String(++n));
-  const rows = ordered.map((m) => {
-    const lab = label(m);
+  const rows = ordered.map((m) => mrow(ctx, t, m, label(m), cur));
+  const list = h('div', { class: 'tn-list scroll', 'data-keep': `tlist-${t.id}` }, rows);
+  return scrollToCur(list, t.id, ordered.find((m) => cur.has(m.id)));
+}
+/** Une ligne de la liste des matchs ; tag = pastille du tournoi (listes alternées de deux tournois). */
+function mrow(ctx, t, m, lab, cur, tag = null) {
     const known = m.a && m.b;
     const shown = m.done || cur.has(m.id) || m.sa || m.sb;
     const row = h('div', { class: `mrow ${m.done ? 'done' : ''} ${cur.has(m.id) ? 'cur' : ''}`, 'data-mid': m.id, role: 'button', tabindex: 0, onClick: () => matchMenu(ctx, t, m, row) },
-      h('span', { class: 'mn', title: m.phase === 'finale' ? 'Finale' : m.phase === 'petite' ? 'Petite finale' : '' }, lab),
+      h('span', { class: 'mn', title: m.phase === 'finale' ? 'Finale' : m.phase === 'petite' ? 'Petite finale' : '' }, lab), tag,
       t.courts === 2 && m.phase === 'poule' ? h('span', { class: 'mc' }, `T${m.court + 1}`) : null,
       known ? [h('span', { class: 'mt a', title: nameOf(t, m.a) }, h('span', null, tinyName(t, m.a)), dot(vest(t, m.a).hex)),
         h('span', { class: 'mv' }, shown ? `${m.sa}–${m.sb}` : '–'),
@@ -551,12 +561,20 @@ function matchList(ctx, t, courts) {
         : h('span', { class: 'mt muted' }, `${m.phase === 'finale' ? 'Finale : 1er contre 2e' : 'Petite finale : 3e contre 4e'}`),
       h('span', { class: 'mr' }, m.ref ? refPill(t, m.ref) : known ? '—' : ''));
     return row;
-  });
-  const list = h('div', { class: 'tn-list scroll', 'data-keep': `tlist-${t.id}` }, rows);
-  // le match en cours remonte en haut de la liste quand il change (le précédent reste visible)
-  const first = ordered.find((m) => cur.has(m.id));
-  if (first && K.lastCur[t.id] !== first.id) {
-    K.lastCur[t.id] = first.id;
+}
+/** 2.7.1 · Deux tournois sur un terrain : une seule liste, en alternance (comme le Déroulé). */
+function mixedList(ctx, ts) {
+  const cur = new Set(ts.map((t) => currentOf(t, 0)?.id).filter(Boolean));
+  const runs = rundown({ ts });
+  const rows = runs.map(({ t, m, n }) => mrow(ctx, t, m, m.phase === 'finale' ? 'F' : m.phase === 'petite' ? 'PF' : String(n), cur, tnTag(t)));
+  const list = h('div', { class: 'tn-list scroll mixed', 'data-keep': 'tlist-mixed' }, rows);
+  return scrollToCur(list, 'mixed', runs.find(({ m }) => cur.has(m.id))?.m);
+}
+const tnTag = (t) => h('span', { class: `icchip sm side-${t.side}` }, t.label || t.name.replace(/^.*·s*/, ''));
+/** Le match en cours remonte en haut de la liste quand il change (le précédent reste visible). */
+function scrollToCur(list, key, first) {
+  if (first && K.lastCur[key] !== first.id) {
+    K.lastCur[key] = first.id;
     requestAnimationFrame(() => { const el = list.querySelector(`[data-mid="${first.id}"]`); if (el) list.scrollTop = Math.max(0, el.offsetTop - (el.previousElementSibling ? el.offsetHeight + 8 : 0)); });
   }
   return list;

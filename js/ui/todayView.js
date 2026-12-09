@@ -7,8 +7,7 @@ import { h, btn, icon, iconBtn, toast, openDialog, tintVars } from './dom.js';
 import { collator, fmtDate, todayISO, debounce } from '../util.js';
 import { studentLabel, genderRank } from '../data/schema.js';
 import { planBadges } from './badges.js';
-import { activitiesOf, TOOLS, toolColor, toolLabel, toolFits, hasTool } from '../logic/activities.js';
-import { useTool } from './carnet.js';
+import { activitiesOf, TOOLS, toolColor, toolLabel, toolFits, hasTool, touchTool } from '../logic/activities.js';
 import * as INST from './instances.js';
 import { teamsOnly, teamLabel, teamColorId, vestOf } from '../logic/teams.js';
 import { buzz } from './foundations.js';
@@ -128,10 +127,9 @@ export function todayTab(cls) {
   // ---------- Tirage ----------
   const pick = () => { const s = TD.draw(cls, students, D.last); if (!s) return toast('Aucun élève présent.'); D.last = s.id; D.shown = s.id; buzz('change'); render(); };
   const shown = students.find((s) => s.id === D.shown);
-  const draw = foldPanel('draw', 'Tirer un élève au sort', { cls: 'tddraw',
-    mini: btn(shown ? 'Un autre' : 'Tirer', { icon: 'shuffle', cls: 'primary small', onClick: () => { pick(); setFolded('draw', false); render(); } }),
-    body: [shown ? h('div', { class: 'tdname' }, studentLabel(shown)) : h('p', { class: 'muted small' }, 'Parmi les élèves qui pratiquent aujourd\'hui.'),
-      btn(shown ? 'Un autre' : 'Tirer au sort', { icon: 'shuffle', cls: 'primary bigbtn', onClick: pick })] });
+  // 2.7.1 : tirage et chrono dans la barre du bas, à côté de « Fin de séance »
+  const draw = h('div', { class: 'tdb-draw' }, btn(shown ? 'Un autre' : 'Tirer au sort', { icon: 'shuffle', onClick: pick }),
+    shown ? h('b', { class: 'tdb-name' }, studentLabel(shown)) : null);
 
   // ---------- Dernières équipes (compactes) ----------
   const lt = latestTeams(cls);
@@ -149,18 +147,16 @@ export function todayTab(cls) {
   const chronoRoute = { name: 'chrono', from: 'classPage', classId: cls.id };
   const mcApply = (fn) => { fn(); if (MC.running()) MC.float(chronoRoute, (rt) => rt.name === 'classPage' && rt.tab === 'today'); render(); };
   if (mp) heartbeat(() => { const el = document.querySelector('.tdmc b.mcd'); if (el) { setText(el, MC.text(mp)); el.parentElement.dataset.st = MC.state(mp); } }, 300);
-  const mini = foldPanel('mini', 'Chrono', { cls: 'tdmini',
-    mini: mp ? h('b', { class: 'mcmini' }, MC.text(mp)) : null,
-    body: mp ? h('div', { class: 'tdmc', 'data-st': MC.state(mp) },
-      h('b', { class: 'mcd' }, MC.text(mp)),
-      h('div', { class: 'row wrap' },
-        btn(MC.state(mp) === 'run' || MC.state(mp) === 'warn' ? 'Pause' : 'Démarrer', { icon: MC.state(mp) === 'run' || MC.state(mp) === 'warn' ? 'pause' : 'play', cls: 'primary small', onClick: () => mcApply(() => MC.toggle(mp)) }),
-        mp.mode === 'timer' ? btn('+1 min', { cls: 'small', onClick: () => mcApply(() => MC.plus(mp, 60000)) }) : null,
-        iconBtn('reset', 'Remettre à zéro', () => mcApply(() => MC.reset(mp)), 'sm'),
-        iconBtn('expand', 'Afficher en grand', () => { if (MC.running()) MC.float(chronoRoute); go('chrono', { from: 'classPage', classId: cls.id }); }, 'sm'),
-        iconBtn('trash', 'Retirer', () => mcApply(() => MC.remove(mp)), 'sm')))
-      : h('div', { class: 'row wrap' }, btn('Chrono', { icon: 'chrono', cls: 'small', onClick: () => mcApply(() => MC.add('chrono', 0)) }),
-        [1, 3, 5, 10].map((m) => btn(`${m} min`, { cls: 'small', onClick: () => mcApply(() => MC.add('timer', m * 60000)) }))) });
+  const runningMc = mp && (MC.state(mp) === 'run' || MC.state(mp) === 'warn');
+  const mini = mp ? h('div', { class: 'tdmc tdb-chrono', 'data-st': MC.state(mp) },
+    h('b', { class: 'mcd' }, MC.text(mp)),
+    iconBtn(runningMc ? 'pause' : 'play', runningMc ? 'Pause' : 'Démarrer', () => mcApply(() => MC.toggle(mp)), 'sm'),
+    mp.mode === 'timer' ? btn('+1 min', { cls: 'small', onClick: () => mcApply(() => MC.plus(mp, 60000)) }) : null,
+    iconBtn('reset', 'Remettre à zéro', () => mcApply(() => MC.reset(mp)), 'sm'),
+    iconBtn('expand', 'Afficher en grand', () => { if (MC.running()) MC.float(chronoRoute); go('chrono', { from: 'classPage', classId: cls.id }); }, 'sm'),
+    iconBtn('trash', 'Retirer', () => mcApply(() => MC.remove(mp)), 'sm'))
+    : h('div', { class: 'tdb-chrono' }, btn('Chrono', { icon: 'chrono', onClick: () => mcApply(() => MC.add('chrono', 0)) }),
+      [1, 3, 5, 10].map((m) => btn(`${m} min`, { cls: 'small', onClick: () => mcApply(() => MC.add('timer', m * 60000)) })));
 
   // 2.3 · Outils de la séance : raccourcis vers les outils choisis pour aujourd'hui (ajoutés au carnet au besoin)
   T.tools ??= [];
@@ -172,19 +168,57 @@ export function todayTab(cls) {
     mini: linked.length ? h('b', { class: 'mcmini' }, String(linked.length)) : null,
     body: h('div', { class: 'tdtoolgrid' },
       linked.map((x) => { const a = activitiesOf(cls).find((y) => y.id === x.actId);
-        const openIt = () => (x.params ? go(TOOLS[x.type].route, { from: 'classPage', classId: cls.id, scope: 'act', actId: a.id, ...x.params }) : useTool(cls, a, x.type));
+        const openIt = () => openFromToday(cls, a, x);
         return h('button', { type: 'button', class: 'tdtool', style: tintVars(toolColor(x.type)), onClick: openIt },
           icon(TOOLS[x.type].icon, 22), h('span', { class: 'tdtoolt' }, h('b', null, x.label || toolLabel(x.type)),
             h('small', null, [x.label ? toolLabel(x.type) : null, toolStatus(cls, a, x.type), x.fromSeance ? `prévu S${x.fromSeance}` : null].filter(Boolean).join(' · ') || a.name))); }),
       act ? h('button', { type: 'button', class: 'tdtool add', onClick: () => addTodayTool(cls, act) }, icon('plus', 22), h('b', null, 'Outil')) : null) });
   const done = SQ.journalOf(cls).some((j) => j.date === todayISO() && j.actId === (act?.id || null));
-  return h('div', { class: 'today grow' },
-    h('div', { class: 'tdmain scroll', 'data-keep': 'td-main' }, fiche, list),
-    h('aside', { class: 'tdside scroll', 'data-keep': 'td-side' },
+  const allHere = c.absent + c.inapte ? btn('Tout le monde présent', { cls: 'small soft', onClick: () => { const snap = { ...T.status }; T.status = {}; save(); render(); toast('Tout le monde est présent aujourd\'hui (les inaptitudes longues restent).', { action: 'Annuler', ms: 8000, onAction: () => { T.status = snap; save(); render(); } }); } }) : null;
+  // 2.7.1 : élèves en haut ; au centre, outils de la séance et dernières équipes ; à côté, la fiche et le brouillon (en bas) ;
+  // en bas à gauche : Fin de séance, tirage au sort, chrono
+  return h('div', { class: 'today td2 grow' },
+    h('div', { class: 'tdmain scroll', 'data-keep': 'td-main' }, list, allHere, h('div', { class: 'tdcenter' }, toolsPanel, teams)),
+    h('aside', { class: 'tdside scroll', 'data-keep': 'td-side' }, fiche, draft),
+    h('div', { class: 'tdbar' },
       btn(done ? 'Séance terminée · modifier le bilan' : 'Fin de séance', { icon: 'check', cls: `${done ? '' : 'primary'} tdend`, onClick: () => endDialog(cls, act, students) }),
-      toolsPanel, mini, draft, draw, teams,
-      c.absent + c.inapte ? btn('Tout le monde présent', { cls: 'small soft', onClick: () => { const snap = { ...T.status }; T.status = {}; save(); render(); toast('Tout le monde est présent aujourd\'hui (les inaptitudes longues restent).', { action: 'Annuler', ms: 8000, onAction: () => { T.status = snap; save(); render(); } }); } }) : null));
+      draw, mini));
 }
+
+// ---------- 2.7.1 · Outils ouverts depuis la Séance du jour : onglets temporaires à côté de « Séance du jour » ----------
+const tdKey = (x) => `${x.type}:${x.actId}:${JSON.stringify(x.params || {})}`;
+const tdRoute = (cls, x) => [TOOLS[x.type].route, { from: 'classPage', classId: cls.id, scope: 'act', actId: x.actId,
+  ...(x.params || (['equipes', 'tables', 'rings'].includes(x.type) ? { latest: 1 } : {})), td: tdKey(x) }];
+/** Ouvre un raccourci de la séance (la carte préparée si elle existe) dans un onglet temporaire. */
+async function openFromToday(cls, act, x) {
+  const T = TD.todayOf(cls);
+  const it = { type: x.type, actId: act.id, params: x.params || null, label: x.label || toolLabel(x.type) };
+  T.open = [...(T.open || []).filter((y) => tdKey(y) !== tdKey(it)), it].slice(-4);
+  if (!hasTool(act, x.type)) { const t0 = Date.now(); act.tools.push({ type: x.type, addedAt: t0, lastUsed: t0 }); }
+  touchTool(act, x.type);
+  await app.repo.save('classes', cls);
+  go(...tdRoute(cls, it));
+}
+/** Onglets temporaires ouverts aujourd'hui ; cur = clé de l'onglet affiché. */
+function tdOpenTabs(cls, cur) {
+  const T = TD.todayOf(cls);
+  return (T.open || []).filter((x) => TOOLS[x.type]).map((x) => h('div', { class: `insttab ${cur === tdKey(x) ? 'on' : ''}` },
+    h('button', { type: 'button', class: 'insttabt', onClick: () => go(...tdRoute(cls, x)) }, x.label),
+    h('button', { type: 'button', class: 'insttabx', 'aria-label': `Fermer ${x.label}`, onClick: async () => {
+      T.open = T.open.filter((y) => tdKey(y) !== tdKey(x)); await app.repo.save('classes', cls);
+      if (cur === tdKey(x)) go('classPage', { id: cls.id, tab: 'today' }); else render();
+    } }, '✕')));
+}
+/** Rangée d'un outil ouvert depuis la séance : 📅 Séance du jour, puis les onglets temporaires (remplace les onglets de l'outil). */
+app.tdTabsNode = (r) => {
+  const cls = app.repo.get('classes', r.classId);
+  if (!cls) return null;
+  return h('div', { class: 'insttabs tdtabs', role: 'tablist' },
+    h('button', { type: 'button', class: 'insttab home', onClick: () => go('classPage', { id: cls.id, tab: 'today' }) }, icon('whistle', 16), 'Séance du jour'),
+    tdOpenTabs(cls, r.td));
+};
+/** Sur la page de la classe : les onglets temporaires à côté des onglets de la classe. */
+app.tdOpenTabsNode = (cls) => { const n = tdOpenTabs(cls, null); return n.length ? h('div', { class: 'insttabs tdtabs' }, n) : null; };
 
 /** État court d'un outil pour son raccourci (Kivaou : groupes dehors ; Tables : séance du jour…). */
 function toolStatus(cls, act, type) {

@@ -67,7 +67,7 @@ registerView('actModel', (r) => {
   const text = (k, ph) => h('textarea', { class: 'sqta', rows: 3, placeholder: ph, 'data-fid': `am-${k}-${tab}`, value: L[k] || '', onChange: (e) => commit((x) => { x[k] = e.target.value; }) });
   const gallery = (imgs) => (imgs.length ? h('div', { class: 'sqimgs' }, imgs.map((src) => h('button', { type: 'button', class: 'sqimgbtn', onClick: () => viewImage(src) }, h('img', { src, alt: '', loading: 'lazy' })))) : h('p', { class: 'muted small' }, 'Pas de diapositive du Parcours de formation pour cette activité.'));
 
-  const screenNode = toolScreen({ ...r, tab }, { cls: 'actmodel', title: `Modèle · ${name}`, sub: 'Un onglet par niveau', tabs: MODEL_LEVELS, fallback: () => go('settings', { tab: 'models' }),
+  const screenNode = toolScreen({ ...r, tab }, { cls: 'actmodel', title: `Modèle · ${name}`, sub: 'Un onglet par niveau', tabs: MODEL_LEVELS, tabsBack: false, fallback: () => go('settings', { tab: 'models' }),
     menu: h('span'),
     body: h('div', { class: 'scroll grow listpad sqpage', 'data-keep': `am-${tab}` },
       sec('evals', 'Évaluations', `${evals.length}`, evalBody),

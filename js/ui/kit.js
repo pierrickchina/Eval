@@ -136,17 +136,20 @@ export async function presetSave(tool, value) {
  * tabs : [[clé, libellé]] ; la ligne d'onglets reçoit aussi `tools` (boutons du moment, à droite).
  * onBack(leave) : appelé seulement depuis l'onglet principal (ex. confirmer l'arrêt d'un chrono), leave() quitte.
  */
-export function toolScreen(r, { cls = '', title, sub, tabs, tabsNode = null, bar = [], tools = [], menu = null, onBack, fallback, body, topCls = '' }) {
+export function toolScreen(r, { cls = '', title, sub, tabs, tabsNode = null, bar = [], tools = [], menu = null, onBack, fallback, body, topCls = '', tabsBack = true, afterTabs = null }) {
+  // 2.7.1 : outil ouvert depuis la Séance du jour → ses onglets laissent la place à « Séance du jour » + onglets temporaires
+  if (r.td && app.tdTabsNode) tabsNode = app.tdTabsNode(r);
   const first = tabs ? tabs[0][0] : null;
   const cur = tabs ? tabOf(r, tabs) : null;
+  if (!tabsBack) app.tabs = null; // 2.7.1 : onglets « de choix » (niveaux d'un modèle) : ← quitte l'écran
   const leave = () => leaveTool(r, fallback);
-  const back = () => (tabs && cur !== first ? toTab(r, first, first) : onBack ? onBack(leave) : leave());
+  const back = () => (tabs && tabsBack && cur !== first ? toTab(r, first, first) : onBack ? onBack(leave) : leave());
   const top = h('div', { class: `topbar ${topCls}` }, iconBtn('back', 'Retour', back, '', { 'data-back': '1' }),
     h('div', { class: 'grow evtitle' }, title instanceof Node ? title : h('h1', null, title), sub ? h('div', { class: 'sub' }, sub) : null),
     ...[bar].flat().filter(Boolean), menu);
   // 2.4 : tabsNode = onglets d'instances (Accueil + onglets temporaires) ; ils précèdent les onglets de l'instance
   const row = tabs || tabsNode || [tools].flat().filter(Boolean).length
-    ? h('div', { class: 'toolbar' }, tabsNode, tabs ? seg(tabs, cur, (k) => toTab(r, k, first)) : null, tabs || tabsNode ? h('span', { class: 'grow' }) : null, ...[tools].flat().filter(Boolean))
+    ? h('div', { class: 'toolbar' }, tabsNode, tabs ? seg(tabs, cur, (k) => toTab(r, k, first)) : null, afterTabs, tabs || tabsNode ? h('span', { class: 'grow' }) : null, ...[tools].flat().filter(Boolean))
     : null;
   return h('div', { class: `main tool ${cls}` }, top, row, ...[body].flat().filter(Boolean));
 }

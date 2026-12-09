@@ -82,7 +82,7 @@ log('Kivaou : élèves pas encore partis en petit, parcours du jour sous chaque 
 await page.setViewportSize({ width: 1280, height: 800 });
 
 // 6. Interclasses : Déroulé (alternance, même rencontre), réglages modifiés en cours
-await go('interclasses', { icId: ids.ic }); await page.waitForSelector('.icrunrow');
+await go('interclasses', { icId: ids.ic, tab: 'deroule' }); await page.waitForSelector('.icrunrow'); // 2.7.1 : sans onglet, l'interclasse s'ouvre sur les scores
 const rows = await page.locator('.icrunrow').evaluateAll((els) => els.slice(0, 4).map((e) => [e.className.includes('side-A') ? 'A' : 'B', e.querySelector('.icrunm').textContent]));
 assert.deepEqual(rows.map((x) => x[0]), ['A', 'B', 'A', 'B']);
 assert.equal(rows[0][1], rows[1][1], 'même rencontre au frisbee puis au disque');

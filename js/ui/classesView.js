@@ -53,6 +53,7 @@ registerView('classPage', (r) => {
     return h('div');
   }
   return toolScreen(r, { cls: 'classpage', title: cls.name, sub: `${cls.level}${cls.year ? ' · ' + cls.year : ''} — ${activeStudents(cls).length} élèves`, menu, tabs, fallback: () => go('home'),
+    afterTabs: app.tdOpenTabsNode?.(cls), // 2.7.1 : outils ouverts depuis la Séance du jour
     tools: tab === 'hub' ? btn('Nouvelle activité', { icon: 'plus', cls: 'primary', onClick: () => newActivityDialog(cls) }) : tab === 'notes' ? notesToolbar(cls) : tab === 'forgets' ? forgetsToolbar(cls) : null,
     body: tab === 'hub' ? hubTab(cls) : tab === 'today' ? todayTab(cls) : tab === 'eval' ? evalTab(cls, cur, curEvals) : tab === 'forgets' ? forgetsTab(cls) : tab === 'results' ? resultsTab(cls) : notesTab(cls) });
 });

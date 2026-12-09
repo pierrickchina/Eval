@@ -19,12 +19,14 @@ export function applyDisplay(d = getDisplay()) {
   const el = document.documentElement;
   el.dataset.text = d.text;
   el.dataset.contrast = d.contrast ? 'high' : '';
-  el.dataset.theme = d.theme === 'gym' ? 'dark' : d.theme; // light = clair pastel, dark = sombre doux, gym = sombre « gymnase » (plus contrasté)
-  el.dataset.gym = d.theme === 'gym' ? '1' : '';
+  // 2.7.1 : deux thèmes, clair pastel et sombre « gymnase » (l'ancien « sombre doux » devient gymnase)
+  const dark = d.theme === 'gym' || d.theme === 'dark';
+  el.dataset.theme = dark ? 'dark' : d.theme;
+  el.dataset.gym = dark ? '1' : '';
   el.dataset.font = d.font;            // system = habituelle, lisible = DejaVu Sans (embarquée, hors connexion)
   el.dataset.motion = d.motion;        // reduced = pas de clignotement ni d'animation
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = d.theme === 'gym' ? '#0e1014' : d.theme === 'dark' ? '#1f2228' : '#f7f5f1';
+  if (meta) meta.content = dark ? '#0e1014' : '#f7f5f1';
 }
 export function setDisplay(patch) {
   const d = { ...getDisplay(), ...patch };
@@ -40,8 +42,8 @@ export function displayPanel() {
     h('span', null, label, note ? h('small', { class: 'muted', style: { display: 'block' } }, note) : null));
   return h('div', { class: 'panel' }, h('h3', null, 'Affichage et confort'),
     h('div', { class: 'muted small' }, 'Thème'),
-    seg([['light', 'Clair pastel'], ['dark', 'Sombre doux'], ['gym', 'Sombre gymnase']], d.theme, 'theme'),
-    d.theme === 'gym' ? h('p', { class: 'muted small', style: { margin: '-6px 0 10px' } }, 'Très contrasté, pour un gymnase lumineux ou une tablette posée loin : fond noir, textes blancs, couleurs vives.') : null,
+    seg([['light', 'Clair pastel'], ['gym', 'Sombre gymnase']], d.theme === 'dark' ? 'gym' : d.theme, 'theme'),
+    d.theme === 'gym' || d.theme === 'dark' ? h('p', { class: 'muted small', style: { margin: '-6px 0 10px' } }, 'Très contrasté, pour un gymnase lumineux ou une tablette posée loin : fond noir, textes blancs, couleurs vives.') : null,
     h('div', { class: 'muted small' }, 'Taille du texte'),
     seg([['normal', 'Normal'], ['large', 'Grand'], ['xlarge', 'Très grand']], d.text, 'text'),
     h('div', { class: 'muted small' }, 'Police'),

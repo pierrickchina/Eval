@@ -28,10 +28,10 @@ log('logo discret dans la barre de l\'accueil');
 
 await page.click('.topbar >> text=Réglages'); await page.click('.seg >> text=Général');
 const panel = page.locator('.panel:has-text("Affichage et confort")');
-await panel.locator('.seg >> text=Sombre doux').click();
+await panel.locator('.seg >> text=Sombre gymnase').click(); // 2.7.1 : un seul thème sombre
 assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
 const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-assert.equal(bg, 'rgb(31, 34, 40)');
+assert.equal(await page.evaluate(() => document.documentElement.dataset.gym), '1'); assert.notEqual(bg, 'rgb(247, 245, 241)');
 await panel.locator('.seg >> text=Très lisible').click();
 assert.equal(await page.evaluate(() => document.documentElement.dataset.font), 'lisible');
 await page.waitForFunction(() => document.fonts.check('16px "PEPS Lisible"'));

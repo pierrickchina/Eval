@@ -34,6 +34,21 @@ export function newASClass(t = now()) {
     asAppels: [], asTeams: [] };
 }
 
+/**
+ * 2.7.1 · La classe AS « principale » : celle qui a le plus d'élèves (à égalité, la plus ancienne).
+ * Deux appareils ont pu créer chacun une AS avant leur première synchro : on n'ouvre jamais la copie vide.
+ */
+export function mainAS(classes) {
+  const all = classes.filter((c) => c.as && !c.deleted);
+  const size = (c) => (c.students || []).length;
+  return all.sort((a, b) => size(b) - size(a) || (a.createdAt || 0) - (b.createdAt || 0))[0] || null;
+}
+/** AS en double et vides (aucun élève, aucun appel, aucune équipe) : à retirer sans rien perdre. */
+export function emptyDuplicateAS(classes) {
+  const main = mainAS(classes);
+  return classes.filter((c) => c.as && !c.deleted && c !== main && !(c.students || []).length && !(c.asAppels || []).length && !(c.asTeams || []).length);
+}
+
 const norm = (s) => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 /** Niveau (6, 5, 4, 3) d'une classe écrite « 4A », « 4e B », « 3ème »… ; null si adulte / inconnu. */
 export const gradeOf = (classe) => { const m = String(classe || '').match(/([3-6])/); return m ? Number(m[1]) : null; };

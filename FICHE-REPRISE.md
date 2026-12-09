@@ -1,4 +1,4 @@
-# PEPS — fiche de reprise (état : version 2.7, 09/12/2026)
+# PEPS — fiche de reprise (état : version 2.7.1, 09/12/2026)
 
 À lire en premier dans une nouvelle conversation. Elle remplace l'historique.
 
@@ -141,6 +141,14 @@
 - `archive.archiveScreen` devient l'Accueil : options `label` (onglet de la séance) et `newSession` ; plus de `tabs`. Montée (`Échelle`), VMA (`Test du jour`, onglets internes Test · Allures), Terrains (`Séance du jour`, « Nouvelle séance » range la répartition dans `D.sessions`), Kivaou (`Séance du jour`, onglets internes Course · Bilan ; `newSes`).
 - Tables / Rings : `ldTabs(r, c, s)` = `INST.instanceTabs` avec `param: 'sid'` (registre `inst:tables|rings:<actId>`) ; l'Accueil (`listView`) garde les onglets Séances · Tableau général ; anciens liens `tab: sessions|overview` dans une séance → Accueil.
 - Harness : écrans `*-accueil` ; signale « ◆ n boutons principaux » quand une barre en colore plusieurs. `tests/e2e22.mjs`.
+
+## 3 nonies. Ajouts de la 2.7.1
+- **AS en double** (cause de la « perte » des inscrits : un 2e appareil créait une AS vide avant sa 1re synchro, puis les deux AS coexistaient) : `AS.mainAS(classes)` (la plus fournie, sinon la plus ancienne) utilisée par l'accueil, le menu ☰ et `openAS` ; `openAS` lance d'abord une synchro si l'appareil est relié mais jamais synchronisé (meta `lastSync`) ; `AS.emptyDuplicateAS` retirée (suppression douce) après chaque synchro réussie (`controller.syncNow`). Le moteur de fusion n'était pas en cause (élèves réunis par id).
+- **Séance du jour** (`todayTab`, classe `.today.td2`) : `tdmain` = élèves, « Tout le monde présent », `.tdcenter` (outils + dernières équipes) ; `tdside` = fiche + brouillon ; `.tdbar` = Fin de séance, tirage (`.tdb-draw`), chrono compact (`.tdb-chrono`). Téléphone : barre d'une ligne (icônes).
+- **Onglets temporaires de la séance** : `openFromToday(cls, act, x)` range `{ type, actId, params, label }` dans `cls.today.open` (4 au plus, remis à zéro chaque jour) et ouvre la route avec `td` (clé). `kit.toolScreen` : si `r.td`, `tabsNode = app.tdTabsNode(r)` (Séance du jour + onglets) ; `afterTabs` (nouveau) affiche `app.tdOpenTabsNode(cls)` sur la page de la classe. `app.back` : `r.td` → Séance du jour.
+- **Interclasses** : `icTabItems` = play · deroule · rank · titles ; sans onglet → écran de jeu (tournoi scope ic) ; ← des scores → liste des interclasses (`treeParent` `{ list: true }`). Tournoi partagé sur un terrain : `mixedList` (table de marque) et colonne `mixedCol` (sans table) suivent `IC.rundown` ; pastille `tnTag`.
+- **Divers** : `app.motion` sans `reveal` ; thème « dark » lu comme « gym » ; `toolScreen({ tabsBack: false })` pour les onglets de choix (niveaux d'un modèle).
+- Tests : `tests/v271.test.mjs`, `tests/e2e23.mjs`.
 
 ## 4. Outils (v2.0)
 - **Pour toutes les activités** : Évaluation, Chronomètre, Équipes, Tournoi, Interclasses, Rotation d'ateliers, Certificat de rôle.

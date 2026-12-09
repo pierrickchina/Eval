@@ -4,6 +4,7 @@ import { app, go } from '../app.js';
 import { h, icon } from './dom.js';
 import { collator } from '../util.js';
 import { TOOLS, activitiesOf } from '../logic/activities.js';
+import { mainAS } from '../logic/as.js';
 import { classIconSvg, classIconOf, asLogo } from './classIcon.js';
 import { SCHOOL_LEVELS } from '../data/schema.js';
 
@@ -46,7 +47,7 @@ export function openDrawer() {
   const classes = app.repo.list('classes').filter((c) => !c.deleted);
   const lv = (l) => { const i = SCHOOL_LEVELS.indexOf(l); return i < 0 ? 99 : i; };
   const regular = classes.filter((c) => !c.as).sort((a, b) => lv(a.level) - lv(b.level) || collator.compare(a.name, b.name));
-  const asCls = classes.find((c) => c.as);
+  const asCls = mainAS(classes);
   const cur = app.route.name === 'classPage' ? app.route.id : app.route.classId;
   const pick = (fn) => () => { closeDrawer(); fn(); };
   const item = (ic, label, fn, on = false, extra = null) => h('button', { type: 'button', class: `drwitem ${on ? 'on' : ''}`, onClick: pick(fn) }, ic, h('span', null, label), extra);

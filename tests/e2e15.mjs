@@ -86,10 +86,9 @@ await page.click('.tdlist .seg >> text=Par genre');
 const order = await page.locator('.tdst b').allTextContents();
 assert.deepEqual(order.slice(0, 4).sort(), ['Bea', 'Dan', 'Fay', 'Hoa'], 'les filles d\'abord');
 log('Séance du jour : tri par genre');
-await page.click('.tddraw .tdfold'); await page.waitForSelector('.tddraw.folded');
-assert.equal(await page.locator('.tdname').count(), 0);
-await page.click('.tddraw.folded .btn'); await page.waitForSelector('.tdname');
-log('tirage au sort : la flèche replie le panneau, « Tirer » le rouvre avec le prénom');
+assert.equal(await page.locator('.tdb-name').count(), 0);
+await page.click('.tdb-draw .btn'); await page.waitForSelector('.tdb-name'); // 2.7.1 : tirage dans la barre du bas
+log('tirage au sort : dans la barre du bas, le prénom s’affiche à côté du bouton');
 
 await go('equipes', A('hb')); await page.click('.toolbar >> text=Nouveau groupement'); await page.click('.dlg-foot >> text=Créer'); await page.waitForSelector('.tgrid');
 await page.click('.topbar [aria-label="Options"]'); await page.click('.popmenu >> text=Générer les équipes…');
@@ -103,7 +102,7 @@ log('équipes : « mixité équilibrée » → 2 filles dans chaque équipe');
 
 // 5. Interclasses : cartes aux couleurs des deux tournois, sponsor d'un toucher
 await go('interclasses', {}); await page.click('.empty >> text=Nouvel interclasse'); await page.click('.dlg-foot >> text=Créer');
-await page.waitForSelector('.icrunrow'); await page.click('.toolbar .seg >> text=Classements'); await page.waitForSelector('.ictour.side-A');
+await page.waitForSelector('.tn-body'); await page.click('.toolbar .seg >> text=Classements'); await page.waitForSelector('.ictour.side-A');
 const bg = await page.$eval('.ictour.side-A > header', (e) => getComputedStyle(e).backgroundColor);
 assert.notEqual(bg, 'rgba(0, 0, 0, 0)');
 await page.click('.ictour.side-A .icsponsor >> nth=0');

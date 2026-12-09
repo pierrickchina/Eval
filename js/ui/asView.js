@@ -223,7 +223,9 @@ function textDialog(t, nameOf = null) {
 
 /** Crée la classe AS (une seule) et l'ouvre. */
 export async function openAS() {
-  let cls = app.repo.list('classes').find((c) => c.as && !c.deleted);
+  // 2.7.1 : appareil relié à Drive mais jamais synchronisé → on récupère d'abord l'AS existante (sinon une AS vide en double)
+  if (app.sync?.connected && !app.repo.getMeta('lastSync') && navigator.onLine) { toast('Récupération de vos données Drive…'); await app.sync.syncNow(); }
+  let cls = AS.mainAS(app.repo.list('classes'));
   if (!cls) { cls = AS.newASClass(); await app.repo.save('classes', cls); toast('Classe AS créée : Handball, Futsal, Tennis de table, Boxe, Yoga, Multi-sport.'); }
   go('classPage', { id: cls.id, tab: 'appel' });
 }

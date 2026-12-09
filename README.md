@@ -25,6 +25,13 @@ L'installation en PWA, le mode hors connexion et la connexion Google exigent une
 
 Netlify, Cloudflare Pages ou tout hébergement statique HTTPS conviennent aussi.
 
+### Nouveautés de la version 2.7.1
+- **AS en double corrigée** : un appareil relié à Drive récupère d'abord ses données avant de créer la classe AS ; l'appli ouvre toujours l'AS qui a des élèves ; une AS vide en double est retirée seule après la synchro (restaurable). Rien n'avait été effacé : la vraie AS était restée à côté de la copie vide.
+- **Séance du jour réorganisée** : élèves en haut ; au centre, Outils de la séance et Dernières équipes ; à côté, la fiche séance et le brouillon ; en bas, une barre « Fin de séance · Tirer au sort · Chrono ».
+- **Outils de la séance en onglets temporaires** : un raccourci ouvre l'outil (la carte préparée, ex. Tables du 8 décembre) dans un onglet à côté de « Séance du jour » ; ← ou l'onglet ramène à la séance ; ✕ ferme l'onglet.
+- **Interclasses** : la Table de marque (ou Scores) est l'onglet principal, ouvert en premier ; ses matchs s'enchaînent en alternance (frisbee / disque, garçons / filles), classements séparés. La table de marque continue quand on regarde le Déroulé.
+- Plus de balayage à l'arrivée sur un écran ; un seul thème sombre (« gymnase ») ; ← depuis un modèle d'activité (Réglages) corrigé.
+
 ### Nouveautés de la version 2.7
 - **Tous les outils sur le même modèle** : Tables / Rings, Terrains, Kivaou, Montée de niveau et Test VMA ont maintenant, comme Mario Kart, Kabaddi ou Défi, un onglet 🏠 **Accueil** (gros bouton « Nouvelle séance » + une carte par séance) suivi de l'onglet de la séance. L'outil s'ouvre toujours directement sur la séance en cours. Tables : un onglet par séance ouverte (✕ pour le fermer), le Tableau général est sur l'Accueil.
 - « Nouvelle séance » quitte le menu ⋮ pour l'Accueil (Kivaou, Montée, VMA, Terrains).

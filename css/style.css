@@ -2327,8 +2327,6 @@ td.cell.pulse { animation: cellpulse .5s ease-out; }
 @keyframes cellpulse { 0% { box-shadow: inset 0 0 0 3px var(--accent); } 100% { box-shadow: inset 0 0 0 0 transparent; } }
 @keyframes morph { 0% { filter: blur(3px); opacity: .2; transform: scale(.7) rotate(-20deg); } 100% { filter: none; opacity: 1; transform: none; } }
 svg.morph { animation: morph .22s ease-out; }
-@keyframes reveal { 0% { clip-path: inset(0 100% 0 0 round 18px); opacity: .3; } 100% { clip-path: inset(0 0 0 0 round 0); opacity: 1; } }
-.reveal { animation: reveal .32s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i, 0) * 22ms); }
 .syncchip .dot { transition: background-color .3s; }
 
 /* Cartes pastel (2.6) : une teinte par carte créée, stable, lisible en thème clair comme sombre */
@@ -2360,4 +2358,41 @@ html[data-theme="dark"] .pastel { --pcbg: color-mix(in srgb, hsl(var(--pc, 205) 
   .tcard header { flex-wrap: wrap; row-gap: 4px; }
   .tcard header > .tname { flex: 1 1 100%; min-width: 0; }
   .tcard header > .tcount { margin-right: auto; }
+}
+
+/* ===== 2.7.1 · Séance du jour réorganisée ===== */
+/* élèves en haut, outils de la séance + dernières équipes au centre ; fiche et brouillon à côté ; barre d'actions en bas */
+.today.td2 { display: grid; grid-template-columns: minmax(0, 1fr) 330px; grid-template-rows: minmax(0, 1fr) auto; gap: 12px; overflow: hidden; }
+.today.td2 > .tdmain { grid-column: 1; grid-row: 1; overflow: auto; max-height: none; }
+.today.td2 > .tdside { grid-column: 2; grid-row: 1; overflow: auto; max-height: none; display: flex; flex-direction: column; gap: 12px; }
+.today.td2 > .tdside > .tddraftp { margin-top: auto; }
+.today.td2 > .tdbar { grid-column: 1 / -1; grid-row: 2; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); }
+.tdcenter { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.tdcenter > * { margin: 0; }
+.tdbar .tdend { min-height: 52px; }
+.tdb-draw, .tdb-chrono { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tdb-draw { padding-left: 10px; border-left: 1px solid var(--line); }
+.tdb-name { font-size: 24px; font-weight: 900; }
+.tdb-chrono { margin-left: auto; }
+.tdbar .tdmc { flex-direction: row; padding: 4px 10px; }
+.tdbar .tdmc .mcd { font-size: 30px; }
+.tdtabs { flex: none; }
+@media (orientation: portrait), (max-width: 900px) {
+  /* une seule colonne qui défile ; la barre d'actions reste en bas */
+  .today.td2 { display: block !important; overflow-y: auto; height: 100%; }
+  .today.td2 > .tdmain, .today.td2 > .tdside { display: flex; flex-direction: column; gap: 12px; height: auto !important; max-height: none !important; overflow: visible !important; margin-bottom: 12px; }
+  .today.td2 > .tdbar { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -4px 12px rgba(0, 0, 0, .08); }
+}
+@media (max-width: 599px) {
+  .tdcenter { grid-template-columns: 1fr; }
+  /* barre du bas sur une ligne : Fin de séance · tirage · chrono (minutes rapides dans l'outil Chrono) */
+  .today.td2 > .tdbar { gap: 6px; flex-wrap: nowrap; padding: 6px; }
+  .tdb-draw > .btn, .tdb-chrono > .btn:first-child { font-size: 0; gap: 0; min-width: 52px; justify-content: center; } /* icônes seules */
+  .tdbar .tdend { flex: 1 1 auto; min-height: 46px; font-size: 15px; padding: 0 10px; }
+  .tdb-draw { border: 0; padding: 0; }
+  .tdb-chrono { margin-left: 0; flex-wrap: nowrap; }
+  .tdb-chrono > .btn.small { display: none; }
+  .tdbar .tdmc .mcd { font-size: 22px; }
+  .tdbar .tdmc .btn.small, .tdbar .tdmc .iconbtn:nth-last-child(-n+2) { display: none; }
+  .tdb-name { font-size: 18px; }
 }

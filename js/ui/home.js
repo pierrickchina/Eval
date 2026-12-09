@@ -9,6 +9,7 @@ import { fmtDate, todayISO, collator } from '../util.js';
 import { duplicateEvaluation } from '../logic/evaluation.js';
 import { SCHOOL_LEVELS } from '../data/schema.js';
 import { TOOLS, toolColor, activitiesOf, TOOL_SECTIONS, TOOL_GROUPS, activityColor, toolActivityLabel } from '../logic/activities.js';
+import { mainAS } from '../logic/as.js';
 import { shareBackup, backupText, backupNeedsAttention, changesSinceBackup } from './backup.js';
 
 const F = { level: '' }; // filtre conservé entre deux visites ; l'onglet (Classes / Outils) vit dans la route
@@ -52,7 +53,7 @@ function classesTab(list, classes, evals) {
         btn('Ouvrir les réglages', { icon: 'gear', cls: 'primary', onClick: () => go('settings') }),
         btn('Essayer avec une classe de démonstration', { onClick: createDemo })));
   }
-  const asCls = classes.find((c) => c.as);
+  const asCls = mainAS(classes);
   // 2.1 : la classe AS, toujours en bas, avec son logo
   const asCard = h('div', { class: `card big clscard ascard ${asCls ? '' : 'new'}`, role: 'button', tabindex: 0, onClick: () => openAS(), onKeydown: (e) => { if (e.key === 'Enter') openAS(); } },
     // 2.3 : bandeau fin (logo + nom), toujours en bas, logo de la même taille que les icônes des classes

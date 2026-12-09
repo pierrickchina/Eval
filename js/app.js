@@ -36,15 +36,10 @@ let tap = null, lastScreen = '';
 const pathOf = (el) => { const p = []; for (let x = el; x && x !== root; x = x.parentElement) p.unshift([...x.parentElement.children].indexOf(x)); return p; };
 const atPath = (p) => { let x = root; for (const i of p) { x = x?.children[i]; if (!x) return null; } return x; };
 const once = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); el.addEventListener('animationend', () => el.classList.remove(cls), { once: true }); };
-const CARDS = '.sescard, .evrow, .card, .kvcard, .icrunrow, .ldcard, .instcard, .tn-card';
 function motion() {
   const { tab: _t, ...r } = app.route;
   const key = JSON.stringify(r);
-  if (key !== lastScreen) { // nouvel écran : les cartes entrent par un balayage (quelques-unes, en décalé)
-    lastScreen = key; tap = null;
-    [...root.querySelectorAll(CARDS)].slice(0, 14).forEach((c, i) => { c.style.setProperty('--i', i); once(c, 'reveal'); });
-    return;
-  }
+  if (key !== lastScreen) { lastScreen = key; tap = null; return; } // 2.7.1 : nouvel écran sans animation (balayage retiré)
   if (!tap || Date.now() - tap.at > 1500) return;
   const el = atPath(tap.path); const t = tap; tap = null;
   if (!el || el.closest('.dlg')) return;
@@ -165,13 +160,15 @@ export function savedRoute() {
 export function treeParent(r) {
   if (r.name === 'home') return null;
   if (r.name === 'classPage') return { name: 'home' };
-  if (r.name === 'tournoi' && r.scope === 'ic' && r.icId) return { name: 'interclasses', icId: r.icId }; // 2.6 : écran des scores → l'interclasse
+  if (r.name === 'tournoi' && r.scope === 'ic' && r.icId) return { name: 'interclasses', list: true }; // 2.7.1 : les scores sont l'onglet principal → liste des interclasses
   if (r.classId && r.from === 'classPage') return { name: 'classPage', id: r.classId };
   if (r.from === 'home') return { name: 'home', tab: 'tools' };
   return null;
 }
 export function back(fallback) {
   if (app.tabs && app.route.tab && app.route.tab !== app.tabs.first) { const { name, tab: _t, ...p } = app.route; go(name, p); return; }
+  // 2.7.1 : outil ouvert depuis la Séance du jour → retour à la Séance du jour
+  if (app.route.td && app.route.classId) { go('classPage', { id: app.route.classId, tab: 'today' }, { isBack: true }); return; }
   // 2.4 : un onglet temporaire (instance ouverte) ramène à l'accueil de l'outil
   for (const k of ['iid', 'tid']) if (app.route[k] && app.route.name !== 'interclasses' && app.route.scope !== 'ic') { const { name, [k]: _x, tab: _t, ...p } = app.route; go(name, p, { isBack: true }); return; }
   // navigation interne d'un outil (même écran, autre fiche) : on suit l'historique ; sinon on remonte l'arbre
@@ -180,8 +177,8 @@ export function back(fallback) {
   if (par && !(top && top.name === app.route.name)) {
     // on reprend l'entrée de l'historique qui correspond au parent (elle garde l'onglet ouvert), sinon le parent seul
     let i = app.stack.length - 1;
-    while (i >= 0 && !(app.stack[i].name === par.name && (par.id == null || app.stack[i].id === par.id) && (par.icId == null || app.stack[i].icId === par.icId))) i--;
-    const target = i >= 0 ? app.stack[i] : par;
+    while (i >= 0 && !(app.stack[i].name === par.name && (par.id == null || app.stack[i].id === par.id) && (par.icId == null || app.stack[i].icId === par.icId) && (!par.list || !app.stack[i].icId))) i--;
+    const target = i >= 0 ? app.stack[i] : (({ list: _l, ...p }) => p)(par);
     app.stack.length = Math.max(0, i);
     const { name, ...p } = target; go(name, p, { isBack: true }); return;
   }
