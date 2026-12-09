@@ -173,3 +173,24 @@ export function classStats(ev) {
   }
   return { perComp, overall: { mean: n ? r4(sum / n) : null, n }, studentsCount: ev.students.length };
 }
+
+/**
+ * 2.6 · Note proposée d'après les observations brouillon d'une case : moyenne des notes-paliers des symboles notés,
+ * arrondie au pas. ✕ + ≈ → entre les deux paliers ; ★ + ★ → dépassé ; ★ + ≈ → acquis. null si aucun brouillon.
+ */
+export function proposeFromObs(ev, cid, obs) {
+  const comp = compOf(ev, cid);
+  if (!comp || !obs?.length) return null;
+  const mean = obs.reduce((a, k) => a + proposedScore(comp, k), 0) / obs.length;
+  return Math.min(comp.max, roundTo(mean, ev.step || 0.5));
+}
+/** 2.6 · Propose une note à toutes les cases vides qui ont des brouillons (rien n'est écrasé). Renvoie le nombre de cases remplies. */
+export function proposeAll(ev, stamp = now()) {
+  let n = 0;
+  for (const s of ev.students) for (const c of ev.model.competences) {
+    const cell = ev.results?.[s.id]?.[c.id];
+    if (!cell?.obs?.length || cellState(cell) !== 'empty') continue;
+    setScore(ev, s.id, c.id, proposeFromObs(ev, c.id, cell.obs), stamp); n++;
+  }
+  return n;
+}

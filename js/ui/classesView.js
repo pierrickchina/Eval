@@ -1,7 +1,7 @@
 // Page d'une classe : Carnet de bord · Séance du jour · Oublis de matériel · Notes · Résultats.
 import { resultsTab, presetResultsActivity } from './suiviView.js';
 import { app, registerView, go, render } from '../app.js';
-import { toolScreen, toolMenu, sessionCards } from './kit.js';
+import { toolScreen, toolMenu, sessionCards, seg } from './kit.js';
 import { h, btn, iconBtn, toast, download } from './dom.js';
 import { studentTotals } from '../logic/scoring.js';
 import { hubTab, repairActivities, newActivityDialog, addEvaluation } from './carnet.js';
@@ -43,9 +43,7 @@ registerView('classPage', (r) => {
       body: t2 === 'hub' ? hubTab(cls) : t2 === 'inscrits' ? asListTab(cls) : t2 === 'competitions' ? asTeamsTab(cls) : asAppelTab(cls) });
   }
   // 2.4 : onglets selon l'activité en cours ; « Évaluation » dès qu'elle a une évaluation ; Oublis en dernier
-  const cur = currentAct(cls, app.repo.list('evaluations'));
-  const curEvals = cur ? activityEvals(app.repo.list('evaluations'), cls, cur) : [];
-  const tabs = [['hub', 'Carnet de bord'], ['today', 'Séance du jour'], curEvals.length ? ['eval', 'Évaluation'] : null, ['notes', 'Notes'], ['results', 'Résultats'], ['forgets', 'Oublis']].filter(Boolean);
+  const { cur, curEvals, tabs } = classTabs(cls);
   const tab = tabs.some(([k]) => k === r.tab) ? r.tab : 'hub';
   if (tab === 'results' || tab === 'notes') presetActivity(cls, cur);
   // 2.5 : une seule évaluation → on l'ouvre directement ; Précédent ramène au carnet (jamais à cet onglet : pas de boucle)
@@ -58,6 +56,23 @@ registerView('classPage', (r) => {
     tools: tab === 'hub' ? btn('Nouvelle activité', { icon: 'plus', cls: 'primary', onClick: () => newActivityDialog(cls) }) : tab === 'notes' ? notesToolbar(cls) : tab === 'forgets' ? forgetsToolbar(cls) : null,
     body: tab === 'hub' ? hubTab(cls) : tab === 'today' ? todayTab(cls) : tab === 'eval' ? evalTab(cls, cur, curEvals) : tab === 'forgets' ? forgetsTab(cls) : tab === 'results' ? resultsTab(cls) : notesTab(cls) });
 });
+
+/** Onglets de la page d'une classe (2.4 : selon l'activité en cours ; « Évaluation » dès qu'elle a une évaluation). */
+function classTabs(cls) {
+  const cur = currentAct(cls, app.repo.list('evaluations'));
+  const curEvals = cur ? activityEvals(app.repo.list('evaluations'), cls, cur) : [];
+  const tabs = [['hub', 'Carnet de bord'], ['today', 'Séance du jour'], curEvals.length ? ['eval', 'Évaluation'] : null, ['notes', 'Notes'], ['results', 'Résultats'], ['forgets', 'Oublis']].filter(Boolean);
+  return { cur, curEvals, tabs };
+}
+/**
+ * 2.6 · Règle 4 de la charte : un onglet n'efface jamais les autres. L'évaluation ouverte depuis une classe
+ * garde la rangée d'onglets de la classe (« Évaluation » allumé).
+ */
+app.classTabsNode = (classId) => {
+  const cls = app.repo.get('classes', classId);
+  if (!cls || cls.deleted || cls.as) return null;
+  return seg(classTabs(cls).tabs, 'eval', (k) => go('classPage', { id: cls.id, ...(k === 'hub' ? {} : { tab: k }) }));
+};
 
 /** 2.4 · Onglet Évaluation : les évaluations de l'activité en cours, en cartes. */
 function evalTab(cls, act, list) {

@@ -23,12 +23,61 @@ export function newInterclasses({ name, date, sport, level, classes, shared = tr
     t.shared = shared; t.label = tn; t.bonus = {};
     return t;
   });
+  mirrorSchedule(ts);
   if (shared && settings.equalize !== false) {
     const [a, b] = ts; const many = a.matches.length > b.matches.length ? a : b.matches.length > a.matches.length ? b : null;
     if (many) many.halfMin = TN.equalizedMinutes(a.halfMin, Math.min(a.matches.length, b.matches.length), Math.max(a.matches.length, b.matches.length));
   }
   return { ic: { id: uid(), name, date, sport, level, classes: cls, sponsorPts, titles: { fair: null, mvpF: '', mvpG: '' }, proj: 'sec', createdAt: Date.now() }, ts };
 }
+/**
+ * 2.6 · Même ordre des rencontres dans les deux tournois : 4A–4B au frisbee est suivi de 4A–4B au disque.
+ * Le 2e tournoi reprend le calendrier du 1er (mêmes classes, mêmes arbitres), équipe par équipe.
+ */
+export function mirrorSchedule(ts) {
+  const [a, b] = ts;
+  if (!a || !b || a.teams.length !== b.teams.length) return;
+  const clsOf = Object.fromEntries(a.teams.map((x) => [x.id, x.classId]));
+  const inB = Object.fromEntries(b.teams.map((x) => [x.classId, x.id]));
+  const map = (id) => (id ? inB[clsOf[id]] || null : null);
+  b.matches = a.matches.map((m) => ({ ...JSON.parse(JSON.stringify(m)), id: uid(), a: map(m.a), b: map(m.b), ref: map(m.ref), sa: 0, sb: 0, log: [], done: false }));
+}
+
+/**
+ * 2.6 · Déroulé complet de l'événement, dans l'ordre de passage : [{ t, m, n }] (n = numéro du match dans son tournoi).
+ * Un seul terrain : les tournois alternent (1er tournoi d'abord) ; deux terrains : créneau par créneau.
+ */
+export function rundown(rec) {
+  const lists = rec.ts.map((t) => t.matches.slice().sort((x, y) => x.slot - y.slot || x.court - y.court).map((m, i) => ({ t, m, n: i + 1 })));
+  const out = [];
+  if (rec.ts[0]?.shared) {
+    const idx = lists.map(() => 0);
+    while (lists.some((l, k) => idx[k] < l.length)) lists.forEach((l, k) => { if (idx[k] < l.length) out.push(l[idx[k]++]); });
+    return out;
+  }
+  return lists.flat().sort((x, y) => x.m.slot - y.m.slot || String(x.t.side).localeCompare(String(y.t.side)) || x.m.court - y.m.court);
+}
+
+/** 2.6 · Réglages modifiés en cours d'événement : durée, points, sponsor, table de marque. Matchs et scores gardés. */
+export function applySettings(rec, S) {
+  for (const t of rec.ts) {
+    t.halfMin = S.halfMin; t.board = S.board;
+    t.pts = { ...(t.pts || {}), w: S.w, d: S.d, l: S.l };
+  }
+  const [a, b] = rec.ts;
+  if (a && b && a.shared && S.equalize && a.matches.length !== b.matches.length) {
+    const many = a.matches.length > b.matches.length ? a : b;
+    many.halfMin = TN.equalizedMinutes(S.halfMin, Math.min(a.matches.length, b.matches.length), Math.max(a.matches.length, b.matches.length));
+  }
+  rec.ic.sponsorPts = S.sponsor;
+  for (const t of rec.ts) for (const k of Object.keys(t.bonus || {})) t.bonus[k] = S.sponsor;
+}
+/** Réglages actuels d'un événement, au format de l'éditeur. */
+export function settingsOfRec(rec) {
+  const t = rec.ts[0];
+  return { halfMin: Math.max(...rec.ts.map((x) => x.halfMin)), board: t.board || 'suivi', w: t.pts?.w ?? 3, d: t.pts?.d ?? 2, l: t.pts?.l ?? 1, sponsor: rec.ic.sponsorPts ?? 1, equalize: rec.ts.some((x) => x.halfMin !== t.halfMin), shared: !!t.shared };
+}
+
 /** Bonus sponsor d'une équipe (coché / décoché) : ajouté aux points de tournoi. */
 export function setSponsor(rec, t, teamId, on) {
   t.bonus ||= {};

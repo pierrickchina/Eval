@@ -81,6 +81,7 @@ log('un symbole brouillon se retire d\'une touche');
 
 // Placer l'élève : le degré fixe la note ; EC = moitié
 await page.click('.sheet .lvbtn.ec');
+await page.click('td.cell >> nth=0'); // 2.6 : le niveau passe à l’élève suivant ; on revient sur le premier
 assert.equal(await page.inputValue('.sheet input[aria-label="Note"]'), '4');
 assert.equal(await page.textContent('td.cell >> nth=0').then((t) => t.replace(/\s/g, '')), '4≈✓✓'.replace('≈', '≈'), 'note + symbole de degré + trace');
 log('placer « en cours » sur /8 → note 4 ; les brouillons restent en trace');

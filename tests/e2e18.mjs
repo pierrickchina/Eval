@@ -76,7 +76,7 @@ log('Kivaou répartition : équipes, duos, un GO commun, STOP par duo, temps d\'
 
 // 3. Kivaou · Toutes les séances, reprise d'une séance d'un autre jour
 await page.evaluate(async (id) => { const c = window.__app.repo.get('classes', id); c.activities[0].kivaou.sessions.push({ id: 'old1', date: '2026-11-20', groups: [{ id: 'g1', n: 1, sids: [], course: 'A', start: 1, end: 2, found: null, sought: 6 }], createdAt: 1 }); await window.__app.repo.save('classes', c); }, ids.c);
-await page.click('.toolbar .seg >> text=Toutes les séances'); await page.waitForSelector('.sescard');
+await page.click('.toolbar .seg >> text=Historique'); await page.waitForSelector('.sescard');
 assert.equal(await page.locator('.sescard').count(), 2);
 await page.locator('.sescard', { hasText: '1 groupe' }).click(); await page.click('.dlg-foot >> text=Reprendre cette séance');
 await page.waitForFunction(() => window.__app.route.name === 'kivaou' && !window.__app.route.tab);
@@ -86,14 +86,14 @@ log('Kivaou : onglet « Toutes les séances » (cartes), reprise d\'une ancienne
 
 // 4. Tables : onglet « Toutes les séances » dans la séance
 await go('tables', A('tt')); await page.click('.empty >> text=Nouvelle séance'); await page.click('.dlg-foot >> text=Créer la séance'); await page.waitForSelector('.ldgrid, .ldplan');
-await page.click('.toolbar .seg >> text=Toutes les séances'); await page.waitForSelector('.sescard.current');
+await page.click('.toolbar .seg >> text=Historique'); await page.waitForSelector('.sescard.current');
 await page.click('.sescard .sesbody'); await page.waitForSelector('.ldgrid, .ldplan');
 log('Tables : onglets Séance · Toutes les séances · Tableau général');
 
 // 5. Terrains : la répartition d'un jour précédent est rangée ; reprise
 await go('terrains', A('bd')); await page.waitForSelector('.bdroot');
 assert.equal(await page.locator('.bdcourt .schip').count(), 0, 'nouvelle séance : placement libre');
-await page.click('.toolbar .seg >> text=Toutes les séances'); await page.waitForSelector('.sescard');
+await page.click('.toolbar .seg >> text=Historique'); await page.waitForSelector('.sescard');
 await page.click('.sescard'); await page.click('.dlg-foot >> text=Reprendre cette répartition');
 await page.waitForSelector('.bdcourt .schip');
 assert.equal(await page.locator('.bdcourt .schip').count(), 2);

@@ -72,7 +72,7 @@ registerView('vma', (r) => {
     const snap = { ...c.results }; for (const k of Object.keys(c.results)) delete c.results[k]; c.save(); render();
     toast('Résultats effacés.', { action: 'Annuler', ms: 8000, onAction: () => { Object.assign(c.results, snap); c.save(); render(); } });
   };
-  // 2.3 : chaque test peut être gardé dans « Toutes les séances »
+  // 2.3 : chaque test peut être gardé dans « Historique »
   const getData = () => (c.free ? { list: c.st.list.slice() } : { results: JSON.parse(JSON.stringify(c.results)) });
   const vmSummary = (x) => { const v = (x.list || Object.values(x.results || {})).map((y) => y.vma).filter(Boolean); return { title: `Test VMA · ${v.length} résultat${v.length > 1 ? 's' : ''}`, lines: v.length ? [`VMA de ${Math.min(...v)} à ${Math.max(...v)} km/h`] : [] }; };
   const empty = () => (c.free ? !c.st.list.length : !Object.keys(c.results).length);
@@ -83,7 +83,7 @@ registerView('vma', (r) => {
     danger: [{ label: c.free ? 'Effacer la liste des arrêts' : 'Effacer les résultats de la classe', danger: true, disabled: c.free ? !c.st.list.length : !Object.keys(c.results).length, onClick: clear }],
     help: 'vma',
   });
-  const tabs = [['test', 'Test'], ['allures', 'Allures'], ['seances', 'Toutes les séances']];
+  const tabs = [['test', 'Test'], ['allures', 'Allures'], ['seances', 'Historique']];
   if (r.tab === 'seances') {
     return archiveScreen({ tool: 'vma', r, cls: 'vma', title: 'Test VMA', sub: 'Léger navette 20 m', tabs, onBack,
       current: empty() ? null : vmSummary(getData()), currentData: getData,

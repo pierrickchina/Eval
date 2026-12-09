@@ -94,7 +94,7 @@ await page.click('[aria-label="Retour"]'); await page.click('[aria-label="Retour
 await newEvaluation(page, { cls: '6e B', activity: 'Athlétisme' });
 // Bruno : toutes compétences à « Acquis », puis on l'utilise comme élève qui partira
 const rowOf = (n) => page.locator(`tbody tr:has(.nm:text-is("${n}"))`);
-for (let c = 0; c < 4; c++) { await rowOf('Bruno').locator('td.cell').nth(c).click(); await page.click('.lvbtn.ac'); await page.click('.sheet >> text=Valider >> nth=0'); }
+for (let c = 0; c < 4; c++) { const cl = rowOf('Bruno').locator('td.cell').nth(c); await cl.click(); await page.click('.lvbtn.ac'); await cl.click(); await page.click('.sheet >> text=Valider >> nth=0'); } // 2.6 : le niveau passe à l’élève suivant
 const brunoTotal = (await rowOf('Bruno').locator('td.total').textContent()).trim();
 log(`ancienne évaluation : Bruno a ${brunoTotal}`);
 

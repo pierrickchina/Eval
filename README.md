@@ -25,6 +25,17 @@ L'installation en PWA, le mode hors connexion et la connexion Google exigent une
 
 Netlify, Cloudflare Pages ou tout hébergement statique HTTPS conviennent aussi.
 
+### Nouveautés de la version 2.6
+- **Une charte commune à tous les outils** : barre du haut sur une seule ligne, titre toujours lisible ; quand la place manque, les boutons passent d'eux-mêmes dans le menu ⋮ (sur téléphone, seul le bouton principal reste). Partout le même mot « Historique » pour les anciennes séances. Plus de bouton « Enregistrer, finir plus tard » : tout s'enregistre tout seul.
+- **Mouvement discret** : l'élément touché « pulse » quand il change (au lieu d'un message), les icônes se transforment avec un léger flou, les cartes entrent par un balayage à l'ouverture d'un écran. « Réduire les animations » coupe tout.
+- **Cartes en couleurs pastel** : chaque séance, groupe Kivaou, interclasse, table… a sa teinte, toujours la même, jamais la même que sa voisine.
+- **Évaluation** : les onglets de la classe restent affichés ; toucher un niveau passe à l'élève suivant (même critère) ; bouton **Proposer** d'après les symboles brouillon (✕ + ≈ → entre les deux paliers, ★ + ★ → dépassé, ★ + ≈ → acquis), aussi pour toute l'évaluation (⋮) ; **Mode élèves** en onglet, le code n'est demandé qu'après la 1re auto-évaluation validée.
+- **Interclasses** : le même ordre des rencontres dans les deux tournois (4A–4B au frisbee puis 4A–4B au disque) ; onglet **Déroulé** (tous les matchs à la suite, pastille du tournoi, arbitre, « à suivre ») ; onglets communs Déroulé · Table de marque · Classements · Titres ; réglages modifiables en cours (durée, points, sponsor, avec ou sans table de marque) ; **feuille A4 pour les élèves** (ordre des matchs et arbitres).
+- **Tables de marque** : les cartes de score ne changent plus de taille avec le chrono. Tournois : ⋮ › Réglages… en cours de tournoi sans rien perdre.
+- **Kivaou** : sous les groupes partis, la liste des élèves pas encore partis (en petit) avec leurs parcours du jour (en plus petit) ; toucher un prénom ouvre un départ ; Bilan « Par élève ».
+- **Impression** : toute impression est ajustée pour tenir sur une page A4 (deux au plus si le texte deviendrait illisible).
+- **Corrections** : Tables en portrait (une seule zone qui défile, plus de tables coupées), accueil téléphone (pastille « reprendre » qui débordait, « Sauvegarder » en icône).
+
 ### Nouveautés de la version 2.5
 - **Synchro Google Drive par fusion** : un élément modifié sur deux appareils est fusionné tout seul (le plus récent gagne, ce qui n'existe que d'un côté est ajouté : élèves, activités, séances ; notes case par case). Plus de fenêtre « Conflit ». Une suppression part sur tous les appareils (restaurable). Une copie de sécurité est faite juste avant chaque fusion.
 - **Rester connecté à Google** : renouvellement discret de la session à l'ouverture et avant chaque synchro. Si Google demande une action, la pastille devient orange « Toucher pour reconnecter » : un toucher suffit.

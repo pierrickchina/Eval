@@ -301,7 +301,9 @@ body.printing #app, body.printing #toasts, body.printing #overlay-root { display
 body.printing #print-root { display: block; }
 body.printing { background: var(--panel); height: auto; overflow: visible; }
 html { height: auto; }
-#print-root { font-family: var(--font); color: #000; font-size: 11pt; }
+}
+/* 2.6 : mise en page de l'impression hors @media print, pour pouvoir la mesurer et l'ajuster à une page A4 (printView.fitA4) */
+#print-root { font-family: var(--font); color: #000; font-size: 11pt; background: #fff; }
 #print-root h1 { font-size: 16pt; margin: 0 0 2mm; }
 #print-root .sub { color: #444; margin-bottom: 4mm; }
 #print-root table { border-collapse: collapse; width: 100%; }
@@ -314,7 +316,6 @@ html { height: auto; }
 #print-root td.ac { background: #bde5c3 !important; }
 #print-root td.de { background: #b9d7f7 !important; }
 #print-root { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-}
 /* ---------- Auto-évaluation : barre de validation ---------- */
 .selfdone { display: flex; align-items: center; gap: 16px; padding: 12px 16px; background: #e4f4e8; border-top: 3px solid #5cc27a; flex: none; animation: rise .35s ease-out; }
 .recaptitle { font-size: 20px; font-weight: 750; color: #1f5a2c; margin-bottom: 6px; }
@@ -2256,4 +2257,107 @@ h1, h2, h3 { text-wrap: balance; }
   .rs-aside { flex-direction: column; max-height: none; }
   /* Réglages › Modèles : le texte d'aide sur toute la largeur */
   .amhelp { flex: 1 1 100%; order: 3; }
+}
+
+/* ===== 2.6 · Charte commune ===== */
+/* Règle 1 : barre du haut sur une ligne ; titre jamais écrasé (les boutons en trop passent dans ⋮, voir app.fitTopbars) */
+.topbar { flex-wrap: nowrap !important; }
+.topbar > .grow { min-width: 0; flex: 1 1 auto; overflow: hidden; }
+.topbar h1, .evtitle h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crumbs { flex-wrap: nowrap; overflow: hidden; }
+.crumb { white-space: nowrap; }
+.topbar > .folded { display: none !important; }
+.topbar > *:not(.grow) { flex: none; }
+
+/* Kivaou : élèves pas encore partis en petit, parcours faits encore plus petit (les groupes dehors restent l'essentiel) */
+.kvwait { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 14px; background: color-mix(in srgb, var(--soft2) 70%, var(--panel)); border: 1px dashed var(--line); }
+.kvwaith { font-size: 13px; font-weight: 700; color: var(--muted); margin-right: 4px; }
+.kvw { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 0; min-height: 40px; padding: 3px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 13px; font-weight: 650; line-height: 1.2; cursor: pointer; }
+.kvw small, .kvruns { font-size: 10px; font-weight: 500; color: var(--muted); }
+.kvw.zero small { color: #b5562d; }
+.kvchip.big { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
+.kvchip.on .kvruns, .kvchip.onb .kvruns { color: inherit; opacity: .8; }
+.kvdet { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 13px; }
+.kvdet .late { color: #b5562d; }
+
+/* Interclasses : déroulé complet (une ligne par match, pastille du tournoi, arbitre) */
+.icrun { display: flex; flex-direction: column; gap: 6px; max-width: 980px; margin: 0 auto; width: 100%; }
+.icrunrow { display: grid; grid-template-columns: 2.6em auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; min-height: 52px; padding: 6px 12px; border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--sd) 35%, var(--line)); border-left: 6px solid var(--sd); background: color-mix(in srgb, var(--sd-bg) 35%, var(--panel)); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.icrunrow.done { opacity: .55; }
+.icrunrow.next { border-width: 2px 2px 2px 8px; border-color: var(--sd); background: color-mix(in srgb, var(--sd-bg) 70%, var(--panel)); box-shadow: var(--shadow); }
+.icrunn { font-weight: 800; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.icchip.sm { font-size: 11px; padding: 1px 8px; }
+.icrunm { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; font-size: 17px; font-weight: 750; min-width: 0; }
+.icrunm .a { text-align: right; } .icrunm .a, .icrunm .b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.icrunm .sc { font-size: 14px; color: var(--muted); font-weight: 700; min-width: 4.2em; text-align: center; font-variant-numeric: tabular-nums; }
+.icrunrow.done .icrunm .sc { color: var(--ink); font-size: 16px; }
+.icrunref { font-size: 13px; font-weight: 650; white-space: nowrap; display: inline-flex; align-items: center; gap: 2px; }
+.icrunref small { color: var(--muted); font-weight: 500; margin-right: 4px; }
+.icrunnow { font-size: 11px; font-weight: 800; color: var(--sd-ink); background: var(--sd); border-radius: 99px; padding: 2px 8px; }
+@media (max-width: 599px) {
+  .icrunrow { grid-template-columns: 2em minmax(0, 1fr) auto; row-gap: 2px; padding: 6px 8px; }
+  .icrunrow .icchip { grid-column: 2; justify-self: start; }
+  .icrunrow .icrunm { grid-column: 1 / -1; font-size: 15px; }
+  .icrunrow .icrunref { grid-column: 2 / -1; justify-self: start; }
+  .icrunrow .icrunnow { grid-row: 1; grid-column: 3; }
+}
+/* Feuille élèves (impression A4) */
+#print-root .icprint table td { font-size: 11pt; padding: 1.6mm 2mm; }
+#print-root .icprint tr.side-A td:first-child { box-shadow: inset 2mm 0 0 #f2a45e; }
+#print-root .icprint tr.side-B td:first-child { box-shadow: inset 2mm 0 0 #a97fe0; }
+#print-root .icprint .ppill { display: inline-block; border-radius: 99px; padding: .3mm 2.5mm; font-weight: 800; font-size: 9.5pt; }
+#print-root .icprint tr.side-A .ppill { background: #f7c79a; }
+#print-root .icprint tr.side-B .ppill { background: #d6c3f3; }
+#print-root .icprint tbody tr:nth-child(even) td { background: #f6f6f6; }
+#print-root .icprint td.blank { width: 22mm; }
+#print-root .icprintfoot { margin-top: 3mm; font-size: 9.5pt; color: #444; }
+
+/* Tables de marque : les cartes de score ne bougent plus avec le chrono (colonne du milieu de largeur fixe) */
+.tn-mid, .tn-row { grid-template-columns: minmax(0, 1fr) calc(min(21cqh, 12cqw) * 2.9 + 12px) minmax(0, 1fr); }
+.tn-clock { overflow: hidden; }
+.tn-clock .chg { max-width: 100%; white-space: normal; text-align: center; line-height: 1.2; }
+.tn-clock .chg.now { font-size: 15px; }
+
+/* Mouvement (2.6) : pulsation (enregistré), icône qui se transforme (flou), cartes qui entrent en balayage */
+@keyframes pulse { 0% { transform: scale(1); } 40% { transform: scale(1.06); } 100% { transform: scale(1); } }
+.pulse { animation: pulse .26s cubic-bezier(.3, .7, .4, 1.4); }
+td.cell.pulse { animation: cellpulse .5s ease-out; }
+@keyframes cellpulse { 0% { box-shadow: inset 0 0 0 3px var(--accent); } 100% { box-shadow: inset 0 0 0 0 transparent; } }
+@keyframes morph { 0% { filter: blur(3px); opacity: .2; transform: scale(.7) rotate(-20deg); } 100% { filter: none; opacity: 1; transform: none; } }
+svg.morph { animation: morph .22s ease-out; }
+@keyframes reveal { 0% { clip-path: inset(0 100% 0 0 round 18px); opacity: .3; } 100% { clip-path: inset(0 0 0 0 round 0); opacity: 1; } }
+.reveal { animation: reveal .32s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i, 0) * 22ms); }
+.syncchip .dot { transition: background-color .3s; }
+
+/* Cartes pastel (2.6) : une teinte par carte créée, stable, lisible en thème clair comme sombre */
+.pastel { --pcbg: color-mix(in srgb, hsl(var(--pc, 205) 85% 86%) 42%, var(--panel)); --pcline: color-mix(in srgb, hsl(var(--pc, 205) 55% 62%) 55%, var(--panel)); }
+.sescard.pastel, .evrow.pastel { background: var(--pcbg); border: 1px solid var(--pcline); }
+.sescard.pastel.current { border: 2px solid hsl(var(--pc) 50% 45%); }
+.sescard.pastel .sesdate { background: color-mix(in srgb, hsl(var(--pc) 70% 80%) 60%, var(--panel)); }
+.kvcard.pastel:is(.ready, .run) { background: var(--pcbg); }
+.kvcard.pastel.ready { border-color: var(--pcline); }
+.ldcard.pastel { border-color: var(--pcline); }
+.ldcard.pastel header { background: color-mix(in srgb, hsl(var(--pc) 75% 82%) 55%, var(--panel)); }
+html[data-theme="dark"] .pastel { --pcbg: color-mix(in srgb, hsl(var(--pc, 205) 45% 40%) 30%, var(--panel)); --pcline: color-mix(in srgb, hsl(var(--pc, 205) 45% 55%) 45%, var(--panel)); }
+@media (max-width: 599px) {
+  /* accueil : « Sauvegarder » en icône seule (le titre reste lisible) */
+  .topbar .backupchip > span { display: none; }
+  .topbar .backupchip { padding: 0; width: var(--tap); justify-content: center; }
+}
+/* Accueil : une carte de classe prend toujours la hauteur de son contenu (la pastille « reprendre » ne déborde plus) */
+.home-grid { grid-auto-rows: max-content; }
+.clscard > * { flex-shrink: 0; }
+/* Tables / Rings en portrait et sur téléphone : une seule zone qui défile (plus de tables coupées en haut) */
+@media (orientation: portrait), (max-width: 820px) {
+  .ldlayout { overflow-y: auto; grid-template-rows: max-content max-content; align-content: start; }
+  .ldlayout > * { min-height: auto; }
+  .ldlayout > .ldgrid, .ldlayout > .ldplan { overflow: visible; }
+}
+@media (max-width: 599px) {
+  /* Équipes : le nom de l'équipe sur sa propre ligne (plus de « Éc… »), compteur / couleur / corbeille dessous */
+  .tcard header { flex-wrap: wrap; row-gap: 4px; }
+  .tcard header > .tname { flex: 1 1 100%; min-width: 0; }
+  .tcard header > .tcount { margin-right: auto; }
 }

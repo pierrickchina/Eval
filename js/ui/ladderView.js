@@ -16,6 +16,8 @@ import { practices } from '../logic/today.js';
 
 const saveClass = (cls) => app.repo.save('classes', cls);
 const V = { rank: false };
+// 2.6 : une couleur pastel par table / ring (toujours la même pour un numéro, jamais deux voisines pareilles)
+const TABLE_HUES = [205, 150, 30, 275, 350, 95, 185, 50];
 
 function ctxFor(r, kind) {
   const cls = app.repo.get('classes', r.classId);
@@ -52,7 +54,7 @@ function listView(r, c) {
   const newBtn = () => btn('Nouvelle séance', { icon: 'plus', cls: 'primary', onClick: () => setupDialog(r, c) });
   const menu = toolMenu({ items: [c.K.duos ? { label: 'Duos…', onClick: () => duosDialog(c) } : null, { label: 'Exporter (tableur)', onClick: () => shareXlsx(`${c.K.label} ${c.cls.name}`, classSheets(c.cls).filter((x) => x.name.startsWith(c.K.label))) }], help: c.kind });
   return toolScreen(r, { title: c.K.label, sub: `${c.act.name} · ${c.cls.name}`, menu,
-    tabs: sessions.length ? [['sessions', 'Toutes les séances'], ['overview', 'Tableau général']] : null, tools: sessions.length ? newBtn() : null,
+    tabs: sessions.length ? [['sessions', 'Historique'], ['overview', 'Tableau général']] : null, tools: sessions.length ? newBtn() : null,
     body: !sessions.length ? h('div', { class: 'empty' }, h('h2', null, 'Aucune séance'),
       h('p', null, `Répartissez les élèves sur ${c.kind === 'rings' ? 'les rings' : 'les tables'} (8 au plus). Pendant la séance, rangez le classement final de chaque ${c.K.one.toLowerCase()} : à la séance suivante, le 1er monte et le dernier descend.`), newBtn())
       : r.tab === 'overview' ? h('div', { class: 'scroll grow listpad', 'data-keep': 'ld-over' }, overviewNode(c))
@@ -148,7 +150,7 @@ function sessionView(r, c, s) {
       rank ? h('b', { class: 'rk' }, String(rank)) : null, ...(ms.length ? kids : ['Duo vide']),
       rank && prevMove.get(u) ? h('span', { class: `mv ${prevMove.get(u)}`, title: prevMove.get(u) === 'up' ? 'Montera à la séance suivante' : 'Descendra à la séance suivante' }, prevMove.get(u) === 'up' ? '↑' : '↓') : null);
   };
-  const card = (t) => h('section', { class: `ldcard ${V.rank ? 'ranking' : ''}`, 'data-zone': String(t.n) },
+  const card = (t) => h('section', { class: `ldcard pastel ${V.rank ? 'ranking' : ''}`, style: { '--pc': TABLE_HUES[(t.n - 1) % TABLE_HUES.length] }, 'data-zone': String(t.n) },
     h('header', null, h('b', null, `${c.K.one} ${t.n}`), h('span', { class: 'muted small' }, String(t.units.length)),
       V.rank && (s.ranking[t.n] || []).length ? btn('Effacer', { cls: 'small soft', onClick: () => apply(() => { delete s.ranking[t.n]; }) }) : null),
     h('div', { class: 'ldunits' }, t.units.length ? t.units.map((u) => chip(u, t)) /* l'ordre ne bouge pas pendant le classement */ : h('span', { class: 'muted small' }, V.rank ? '' : 'Vide · glissez un élève ici')));
@@ -178,8 +180,8 @@ function sessionView(r, c, s) {
       h('div', { class: 'ldcol left' }, tables.filter((t) => t.n >= 4).sort((a, b) => b.n - a.n).map(card)),
       h('div', { class: 'ldcol right' }, tables.filter((t) => t.n < 4).sort((a, b) => a.n - b.n).map(card)))
     : h('div', { class: 'ldgrid scroll', 'data-keep': 'ldgrid' }, tables.map(card));
-  // 2.3 : onglets « Séance · Toutes les séances · Tableau général » (plus dans le menu ⋮)
-  const tabs = [['seance', 'Séance'], ['sessions', 'Toutes les séances'], ['overview', 'Tableau général']];
+  // 2.3 : onglets « Séance · Historique · Tableau général » (plus dans le menu ⋮)
+  const tabs = [['seance', 'Séance'], ['sessions', 'Historique'], ['overview', 'Tableau général']];
   if (r.tab === 'sessions' || r.tab === 'overview') {
     return toolScreen(r, { cls: 'ladder', title: c.K.label, sub: `${c.act.name} · ${c.cls.name}`, tabs, fallback: r.direct ? undefined : () => go(c.kind, { ...r, sid: undefined, tab: undefined }),
       tools: btn('Nouvelle séance', { icon: 'plus', onClick: () => setupDialog(r, c) }),
@@ -187,11 +189,11 @@ function sessionView(r, c, s) {
   }
   const root = toolScreen(r, { cls: `ladder ${plan ? 'plan' : ''}`, title: `${c.K.label} · ${fmtDate(s.date)}`, sub: `${c.act.name} · ${c.cls.name} · ${LD.FORMATS[s.format].label}`, menu, tabs,
     fallback: r.direct ? undefined : () => go(c.kind, { ...r, sid: undefined }),
-    bar: [INST.pinButton(r, { type: c.kind, iid: s.id, label: `${c.K.label} · ${fmtDate(s.date)}`, params: { sid: s.id } }), V.rank && !allRanked && anyRanked ? btn('Enregistrer, finir plus tard', { icon: 'check', cls: 'soft', onClick: () => { V.rank = false; render(); toast('Classement enregistré : vous pourrez le terminer plus tard.'); } }) : null,
+    bar: [INST.pinButton(r, { type: c.kind, iid: s.id, label: `${c.K.label} · ${fmtDate(s.date)}`, params: { sid: s.id } }), null, // 2.6 : enregistrement automatique, plus de bouton « Enregistrer, finir plus tard »
       btn(V.rank ? 'Terminé' : 'Classement final', { icon: V.rank ? 'check' : 'trophy', cls: V.rank && !allRanked ? 'primary' : '', onClick: () => { V.rank = !V.rank; render(); } }),
       isLast && anyRanked ? btn('Séance suivante', { icon: 'next', cls: allRanked ? 'primary' : '', onClick: () => { V.rank = false; setupDialog({ ...r, sid: undefined }, c); } }) : null],
     body: [V.rank ? h('div', { class: 'ldhint' }, `Touchez les joueurs de chaque ${c.K.one.toLowerCase()} dans l'ordre du classement final (1er, 2e…) ; le dernier se range tout seul. Rien ne bouge aujourd'hui : à la séance suivante, ↑ le 1er monte, ↓ le dernier descend.`) : null,
-      h('div', { class: 'ldlayout' }, board, side)] });
+      h('div', { class: 'ldlayout', 'data-keep': 'ldlay' }, board, side)] });
   attachDrag(root, (u, zone) => apply(() => {
     if (u.startsWith('x:')) { const sid = u.slice(2); if (zone !== 'inapte') { LD.setInapte(c.L, s, sid, false); if (zone !== 'pool') { const back = LD.unitOfStudent(c.L, s, sid); if (back) LD.moveUnit(s, back, Number(zone)); } } return; }
     if (zone === 'inapte') { for (const sid of LD.membersOf(c.L, u)) LD.setInapte(c.L, s, sid, true); return; }

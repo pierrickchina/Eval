@@ -167,6 +167,20 @@ export function inlineEditor(value, edit, commit) {
 
 export { btn, icon, h };
 
+/**
+ * 2.6 · Règle 8 de la charte : chaque carte créée (séance, groupe, tournoi, table…) reçoit une couleur pastel « au hasard »,
+ * tirée de son identifiant : elle ne change jamais, et deux cartes voisines n'ont pas la même (prev = teinte de la voisine).
+ */
+const HUES = [205, 150, 30, 275, 350, 95, 185, 50, 320, 240, 120, 10];
+export function pastelHue(seed, prev = null) {
+  let n = 0; for (const ch of String(seed)) n = (n * 31 + ch.charCodeAt(0)) >>> 0;
+  let hue = HUES[n % HUES.length];
+  if (hue === prev) hue = HUES[(n + 1) % HUES.length];
+  return hue;
+}
+/** Attributs d'une carte pastel (classe + teinte), à fusionner dans h(). */
+export const pastel = (hue) => ({ '--pc': hue });
+
 /** 2.2 : bloc de réglages (titre discret) ; more = true → bloc « Plus de réglages » replié par défaut. */
 export function block(title, children, { more = false } = {}) {
   const kids = [children].flat(9).filter(Boolean);
@@ -183,11 +197,13 @@ export function sessionCards(items, { empty = 'Pas encore de séance enregistré
   if (!items.length) return h('div', { class: 'empty' }, h('p', null, empty));
   const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+  let prevHue = null;
   const card = (x) => {
+    const hue = prevHue = pastelHue(x.id || x.title, prevHue);
     const d = x.date ? new Date(`${x.date}T12:00:00`) : null;
     const items = x.menu || (x.remove ? [{ label: 'Supprimer la séance', danger: true, onClick: x.remove }] : null);
     const more = items ? iconBtn('more', 'Actions', (e) => { e.stopPropagation(); popMenu(more, items); }, 'sm') : null;
-    return h('div', { class: `sescard ${x.current ? 'current' : ''}`, role: 'button', tabindex: 0, onClick: x.open, onKeydown: (e) => { if (e.key === 'Enter') x.open(); } },
+    return h('div', { class: `sescard pastel ${x.current ? 'current' : ''}`, style: pastel(hue), role: 'button', tabindex: 0, onClick: x.open, onKeydown: (e) => { if (e.key === 'Enter') x.open(); } },
       d ? h('div', { class: 'sesdate' }, h('small', null, JOURS[d.getDay()]), h('b', null, String(d.getDate())), h('small', null, MOIS[d.getMonth()])) : null,
       h('div', { class: 'sesbody' }, h('div', { class: 'sestitle' }, x.title || 'Séance',
         x.current ? h('span', { class: 'sesbadge cur' }, x.curLabel || 'Aujourd\'hui') : null,

@@ -1,4 +1,4 @@
-# PEPS — document de passation (version 2.5, 7 décembre 2026)
+# PEPS — document de passation (version 2.6, 9 décembre 2026)
 
 Passage du développement de claude.ai (conversation du projet « EPS ») vers **Claude Code**.
 À lire avec `CLAUDE.md` (consignes courtes, lues automatiquement) et `FICHE-REPRISE.md` (détail technique par version).
@@ -14,8 +14,8 @@ Passage du développement de claude.ai (conversation du projet « EPS ») vers *
 | **Où** | Dépôt `pierrickchina/Eval`, branche `main`, publiée par GitHub Pages : https://pierrickchina.github.io/Eval/ |
 | **Appareils** | Tablette Samsung (paysage 1280 × 800 et portrait), au doigt ; téléphone (< 600 px) ; jamais d'ordinateur devant les élèves. |
 | **Technique** | HTML / CSS / JavaScript pur (modules ES), **sans build ni dépendance** à l'exécution. IndexedDB, service worker, synchro Google Drive facultative. |
-| **Taille** | ≈ 17 000 lignes (JS + CSS), 176 tests unitaires, 20 parcours de bout en bout (Playwright). |
-| **Version en ligne** | 2.4 (commit `c9c5313`, 06/12/2026), vérifiée en ligne. |
+| **Taille** | ≈ 17 000 lignes (JS + CSS), 181 tests unitaires, 21 parcours de bout en bout (Playwright). |
+| **Version en ligne** | 2.6 (09/12/2026). |
 
 ---
 
@@ -130,7 +130,32 @@ Tout ce qui suit est en ligne et couvert par les tests automatiques (sauf mentio
 
 ---
 
+### Charte d'ergonomie (2.6) — à suivre pour tout nouvel écran
+1. Barre du haut : ☰ · ← · titre sur une ligne · **un seul** bouton principal coloré · ⋮ pour le reste (les boutons en trop s'y rangent seuls).
+2. Chaque outil : un accueil avec des cartes (une par séance, groupe, tournoi…) ; toucher une carte l'ouvre.
+3. Onglets dans le même ordre : l'activité du moment (Séance, Course, Déroulé…), puis Historique, puis les résultats ; les modes importants (Mode élèves, Table de marque) sont des onglets.
+4. Un onglet n'efface jamais les autres ; ← remonte d'un cran dans l'arborescence (Accueil › Classe › Outil › Carte).
+5. Tout s'enregistre seul ; il reste « Terminer ».
+6. Réglages (⋮ › Réglages…) modifiables à tout moment sans perdre l'avancement.
+7. Cartes créées en pastel (teinte fixe, jamais deux voisines pareilles).
+8. Mêmes mots partout : Séance, Historique, Réglages, Terminer, Imprimer.
+9. Impression : une page A4.
+10. Mouvement : plus un geste est fréquent, moins il est animé (pulsation 0,25 s) ; entrée en balayage seulement à l'ouverture d'un écran ; respecter « Réduire les animations ».
+
 ## 5. Ce qui reste à faire
+
+### 5.0 Fait en 2.6 (sa liste du 09/12) — à vérifier par lui
+1. Charte commune (barre du haut, ⋮, Historique, enregistrement automatique, mouvement, cartes pastel) appliquée par le socle commun (`kit`, `app`, CSS) à tous les outils.
+2. Évaluation : onglets de la classe gardés, niveau → élève suivant, « Proposer » d'après les brouillons, Mode élèves en onglet avec code seulement après la 1re validation.
+3. Interclasses : même ordre des rencontres (nouveaux interclasses), Déroulé, onglets communs, réglages en cours (dont table de marque oui / non), feuille A4 élèves.
+4. Tables de marque de taille fixe ; Kivaou (élèves pas encore partis, parcours du jour, Bilan par élève) ; impressions sur une page A4.
+5. Corrections : Tables en portrait, accueil téléphone.
+
+### 5.0 bis Pour la 2.7 (la suite de la refonte)
+- Faire passer **tous** les outils au même squelette « accueil en cartes + onglet temporaire par carte ouverte » (aujourd'hui : Mario Kart, Kabaddi, Tournois, Équipes ; Tables, Terrains, Kivaou, Montée, VMA, Défi gardent « Séance · Historique »).
+- Réglages modifiables en cours pour les outils qui ne l'ont pas encore (vérifier outil par outil).
+- Un bouton principal par écran : revoir les écrans qui en colorent plusieurs.
+- Mode d'emploi court pour les collègues (une page, d'après la charte).
 
 ### 5.1 Fait en 2.5 (retours des tests de la 2.4) — à vérifier par lui
 1. Kabaddi / Mario Kart : plus d'onglet « Toutes les séances », anciennes séances en cartes sur l'accueil de l'outil.

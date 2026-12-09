@@ -103,7 +103,7 @@ log('équipes : « mixité équilibrée » → 2 filles dans chaque équipe');
 
 // 5. Interclasses : cartes aux couleurs des deux tournois, sponsor d'un toucher
 await go('interclasses', {}); await page.click('.empty >> text=Nouvel interclasse'); await page.click('.dlg-foot >> text=Créer');
-await page.waitForSelector('.ictour.side-A');
+await page.waitForSelector('.icrunrow'); await page.click('.toolbar .seg >> text=Classements'); await page.waitForSelector('.ictour.side-A');
 const bg = await page.$eval('.ictour.side-A > header', (e) => getComputedStyle(e).backgroundColor);
 assert.notEqual(bg, 'rgba(0, 0, 0, 0)');
 await page.click('.ictour.side-A .icsponsor >> nth=0');

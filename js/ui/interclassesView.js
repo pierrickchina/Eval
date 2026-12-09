@@ -7,7 +7,8 @@ import { fmtDate, todayISO, uid, collator } from '../util.js';
 import { vestOf } from '../logic/teams.js';
 import * as TN from '../logic/tournament.js';
 import * as IC from '../logic/interclasses.js';
-import { toolScreen, toolMenu, stepper, optRow, seg, checkRow, block } from './kit.js';
+import { toolScreen, toolMenu, stepper, optRow, seg, checkRow, block, settingsDialog, pastelHue, pastel } from './kit.js';
+import { printNode } from './printView.js';
 import { registerPreset, presetOrDefault } from './presets.js';
 
 const recs = () => app.repo.list('freetools').filter((x) => x.type === 'interclasses').sort((a, b) => (b.ic.createdAt || 0) - (a.ic.createdAt || 0));
@@ -16,18 +17,65 @@ const dot = (color) => h('i', { class: 'tdot', style: { background: vestOf(color
 
 registerView('interclasses', (r) => {
   const rec = r.icId ? app.repo.get('freetools', r.icId) : null;
+  if (rec && !rec.deleted && r.tab === 'play') { queueMicrotask(() => go('tournoi', { scope: 'ic', icId: rec.id, tid: rec.ts[0].id, from: r.from }, { replace: true })); return h('div'); }
   if (rec && !rec.deleted) return eventView(r, rec);
   return listView(r);
 });
+
+// ---------- 2.6 · Onglets communs de l'événement (aussi sur l'écran de saisie des scores) ----------
+
+export const icTabItems = (rec) => [['deroule', 'Déroulé'], ['play', rec.ts[0].board === 'suivi' ? 'Scores' : 'Table de marque'], ['rank', 'Classements'], ['titles', 'Titres']];
+/** Rangée d'onglets pour l'écran de jeu (tournoi) d'un interclasse : « Table de marque » est l'onglet courant. */
+export const icTabsNode = (r, rec) => seg(icTabItems(rec), 'play', (k) => { if (k !== 'play') go('interclasses', { icId: rec.id, from: r.from, ...(k === 'deroule' ? {} : { tab: k }) }); });
+
+/** Pastille du tournoi (orange / violet) : remplace le titre « Tournoi Frisbee… » dans chaque ligne. */
+const tourPill = (t) => h('span', { class: `icchip sm side-${t.side}` }, t.label);
+const teamOf = (t, id) => t.teams.find((x) => x.id === id);
+
+/** Déroulé complet : une ligne par match, dans l'ordre de passage (alternance des deux tournois sur un terrain). */
+function rundownNode(r, rec) {
+  const rows = IC.rundown(rec);
+  const next = rows.find((x) => !x.m.done && x.m.a && x.m.b);
+  const nm = (t, id) => { const tm = teamOf(t, id); return tm ? [dot(tm.color), tm.name] : '—'; };
+  return h('div', { class: 'icrun' }, rows.map((x, i) => {
+    const { t, m } = x; const ref = teamOf(t, m.ref);
+    const lab = m.phase === 'finale' ? 'Finale' : m.phase === 'petite' ? 'Petite finale' : `${i + 1}`;
+    return h('button', { type: 'button', class: `icrunrow side-${t.side} ${m.done ? 'done' : ''} ${x === next ? 'next' : ''}`, onClick: () => go('tournoi', { scope: 'ic', icId: rec.id, tid: t.id, from: r.from }) },
+      h('span', { class: 'icrunn' }, lab), tourPill(t),
+      h('span', { class: 'icrunm' }, h('span', { class: 'a' }, nm(t, m.a)), h('b', { class: 'sc' }, m.done ? `${m.sa} – ${m.sb}` : 'contre'), h('span', { class: 'b' }, nm(t, m.b))),
+      ref ? h('span', { class: 'icrunref' }, h('small', null, 'arbitre'), dot(ref.color), ref.name) : h('span'),
+      x === next ? h('span', { class: 'icrunnow' }, 'à suivre') : null);
+  }));
+}
+
+/** Feuille A4 à donner aux élèves : ordre des matchs et arbitres (une page). */
+export function printRundown(rec) {
+  const rows = IC.rundown(rec);
+  printNode(h('div', { class: 'icprint' },
+    h('h1', null, rec.ic.name), h('div', { class: 'sub' }, `${fmtDate(rec.ic.date)} · ${rec.ts.map((t) => t.label).join(' et ')} · ${rec.ts[0].shared ? 'un terrain : les tournois alternent' : 'un terrain par tournoi'} · matchs de ${Math.max(...rec.ts.map((t) => t.halfMin))} min`),
+    h('table', null, h('thead', null, h('tr', null, h('th', null, 'N°'), h('th', null, 'Tournoi'), h('th', { class: 'l' }, 'Match'), h('th', null, 'Arbitre'), h('th', null, 'Score'))),
+      h('tbody', null, rows.map((x, i) => { const { t, m } = x; const A = teamOf(t, m.a), B = teamOf(t, m.b), R = teamOf(t, m.ref);
+        return h('tr', { class: `side-${t.side}` }, h('td', null, h('b', null, String(i + 1))), h('td', null, h('span', { class: 'ppill' }, t.label)),
+          h('td', { class: 'l' }, h('b', null, A?.name || (m.phase === 'finale' ? 'Finale' : 'Petite finale')), B ? ' contre ' : '', h('b', null, B?.name || '')),
+          h('td', null, R?.name || '–'), h('td', { class: 'blank' }, m.done ? `${m.sa} – ${m.sb}` : '')); }))),
+    h('p', { class: 'icprintfoot' }, 'L\'équipe qui arbitre se présente au bord du terrain dès la fin du match précédent.')));
+}
+
+/** Réglages modifiables pendant l'événement (rien n'est perdu : matchs et scores restent). */
+export function liveSettingsDialog(rec) {
+  settingsDialog({ title: 'Réglages de l\'interclasse', value: IC.settingsOfRec(rec), wide: true,
+    edit: (S, repaint) => icEdit(S, repaint, true),
+    onSave: async (S) => { IC.applySettings(rec, S); await save(rec); toast('Réglages appliqués : matchs et scores sont gardés.'); } });
+}
 
 function listView(r) {
   const list = recs();
   const newBtn = () => btn('Nouvel interclasse', { icon: 'plus', cls: 'primary', onClick: setupDialog });
   return toolScreen(r, { title: 'Interclasses', sub: 'Tournois entre classes', bar: list.length ? newBtn() : null, menu: toolMenu({ help: 'interclasses' }), fallback: () => go('home'),
-    body: list.length ? h('div', { class: 'scroll grow listpad', 'data-keep': 'ics' }, list.map((x) => {
+    body: list.length ? h('div', { class: 'scroll grow listpad', 'data-keep': 'ics' }, list.map((x, i, arr) => {
       const more = iconBtn('more', 'Actions', (e) => { e.stopPropagation(); popMenu(more, [{ label: 'Supprimer', danger: true, onClick: async () => { await app.repo.remove('freetools', x.id); render(); toast(`« ${x.ic.name} » supprimé.`, { action: 'Annuler', ms: 9000, onAction: async () => { await app.repo.restore('freetools', x.id); render(); } }); } }]); }, 'sm');
       const played = x.ts.reduce((a, t) => a + t.matches.filter((m) => m.done).length, 0), all = x.ts.reduce((a, t) => a + t.matches.length, 0);
-      return h('div', { class: 'evrow', role: 'button', tabindex: 0, onClick: () => go('interclasses', { icId: x.id }) },
+      return h('div', { class: 'evrow pastel', style: pastel(pastelHue(x.id, i ? pastelHue(arr[i - 1].id) : null)), role: 'button', tabindex: 0, onClick: () => go('interclasses', { icId: x.id }) },
         h('div', { class: 'grow' }, h('div', { class: 't' }, x.ic.name), h('div', { class: 'muted small' }, `${fmtDate(x.ic.date)} · ${IC.IC_SPORTS[x.ic.sport].label} ${x.ic.level} · ${x.ic.classes.length} classes · ${played}/${all} matchs`)),
         h('span', { class: 'icpair' }, x.ts.map((t) => h('span', { class: `icchip side-${t.side}` }, t.label))), more);
     }))
@@ -68,10 +116,10 @@ function setupDialog() {
 }
 
 /** Réglages de jeu d'un interclasse (fenêtre de création et Réglages › Préréglages : même éditeur). */
-function icEdit(S, repaint) {
+function icEdit(S, repaint, live = false) {
   const set = (k) => (v) => { S[k] = v; repaint(); };
   return [block('Matchs', [
-    h('div', { class: 'field' }, 'Terrain', seg([[true, '1 seul terrain : les tournois alternent'], [false, '1 terrain par tournoi']], S.shared, set('shared'), 'wrap')),
+    live ? null : h('div', { class: 'field' }, 'Terrain', seg([[true, '1 seul terrain : les tournois alternent'], [false, '1 terrain par tournoi']], S.shared, set('shared'), 'wrap')),
     S.shared ? checkRow('Égaliser le temps entre les deux tournois', !!S.equalize, (v) => { S.equalize = v; }) : null,
     h('div', { class: 'field' }, 'Saisie des scores', seg([['suivi', 'Sans table de marque (résultats seulement)'], ['table', 'Table de marque sur la tablette']], S.board, set('board'), 'wrap')),
     optRow('Durée d\'un match', stepper('Durée', S.halfMin, set('halfMin'), { min: 2, max: 30, unit: ' min' })),
@@ -108,12 +156,12 @@ function eventView(r, rec) {
     h('div', { class: 'icrows' }, ranking.map((c) => h('div', { class: `icrow ${c.rank === 1 && c.pts ? 'lead' : ''}` }, medal(c.rank), h('span', { class: 'icname' }, dot(c.color), c.name),
       ...rec.ts.map((t) => h('span', { class: `icpart side-${t.side}`, title: t.label }, String(ptsIn(t, c.id)))), h('b', { class: 'icpts' }, `${c.pts} pts`)))));
   const coach = IC.coachClass(rec);
-  const tab = r.tab === 'titles' ? 'titles' : 'rank';
+  const tab = ['titles', 'rank'].includes(r.tab) ? r.tab : 'deroule';
   return toolScreen(r, { cls: 'interclasses', title: rec.ic.name, sub: `${fmtDate(rec.ic.date)} · ${rec.ic.classes.length} classes · ${rec.ts[0].shared ? '1 terrain, tournois en alternance' : '1 terrain par tournoi'}`,
-    tabs: [['rank', 'Classements'], ['titles', 'Titres']], fallback: () => go('interclasses', {}),
-    bar: btn('Matchs et scores', { icon: 'trophy', cls: 'primary', onClick: () => go('tournoi', { scope: 'ic', icId: rec.id, tid: rec.ts[0].id }) }),
-    menu: toolMenu({ items: [{ label: 'Exporter (tableur)', onClick: () => shareXlsx(rec.ic.name, interclassesSheets(rec)) }], help: 'interclasses' }),
-    body: tab === 'titles' ? h('div', { class: 'scroll grow listpad', 'data-keep': 'ic-t' },
+    tabs: icTabItems(rec), fallback: () => go('interclasses', {}),
+    menu: toolMenu({ items: [{ label: 'Imprimer l\'ordre des matchs (A4 élèves)', onClick: () => printRundown(rec) }, { label: 'Exporter (tableur)', onClick: () => shareXlsx(rec.ic.name, interclassesSheets(rec)) }],
+      settings: () => liveSettingsDialog(rec), help: 'interclasses' }),
+    body: tab === 'deroule' ? h('div', { class: 'scroll grow listpad', 'data-keep': 'ic-d' }, rundownNode(r, rec)) : tab === 'titles' ? h('div', { class: 'scroll grow listpad', 'data-keep': 'ic-t' },
       h('div', { class: 'panel ictitles' }, h('h3', null, 'Titres à gagner'),
         ...rec.ts.map((t) => { const w = IC.winnerOf(t); const lead = TN.finalStandings(t)[0]; const tm = (id) => t.teams.find((x) => x.id === id)?.name;
           return h('div', { class: 'listrow' }, h('span', { class: `icchip side-${t.side}` }, t.label), h('b', { class: 'grow' }, titles.best), h('span', null, w ? w.name : lead?.played ? `en tête : ${tm(lead.id)}` : '…')); }),

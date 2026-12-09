@@ -96,6 +96,9 @@ assert.equal((await cell(1, 0).textContent()).replace(/[^\d,]/g, ''), '4');
 assert.match(await cell(1, 0).getAttribute('class'), /draft/);
 assert.match(await cell(1, 0).getAttribute('class'), /lv-ac/);
 log('niveau Acquis → note 4 proposée, cellule grisée (non validée) et verte');
+assert.match(await page.textContent('.sheet .who'), /Tom/);
+log('2.6 : choisir un niveau passe tout seul à l’élève suivant (même critère)');
+await cell(1, 0).click();
 await page.click('.sheet >> text=Valider et suivant');
 assert.match(await cell(1, 0).getAttribute('class'), /validated/);
 assert.match(await page.textContent('.sheet .who'), /Tom/);
@@ -108,7 +111,7 @@ await shot('04-saisie');
 log('note manuelle 2,5 → niveau recalculé « en cours »');
 
 // remplir toute la ligne de Léa M → note finale
-for (let c = 1; c < 4; c++) { await cell(1, c).click(); await page.click('.lvbtn.de'); await page.click('.sheet >> text=Valider'); }
+for (let c = 1; c < 4; c++) { await cell(1, c).click(); await page.click('.lvbtn.de'); await cell(1, c).click(); await page.click('.sheet >> text=Valider'); }
 await page.waitForTimeout(100);
 const total1 = await page.locator('tbody tr:nth-child(1) td.total').textContent();
 assert.match(total1, /^(?:\s*)?[\d,]+\/20/);

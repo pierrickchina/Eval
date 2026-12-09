@@ -8,9 +8,10 @@ import { VEST_COLORS, vestOf, teamsOnly, teamColorId, teamLabel } from '../logic
 import { activitiesOf, touchTool } from '../logic/activities.js';
 import * as TN from '../logic/tournament.js';
 import { printNode } from './printView.js';
+import { icTabsNode, printRundown, liveSettingsDialog } from './interclassesView.js';
 import { buzz } from './foundations.js';
 import { registerPreset, presetFor } from './presets.js';
-import { clockText, setText, heartbeat, keepAwake, toolScreen, toolMenu, stepper as kStepper, optRow, seg as kSeg, sessionCards, block } from './kit.js';
+import { clockText, setText, heartbeat, keepAwake, toolScreen, toolMenu, stepper as kStepper, optRow, seg as kSeg, sessionCards, block, settingsDialog } from './kit.js';
 
 const K = { active: [], setup: null, lastCur: {}, chgSig: {} };
 const saveClass = (cls) => app.repo.save('classes', cls);
@@ -329,15 +330,17 @@ function playView(r, ctx, t) {
   };
   const more = toolMenu({ items: [
     ...ts.map((x, i) => ({ label: ts.length > 1 ? `Classement ${x.label ? `« ${x.label} »` : `du tournoi ${i + 1}`}…` : 'Classement détaillé…', onClick: () => rankDialog(x) })),
+    r.scope === 'ic' ? { label: 'Imprimer l’ordre des matchs (A4 élèves)', onClick: () => printRundown(ctx.rec) } : null,
     { label: 'Imprimer calendrier et classement', onClick: () => printTournoi(ts) },
     r.scope === 'ic' ? null : { label: 'Renommer…', onClick: () => renameDialog(ctx, t) }],
+    settings: () => (r.scope === 'ic' ? liveSettingsDialog(ctx.rec) : liveSettings(ctx, ts)),
     preset: r.scope === 'ic' ? null : { tool: 'tournoi', value: () => { const { sport: _s, ...p } = TN.settingsOf(t); return p; } },
     help: r.scope === 'ic' ? 'interclasses' : 'tournoi' });
   const played = ts.map((x) => `${x.matches.filter((m) => m.done).length}/${x.matches.length}`).join(' + ');
   const left = Math.max(...ts.map(remainingMin));
   const baseName = r.scope === 'ic' ? ctx.rec.ic.name : partner ? `${t.name.replace(/\s*·\s*(Tournoi [12]|[^·]+)$/, '')} · 2 tournois en parallèle` : t.name;
   return toolScreen(r, { cls: `tplay ${partner && !t.shared ? 'tn-split' : ''} ${r.scope === 'ic' ? 'is-ic' : ''}`, title: baseName, menu: more, onBack,
-    tabsNode: tnTabs(r, ctx), bar: INST.pinButton(r, { type: 'tournoi', iid: t.id, label: baseName, params: { tid: t.id } }),
+    tabsNode: r.scope === 'ic' ? icTabsNode(r, ctx.rec) : tnTabs(r, ctx), bar: INST.pinButton(r, { type: 'tournoi', iid: t.id, label: baseName, params: { tid: t.id } }),
     sub: `${TN.SPORTS[t.sport]?.label} · ${played} matchs joués${left ? ` · reste ≈ ${left} min` : ''}`,
     fallback: () => (r.scope === 'ic' ? go('interclasses', { icId: r.icId, from: r.from }) : go('tournoi', { ...r, tid: undefined })),
     body: t.board === 'suivi' ? resultsPanel(ctx, ts) : t.shared && partner ? sharedPanel(ctx, ts) : h('div', { class: 'tn-body' }, ts.map((x) => tournamentPanel(ctx, x, !!partner))) });
@@ -652,6 +655,22 @@ function tick() {
 }
 
 export { balanceNote };
+
+/** 2.6 · Réglages modifiés pendant le tournoi : durée, mi-temps, changement, points, table de marque. Matchs et scores gardés. */
+function liveSettings(ctx, ts) {
+  const t = ts[0];
+  settingsDialog({ title: 'Réglages du tournoi', value: { halves: t.halves || 1, halfMin: t.halfMin, changeover: t.changeover || 2, board: t.board || 'table', pts: { ...t.pts } },
+    edit: (S, repaint) => { const set = (k) => (v) => { S[k] = v; repaint(); };
+      return [block('Matchs', [
+        optRow('Mi-temps', kSeg([[1, 'Une'], [2, 'Deux']], S.halves, set('halves'))),
+        optRow(S.halves === 2 ? 'Durée d’une mi-temps' : 'Durée du match', kStepper('Durée', S.halfMin, set('halfMin'), { min: 1, max: 30, unit: ' min' })),
+        optRow('Changement entre matchs', kSeg([[1, '1 min'], [2, '2 min'], [3, '3 min']], S.changeover, set('changeover'))),
+        optRow('Table de marque', kSeg([['table', 'Sur la tablette'], ['suivi', 'Sans (résultats seulement)']], S.board, set('board'), 'wrap')),
+      ]), block('Points', [h('div', { class: 'row wrap' }, [['w', 'Victoire'], ['d', 'Nul'], ['l', 'Défaite']].map(([k, l]) => h('span', { class: 'row', style: { gap: '4px' } }, h('b', null, l),
+        kStepper(`Points ${l}`, S.pts[k], (v) => { S.pts[k] = v; repaint(); }, { min: 0, max: 10 })))),
+      h('p', { class: 'muted small' }, 'Les matchs déjà joués et le chrono en cours sont gardés.')])]; },
+    onSave: (S) => { for (const x of ts) Object.assign(x, { halves: S.halves, halfMin: S.halfMin, changeover: S.changeover, board: S.board, pts: { ...S.pts } }); persist(ctx, ...ts); toast('Réglages appliqués.'); } });
+}
 
 // ---------- Préréglage (Réglages › Préréglages) : réglages de départ d'un nouveau tournoi ----------
 function tournoiEdit(S, repaint) {

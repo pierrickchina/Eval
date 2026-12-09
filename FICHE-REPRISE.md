@@ -1,4 +1,4 @@
-# PEPS — fiche de reprise (état : version 2.5, 07/12/2026)
+# PEPS — fiche de reprise (état : version 2.6, 09/12/2026)
 
 À lire en premier dans une nouvelle conversation. Elle remplace l'historique.
 
@@ -122,6 +122,19 @@
 - **Interface** : `app.markScrollers()` (après chaque rendu) : classes `ovf` / `mid` / `atend` sur `.toolbar` et `.seg` qui débordent, onglet actif centré. 📌 : libellé dans `.seapinl` (masqué sur téléphone). Icônes `racket` (redessinée) et `download` pour « Sauvegarder ». CSS 2.5 en fin de fichier (téléphone : fenêtres en bas d'écran, `.instnew` en colonne, `.bxstage` carré, `.icgrid` / `.rs-grid` / `.rs-aside` sur une colonne ; tablette : `.tdside` étiré ; étiquettes sans capitales espacées).
 - **Code mort retiré** : ALL_PF_IMAGES, LEVEL_KEYS, importSum, removeActModel, knownActivities, arbitre.setSelf, isAS, CT_KEYS, ATTACK_MS, getObs, getSelf, clearSelf, profileHasContent, estimateMinutes, distanceAt, safetyInfo, PALETTE_NAMES, drawerOpen, unitMenu, WO8_LEVELS / wo8Cfg.
 - **Outils** : `tools/serve.mjs` (`npm run serve`, Node) ; `harness.mjs` signale les éléments « rognés » ; `tests/e2e20.mjs` (2.5) ; e2e2 corrigé pour Windows (`fileURLToPath`).
+
+## 3 septies. Ajouts de la 2.6 (charte commune)
+- **Barre du haut** : `app.fitTopbars()` (après chaque rendu et au redimensionnement) replie les `button.btn` directs de `.topbar` (classe `folded`, le `primary` en dernier) tant que le titre fait moins de 220 px (120 sur téléphone), que la barre déborde ou dépasse 76 px ; sur téléphone un seul bouton reste. `dom.popMenu` reprend `topbar.folded` en tête de menu ; sans menu ⋮, un bouton `.automore` est ajouté. CSS : `.topbar` sans retour à la ligne, titres en une ligne avec « … ».
+- **Mouvement** : `app.motion()` : nouvel écran (route sans `tab`) → `.reveal` (balayage `clip-path`, décalé) sur `CARDS` ; sinon l'élément touché (mémorisé au `pointerdown` par son chemin dans le DOM) reçoit `.pulse` s'il a changé, ou son `svg` reçoit `.morph` si seule l'icône a changé. Tout est coupé par `data-motion="reduced"`.
+- **Pastel** : `kit.pastelHue(seed, prev)` (12 teintes, stable, différente de la voisine) + `kit.pastel(hue)` ; classe `.pastel` (variables `--pcbg`, `--pcline`) sur `sescard`, `evrow` (interclasses), `kvcard` (prêt / en course), `ldcard` (`TABLE_HUES` par numéro).
+- **Évaluation** : `app.classTabsNode(classId)` (défini dans classesView, onglets `classTabs(cls)`) affiché sous la barre de l'écran `eval` ouvert depuis une classe. Niveau dans la saisie rapide → `nextStudentId` + `V.flash` (case `.pulse`). `scoring.proposeFromObs(ev, cid, obs)` (moyenne des `proposedScore`, arrondie au pas) et `proposeAll(ev)` (cases vides avec brouillons seulement). Onglets `Saisie · Mode élèves` dans la barre du tableau.
+- **Mode élèves** : verrou `{ id, base }` (base = auto-évaluations déjà validées au départ) ; `needsCode(ev)` : code seulement si une nouvelle a été validée depuis ; sinon bouton « Quitter ».
+- **Interclasses** : `IC.mirrorSchedule(ts)` (à la création : le 2e tournoi copie le calendrier du 1er, classe par classe, arbitres compris), `IC.rundown(rec)` (ordre de passage, alternance sur un terrain), `IC.applySettings(rec, S)` / `IC.settingsOfRec(rec)` (durée, points, sponsor, table de marque, égalisation). Écran : onglets `icTabItems` (deroule · play · rank · titles ; `play` → route `tournoi` scope `ic`, qui affiche `icTabsNode`), `printRundown(rec)`, `liveSettingsDialog(rec)`.
+- **Tournoi** : ⋮ › Réglages… en cours (`liveSettings(ctx, ts)` : mi-temps, durée, changement, points, table de marque). Table de marque : colonne du milieu de largeur fixe (`.tn-mid`, `.tn-row`).
+- **Kivaou** : `KV.runsOf(s, sid)` (parcours terminés dans la séance ; un duo de répartition compte à son STOP), `KV.perStudent(K, s, sids)` ; bandeau `.kvwait` ; `groupDialog(…, pre)` ; Bilan « Par élève ».
+- **Impression** : `printView.fitA4(root, landscape)` mesure la page à la largeur imprimable et règle `zoom` (une page ; deux si l'échelle tomberait sous 60 %) ; la mise en forme de `#print-root` est sortie de `@media print` pour pouvoir être mesurée.
+- **Mots** : « Toutes les séances » → « Historique » partout ; bouton « Enregistrer, finir plus tard » (Tables) retiré.
+- **Outils** : `tools/peek.mjs` (capture d'un écran après un script) ; harness : écran `tables-seance` ; `tests/v26.test.mjs` (5), `tests/e2e21.mjs`.
 
 ## 4. Outils (v2.0)
 - **Pour toutes les activités** : Évaluation, Chronomètre, Équipes, Tournoi, Interclasses, Rotation d'ateliers, Certificat de rôle.

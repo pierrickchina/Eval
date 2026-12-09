@@ -39,7 +39,7 @@ registerView('terrains', (r) => {
   const D = act.terrains;
   const S = D.settings;
   const apply = (fn) => { fn(); c.save(); render(); };
-  // 2.3 : une répartition par jour ; celle d'un jour précédent est rangée dans « Toutes les séances »,
+  // 2.3 : une répartition par jour ; celle d'un jour précédent est rangée dans « Historique »,
   // et la séance du jour repart en placement libre.
   const today = todayISO();
   D.sessions ??= [];
@@ -75,7 +75,7 @@ registerView('terrains', (r) => {
       preset: 'terrains', onSave: (v) => { D.settings = v; c.save(); } }),
     help: 'terrains' });
   return toolScreen(r, { cls: 'terrains', title: 'Terrains', sub: `${act.name} · ${c.cls.name} · ${S.format === 'double' ? 'double' : 'simple'}`, menu, bar: INST.pinButton(r, { type: 'terrains', label: 'Terrains' }),
-    tabs: [['terrains', 'Séance du jour'], ['sessions', 'Toutes les séances']],
+    tabs: [['terrains', 'Séance du jour'], ['sessions', 'Historique']],
     tools: [seg([['simple', 'Simple'], ['double', 'Double']], S.format, (k) => apply(() => { S.format = k; })),
       stepper('Terrains', S.courts, (v) => apply(() => { S.courts = v; }), { min: 1, max: 12, text: `${S.courts} terrains` }),
       btn('Répartir au hasard', { icon: 'shuffle', cls: 'primary', onClick: shuffle })],
@@ -104,7 +104,7 @@ function terrainsSessions(r, c, D, apply) {
     ...[...D.sessions].sort((a, b) => (a.date < b.date ? 1 : -1)).map((x) => ({ id: x.id, date: x.date, title: `${new Set(Object.values(x.place)).size} terrains · ${x.format === 'double' ? 'double' : 'simple'}`,
       lines: [`${Object.keys(x.place).length} élèves`], open: () => show(x),
       remove: () => { const i = D.sessions.indexOf(x); apply(() => { D.sessions.splice(i, 1); }); toast('Séance supprimée.', { action: 'Annuler', ms: 8000, onAction: () => apply(() => { D.sessions.splice(i, 0, x); }) }); } }))].filter(Boolean);
-  return toolScreen(r, { cls: 'terrains', title: 'Terrains', sub: `${c.act.name} · ${c.cls.name}`, tabs: [['terrains', 'Séance du jour'], ['sessions', 'Toutes les séances']],
+  return toolScreen(r, { cls: 'terrains', title: 'Terrains', sub: `${c.act.name} · ${c.cls.name}`, tabs: [['terrains', 'Séance du jour'], ['sessions', 'Historique']],
     body: h('div', { class: 'scroll grow listpad', 'data-keep': 'bd-ses' }, sessionCards(items, { empty: 'Les répartitions des séances précédentes s\'afficheront ici.' })) });
 }
 

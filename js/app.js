@@ -1,5 +1,5 @@
 // État global de l'application, routeur minimal et rendu.
-import { h, hasDialog, closeTopDialog, closeAllOverlays, toast } from './ui/dom.js';
+import { h, icon, popMenu, hasDialog, closeTopDialog, closeAllOverlays, toast } from './ui/dom.js';
 
 export const app = {
   repo: null,
@@ -22,6 +22,35 @@ export function mount(el) {
   // Un champ « brouillon » (data-draft) n'a pas de validation propre : son texte n'existe que dans la page
   // jusqu'à l'action explicite (ex. bouton Ajouter). Un simple changement de focus ne le « valide » donc pas.
   el.addEventListener('change', (e) => { const d = e.target.dataset; if (d?.fid && !('draft' in d)) delete d.dirty; }, true);
+  // 2.6 : l'élément touché est mémorisé pour le « faire pulser » s'il change (voir motion())
+  el.addEventListener('pointerdown', (e) => {
+    const t = e.target.closest?.('button, [role="button"], td.cell');
+    tap = t && el.contains(t) ? { path: pathOf(t), cls: t.className, txt: t.textContent, svg: t.querySelector('svg')?.innerHTML || '', at: Date.now() } : null;
+  }, true);
+}
+
+// ---------- 2.6 · Mouvement : pulsation, icône qui se transforme, entrée en balayage ----------
+// Règles : plus une action est fréquente, moins elle est animée (une pulsation de 0,25 s) ; seuls les changements
+// d'écran font entrer les cartes. « Réduire les animations » (Réglages) et le réglage du système coupent tout (CSS).
+let tap = null, lastScreen = '';
+const pathOf = (el) => { const p = []; for (let x = el; x && x !== root; x = x.parentElement) p.unshift([...x.parentElement.children].indexOf(x)); return p; };
+const atPath = (p) => { let x = root; for (const i of p) { x = x?.children[i]; if (!x) return null; } return x; };
+const once = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); el.addEventListener('animationend', () => el.classList.remove(cls), { once: true }); };
+const CARDS = '.sescard, .evrow, .card, .kvcard, .icrunrow, .ldcard, .instcard, .tn-card';
+function motion() {
+  const { tab: _t, ...r } = app.route;
+  const key = JSON.stringify(r);
+  if (key !== lastScreen) { // nouvel écran : les cartes entrent par un balayage (quelques-unes, en décalé)
+    lastScreen = key; tap = null;
+    [...root.querySelectorAll(CARDS)].slice(0, 14).forEach((c, i) => { c.style.setProperty('--i', i); once(c, 'reveal'); });
+    return;
+  }
+  if (!tap || Date.now() - tap.at > 1500) return;
+  const el = atPath(tap.path); const t = tap; tap = null;
+  if (!el || el.closest('.dlg')) return;
+  const svg = el.querySelector('svg');
+  if (svg && t.svg && svg.innerHTML !== t.svg && el.textContent === t.txt) once(svg, 'morph'); // l'icône se transforme
+  else if (el.className !== t.cls || el.textContent !== t.txt) once(el, 'pulse'); // l'élément grossit un instant : « enregistré »
 }
 
 // ---------- Bouton « Précédent » (tablette Samsung) ----------
@@ -136,6 +165,7 @@ export function savedRoute() {
 export function treeParent(r) {
   if (r.name === 'home') return null;
   if (r.name === 'classPage') return { name: 'home' };
+  if (r.name === 'tournoi' && r.scope === 'ic' && r.icId) return { name: 'interclasses', icId: r.icId }; // 2.6 : écran des scores → l'interclasse
   if (r.classId && r.from === 'classPage') return { name: 'classPage', id: r.classId };
   if (r.from === 'home') return { name: 'home', tab: 'tools' };
   return null;
@@ -150,7 +180,7 @@ export function back(fallback) {
   if (par && !(top && top.name === app.route.name)) {
     // on reprend l'entrée de l'historique qui correspond au parent (elle garde l'onglet ouvert), sinon le parent seul
     let i = app.stack.length - 1;
-    while (i >= 0 && !(app.stack[i].name === par.name && (par.id == null || app.stack[i].id === par.id))) i--;
+    while (i >= 0 && !(app.stack[i].name === par.name && (par.id == null || app.stack[i].id === par.id) && (par.icId == null || app.stack[i].icId === par.icId))) i--;
     const target = i >= 0 ? app.stack[i] : par;
     app.stack.length = Math.max(0, i);
     const { name, ...p } = target; go(name, p, { isBack: true }); return;
@@ -199,8 +229,40 @@ export function render() {
     }
   }
   markScrollers();
+  fitTopbars();
+  try { motion(); } catch { /* jamais bloquant */ }
   updateSyncChips();
 }
+
+/**
+ * 2.6 · Règle 1 de la charte : la barre du haut tient sur une ligne, titre lisible.
+ * Quand la place manque, les boutons de la barre passent un à un dans le menu ⋮ (le bouton principal en dernier).
+ * Le menu les reprend en tête (dom.popMenu lit `topbar.folded`).
+ */
+export function fitTopbars() {
+  for (const bar of root.querySelectorAll('.topbar')) {
+    bar.querySelectorAll(':scope > .folded').forEach((b) => b.classList.remove('folded'));
+    bar.querySelector(':scope > .automore')?.remove();
+    bar.folded = [];
+    const title = bar.querySelector(':scope > .grow');
+    const btns = [...bar.querySelectorAll(':scope > button.btn')].sort((a, b) => a.classList.contains('primary') - b.classList.contains('primary'));
+    if (!title || !btns.length) continue;
+    const min = innerWidth < 600 ? 120 : 220;
+    const tight = () => title.getBoundingClientRect().width < min || bar.scrollWidth > bar.clientWidth + 1 || bar.offsetHeight > 76;
+    // sur téléphone, un seul bouton visible (le principal) ; ailleurs, tout ce qui tient
+    const keep = innerWidth < 600 ? 1 : btns.length;
+    for (const b of btns) {
+      if (!tight() && btns.length - bar.folded.length <= keep) break;
+      b.classList.add('folded'); bar.folded.push(b);
+    }
+    if (bar.folded.length && !bar.querySelector(':scope > .iconbtn.boxed')) {
+      const more = h('button', { type: 'button', class: 'iconbtn boxed automore', 'aria-label': 'Plus d\'actions', title: 'Plus d\'actions', onClick: () => popMenu(more, []) }, icon('more', 22));
+      bar.append(more);
+    }
+  }
+}
+let fitT = 0;
+globalThis.addEventListener?.('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => root && fitTopbars(), 120); });
 
 /** 2.5 · Barres et onglets qui défilent (téléphone) : l'onglet actif est montré, un fondu signale la suite. */
 function markScrollers() {

@@ -93,6 +93,24 @@ export function busyStudents(s) {
   return new Set(s.groups.filter((g) => !g.end).flatMap((g) => g.sids));
 }
 
+/** 2.6 · Parcours terminés par un élève dans la séance (un duo de répartition compte à son STOP). */
+export function runsOf(s, sid) {
+  let n = 0;
+  for (const g of s.groups) {
+    if (!g.sids.includes(sid) || !g.start) continue;
+    if (g.rep) { const i = (g.duos || []).findIndex((d) => d.includes(sid)); if (i >= 0 ? g.dend?.[i] : g.end) n++; }
+    else if (g.end) n++;
+  }
+  return n;
+}
+/** 2.6 · Détail par élève d'une séance : [{ sid, runs: [{ course, time, late, found, sought }] }]. */
+export function perStudent(K, s, sids) {
+  return sids.map((sid) => ({ sid, runs: s.groups.filter((g) => g.sids.includes(sid) && g.end).map((g) => {
+    const r = resultOf(K, g);
+    return { course: courseOf(K, g.course).name, time: r.time, late: r.late, found: g.found, sought: g.sought };
+  }) }));
+}
+
 /** Résultat d'un groupe rentré : temps, balises manquées, total (temps + malus), hors temps. */
 export function resultOf(K, g) {
   if (!g.start || !g.end) return null;

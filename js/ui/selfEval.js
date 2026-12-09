@@ -13,14 +13,17 @@ const KEY = 'eps-selfeval-lock';
 const S = { sid: null };
 
 export const getLock = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
-const setLock = (id) => { try { if (id) localStorage.setItem(KEY, JSON.stringify({ id })); else localStorage.removeItem(KEY); } catch { /* ignore */ } };
+const setLock = (id, base = 0) => { try { if (id) localStorage.setItem(KEY, JSON.stringify({ id, base })); else localStorage.removeItem(KEY); } catch { /* ignore */ } };
+const doneCount = (ev) => ev.students.filter((s) => selfDone(ev, s.id)).length;
+/** 2.6 : le code n'est demandé qu'après la 1re auto-évaluation validée pendant ce passage en mode élève. */
+const needsCode = (ev) => doneCount(ev) > (getLock()?.base ?? 0);
 export const exitCode = () => String((app.repo.getMeta('settings', {}) || {}).selfCode || DEFAULT_CODE);
 
 /** Lancement depuis le menu de l'évaluation. */
 export async function startSelfEval(ev) {
-  const ok = await confirmDialog('La tablette passe en mode élève : chaque élève ne verra que sa propre auto-évaluation, sans aucune de vos notes ni remarques. Pour en sortir, il faudra le code. Conseil : activez « Épingler l\'écran » sur la tablette pour empêcher de quitter l\'application.', 'Passer en mode élève', { danger: false });
+  const ok = await confirmDialog('La tablette passe en mode élève : chaque élève ne verra que sa propre auto-évaluation, sans aucune de vos notes ni remarques. Dès qu’un élève a validé, il faudra le code pour en sortir (avant, « Quitter » suffit). Conseil : activez « Épingler l\'écran » sur la tablette pour empêcher de quitter l\'application.', 'Passer en mode élève', { danger: false });
   if (!ok) return;
-  setLock(ev.id);
+  setLock(ev.id, doneCount(ev));
   S.sid = null;
   go('selfEval', { id: ev.id });
 }
@@ -46,6 +49,7 @@ registerView('selfEval', ({ id }) => {
 });
 
 function exitDialog(ev) {
+  if (!needsCode(ev)) { setLock(null); S.sid = null; go('eval', { id: ev.id }); return; } // aucun élève n'a encore validé : sortie libre
   const input = h('input', { type: 'password', inputmode: 'numeric', class: 'codeinput', maxlength: 8, autocomplete: 'off', 'aria-label': 'Code', autofocus: true });
   openDialog({
     title: 'Sortir du mode élève', body: [h('p', { class: 'dlg-msg' }, 'Code de l\'enseignant :'), input],
@@ -64,7 +68,7 @@ function listScreen(ev) {
   return [
     h('div', { class: 'selfhead' },
       h('div', { class: 'grow' }, h('h1', null, 'Auto-évaluation'), h('div', { class: 'muted' }, `${ev.model.activity} — touche ton prénom`)),
-      btn('Enseignant', { cls: 'small', onClick: () => exitDialog(ev), title: 'Sortir du mode élève (code)' })),
+      btn(needsCode(ev) ? 'Enseignant' : 'Quitter', { cls: 'small', onClick: () => exitDialog(ev), title: needsCode(ev) ? 'Sortir du mode élève (code)' : 'Aucun élève n’a encore validé : sortie sans code' })),
     h('div', { class: 'selflist' }, list.map((s) => {
       const done = selfDone(ev, s.id);
       return h('button', { type: 'button', class: `selfname ${done ? 'done' : ''}`, onClick: () => {

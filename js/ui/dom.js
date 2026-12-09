@@ -197,6 +197,9 @@ export function popMenu(anchor, items) {
   overlayRoot ??= document.getElementById('overlay-root');
   const close = () => { menu.remove(); document.removeEventListener('pointerdown', outside, true); };
   const outside = (e) => { if (!menu.contains(e.target)) close(); };
+  // 2.6 : boutons de la barre du haut repliés faute de place (app.fitTopbars) → en tête du menu
+  const folded = (anchor.closest?.('.topbar')?.folded || []).filter((b) => b.isConnected && !b.disabled);
+  if (folded.length) items = [...folded.map((b) => ({ label: b.querySelector('.seapinl, span')?.textContent?.trim() || b.textContent.trim() || b.getAttribute('aria-label'), onClick: () => b.click() })), items.length ? '-' : null, ...items];
   const menu = h('div', { class: 'popmenu', role: 'menu' }, items.filter(Boolean).map((it) =>
     it === '-' ? h('hr') : h('button', { type: 'button', role: 'menuitem', class: `${it.danger ? 'danger' : ''} ${it.active ? 'active' : ''}`, disabled: it.disabled,
       onClick: () => { close(); it.onClick?.(); } }, it.label)));

@@ -2,13 +2,14 @@
 import { evTitle } from '../logic/activities.js';
 import { whistleBadge } from './badges.js';
 import { app, registerView, go, render, back as navBack } from '../app.js';
-import { toolMenu } from './kit.js';
+import { toolMenu, seg as kseg } from './kit.js';
 import { h, btn, icon, iconBtn, openDialog, popMenu, toast, hasDialog, confirmDialog, closeTopDialog } from './dom.js';
 import { fmt, fmtDate, parseNum, todayISO } from '../util.js';
 import { LEVELS, STATUSES, levelInfo, studentLabel, newStudent } from '../data/schema.js';
 import {
   setLevel, setScore, validateCell, clearCell, setStatus, studentTotals, classStats, getCell, cellState,
   addObs, removeObs, obsCounts, toPlaceCount, getNote, setNote,
+  proposeFromObs, proposeAll,
 } from '../logic/scoring.js';
 import {
   orderedStudents, addGroup, removeGroup, assignGroup, groupOf, addStudentToEvaluation, removeStudentFromEvaluation,
@@ -60,11 +61,12 @@ window.addEventListener('keydown', (e) => {
   else if (mod && (k === 'y' || (k === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }
 });
 
-registerView('eval', ({ id }) => {
+registerView('eval', ({ id, from, classId }) => {
   const v = open(id);
   if (!v) { queueMicrotask(() => go('home')); return h('div'); }
   syncLinkedTeams(v.ev); // équipes liées à l'outil Équipes de l'activité : toujours à jour
-  return h('div', { class: 'main' }, topbar(), v.mode === 'student' ? studentMode() : tableMode());
+  const ctabs = from === 'classPage' && classId ? app.classTabsNode?.(classId) : null; // 2.6 : onglets de la classe gardés
+  return h('div', { class: 'main' }, topbar(), ctabs ? h('div', { class: 'toolbar ctabs' }, ctabs) : null, v.mode === 'student' ? studentMode() : tableMode());
 });
 
 // ---------- Barre supérieure ----------
@@ -79,6 +81,7 @@ function topbar() {
     { label: 'Ajouter un élève…', onClick: addStudentDialog },
     { label: 'Dupliquer…', onClick: () => duplicateDialog(ev) },
     { label: 'Imprimer / exporter en PDF', onClick: () => printEvaluation(ev) },
+    { label: 'Proposer les notes d’après les brouillons', onClick: () => { let n = 0; act('Propositions', (x) => { n = proposeAll(x); return n; }); toast(n ? `${n} note${n > 1 ? 's' : ''} proposée${n > 1 ? 's' : ''} (non validées) : vérifiez puis validez.` : 'Aucune case vide avec des brouillons.'); } },
     '-',
     { label: 'Auto-évaluation des élèves…', onClick: () => startSelfEval(ev) }],
   danger: [{ label: 'Supprimer l\'évaluation…', danger: true, onClick: deleteThis }],
@@ -129,6 +132,8 @@ function tableMode() {
 
   // 2.2 : plus d'onglets de tri ; on trie avec la flèche de « Élève » ou en touchant le titre d'une colonne
   const toolbar = h('div', { class: 'toolbar' },
+    // 2.6 : les modes importants en onglets (le mode élèves n'exige le code qu'après la 1re auto-évaluation validée)
+    kseg([['table', 'Saisie'], ['self', 'Mode élèves']], 'table', (k) => { if (k === 'self') startSelfEval(ev); }),
     ev.groups.length ? h('select', { 'aria-label': 'Filtrer', value: V.filter ? `${V.filter.type}:${V.filter.id}` : '', onChange: (e) => {
       const [t, i] = e.target.value.split(':'); V.filter = t ? { type: t, id: i } : null; render(); } },
     h('option', { value: '' }, 'Tous les élèves'),
@@ -198,7 +203,7 @@ function studentRow(s, comps) {
       const selected = V.sel?.sid === s.id && V.sel?.cid === c.id;
       if (!t.usable) return h('td', { class: 'cell', onClick: () => toast(`${s.first} est « ${statusInfo(t.status).label} » : changez son statut pour saisir des notes.`, { ms: 3000 }) });
       const obs = cell?.obs || [];
-      return h('td', { class: `cell ${state} ${state !== 'empty' && cell.level ? 'lv-' + cell.level : ''} ${selected ? 'sel' : ''} ${obs.length ? 'hasobs' : ''}`,
+      return h('td', { class: `cell ${state} ${state !== 'empty' && cell.level ? 'lv-' + cell.level : ''} ${selected ? 'sel' : ''} ${obs.length ? 'hasobs' : ''} ${V.flash === `${s.id}:${c.id}` ? 'pulse' : ''}`,
         'aria-label': `${label}, ${c.name}`, onClick: () => { V.sel = { sid: s.id, cid: c.id }; render(); } },
       state === 'empty' ? '' : ev.model.noScore ? h('span', { class: 'lvword' }, levelInfo(cell.level)?.label || '') : fmt(cell.score),
       state !== 'empty' && cell.level ? h('span', { class: 'sym' }, levelInfo(cell.level).symbol) : null,
@@ -258,7 +263,16 @@ function draftBtn(sid, cid, l, cell) {
 }
 
 /** Ligne des observations déjà notées : toucher un symbole le retire. */
-function obsRow(sid, cid, cell) {
+/** 2.6 · Bouton « Proposer » : la note moyenne des symboles brouillon (modifiable ensuite). */
+function proposeBtn(sid, cid, cell) {
+  const p = proposeFromObs(V.ev, cid, cell?.obs);
+  if (p == null) return null;
+  const c = V.ev.model.competences.find((x) => x.id === cid);
+  return btn(`Proposer ${fmt(p)}/${fmt(c.max)}`, { icon: 'star', cls: 'soft propose', title: 'Note moyenne des symboles brouillon (vous pouvez la modifier ensuite)',
+    onClick: () => act('Proposition', (e) => setScore(e, sid, cid, p)) });
+}
+
+function obsRow(sid, cid, cell, extra = null) {
   const obs = cell?.obs || [];
   // 2.2 : la ligne garde sa place même vide, pour que le panneau ne change pas de hauteur
   if (!obs.length) return h('div', { class: 'obsrow empty' }, h('span', { class: 'muted small' }, 'Brouillon : aucun symbole'));
@@ -268,7 +282,7 @@ function obsRow(sid, cid, cell) {
     h('span', { class: 'muted small' }, 'Brouillon : '),
     obs.map((k, i) => h('button', { type: 'button', class: `obschip ${k}`, 'aria-label': `Retirer l'observation ${levelInfo(k).label}`, title: 'Toucher pour retirer',
       onClick: () => act('Observation retirée', (x) => removeObs(x, sid, cid, i)) }, levelInfo(k).symbol)),
-    h('span', { class: 'muted small' }, `= ${summary}`));
+    h('span', { class: 'muted small' }, `= ${summary}`), extra);
 }
 
 /** Rappel de l'auto-évaluation de l'élève (grisé, italique) : jamais comptée dans la note. */
@@ -304,7 +318,8 @@ function sheet() {
     return h('div', { class: 'lvcol' },
       draftBtn(sid, cid, l, cell),
       h('button', { type: 'button', class: `lvbtn ${l.key} ${cell?.level === l.key && state !== 'empty' ? 'on' : ''}`, title: def.text || l.label,
-        onClick: () => act('Niveau', (e) => setLevel(e, sid, cid, l.key)) },
+        // 2.6 : choisir un niveau passe tout seul à l'élève suivant (même critère) ; la case remplie « pulse »
+        onClick: () => { if (V.sess.do('Niveau', (e) => setLevel(e, sid, cid, l.key))) { V.flash = `${sid}:${cid}`; const n = nextStudentId(sid); if (n) V.sel = { sid: n, cid }; render(); V.flash = null; } } },
       h('span', null, `${l.symbol} ${l.label}`), h('small', null, `≈ ${fmt(def.value)} / ${fmt(c.max)}`)));
   }));
 
@@ -324,7 +339,7 @@ function sheet() {
       state !== 'empty' ? h('span', { class: `statepill ${state}` }, state === 'validated' ? 'Validée' : 'Non validée') : null,
       iconBtn('close', 'Fermer la saisie', () => { V.sel = null; render(); }, 'sm', { 'data-sheet-close': '1' })),
     lvButtons,
-    obsRow(sid, cid, cell),
+    obsRow(sid, cid, cell, proposeBtn(sid, cid, cell)),
     selfLine(sid, cid),
     h('div', { class: 'row wrap' },
       h('div', { class: 'stepper' },

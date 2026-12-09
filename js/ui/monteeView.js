@@ -37,7 +37,7 @@ registerView('montee', (r) => {
   // 2.3 : une photo datée de l'échelle à chaque séance (l'échelle continue d'une séance à l'autre)
   const mtSummary = (x) => { const pl = x.place?.[x.sheet] || {}; const n = Object.values(pl).filter(Boolean).length; const avg = n ? (Object.values(pl).filter(Boolean).reduce((a, b) => a + b, 0) / n).toFixed(1) : '–';
     return { title: `Échelle · ${MT.MONTEE_SHEETS.find((y) => y.id === x.sheet)?.name || ''}`, lines: [`${n} élèves placés · niveau moyen ${avg}`] }; };
-  const tabs = [['echelle', 'Échelle'], ['seances', 'Toutes les séances']];
+  const tabs = [['echelle', 'Échelle'], ['seances', 'Historique']];
   if (r.tab === 'seances') {
     return archiveScreen({ tool: 'montee', r, cls: 'montee', title: 'Montée de niveau', sub: `${act.name} · ${cls.name}`, tabs, current: null,
       restore: async (data) => { Object.assign(M, data); await save(); } });

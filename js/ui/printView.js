@@ -13,10 +13,29 @@ export function printNode(node, { landscape = false } = {}) {
   if (!root) { root = h('div', { id: 'print-root' }); document.body.append(root); }
   const style = h('style', null, `@page { size: A4 ${landscape ? 'landscape' : 'portrait'}; margin: 10mm; }`);
   root.replaceChildren(style, node);
+  fitA4(root, landscape);
   document.body.classList.add('printing');
-  const done = () => { document.body.classList.remove('printing'); root.replaceChildren(); window.removeEventListener('afterprint', done); };
+  const done = () => { document.body.classList.remove('printing'); root.replaceChildren(); root.style.zoom = ''; window.removeEventListener('afterprint', done); };
   window.addEventListener('afterprint', done);
   setTimeout(() => window.print(), 60);
+}
+
+/**
+ * 2.6 · Toute impression tient sur une page A4 (marges 10 mm) : on mesure la page à la largeur imprimable,
+ * puis on réduit l'échelle. Si le texte devenait trop petit (moins de 60 %), on accepte un recto verso (2 pages).
+ */
+export function fitA4(root, landscape = false) {
+  const MM = 96 / 25.4;
+  const W = (landscape ? 277 : 190) * MM, H = (landscape ? 190 : 277) * MM;
+  root.style.zoom = '';
+  Object.assign(root.style, { display: 'block', position: 'absolute', left: '-20000px', top: '0', width: `${W}px` });
+  const w = root.scrollWidth, hgt = root.scrollHeight;
+  Object.assign(root.style, { display: '', position: '', left: '', top: '', width: '' });
+  const zw = Math.min(1, W / w);
+  let z = Math.min(zw, (H - 4) / hgt);
+  if (z < 0.6) z = Math.min(zw, (2 * H - 8) / hgt);
+  if (z < 0.999) root.style.zoom = String(Math.max(0.35, Math.floor(z * 100) / 100));
+  return z;
 }
 
 /** Évaluation complète : tableau élèves × compétences, notes, niveaux, moyenne de classe, remarques. */

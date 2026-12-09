@@ -104,14 +104,14 @@ log('1.12 : sans table de marque, tableau des matchs + classement en bas à droi
 await tool('Interclasses'); await page.click('.empty >> text=Nouvel interclasse');
 assert.deepEqual(await page.locator('.dlg .kvchip:not(.add)').allTextContents(), ['4A', '4B', '4C', '4D', '4E']); // 1.12 : classes A à E
 for (const c of ['4D', '4E']) await page.click(`.dlg .kvchip:text-is("${c}")`);
-await page.click('.dlg-foot >> text=Créer'); await page.waitForSelector('.ictour');
+await page.click('.dlg-foot >> text=Créer'); await page.waitForSelector('.icrunrow'); await page.click('.toolbar .seg >> text=Classements'); await page.waitForSelector('.ictour');
 assert.equal(await page.locator('.ictour.side-A, .ictour.side-B').count(), 2);
 assert.match(await page.textContent('.ictour >> nth=0'), /Frisbee/);
 await page.locator('.ictour >> nth=0 >> .icsponsor').first().click(); // 2.0 : bouton « Sponsor +1 »
 await page.waitForFunction(() => document.querySelector('.ictour .icrow:has(.icsponsor.on) .icpts')?.textContent.trim() === '1');
-await page.click('.topbar >> text=Matchs et scores'); await page.waitForSelector('.tn-body.rs');
+await page.click('.toolbar .seg >> text=Scores'); await page.waitForSelector('.tn-body.rs');
 await page.click('.rs-nowbtn'); await page.click('.dlg .rs-dside >> nth=0 >> .tn-sbtn.plus'); await page.click('.dlg-foot >> text=Valider le résultat');
-await page.click('[aria-label="Retour"]'); await page.waitForSelector('.ictour');
+await page.click('[aria-label="Retour"]'); await page.waitForSelector('.icrunrow'); // 2.6 : retour à l’interclasse (Déroulé)
 await page.click('.toolbar .seg >> text=Titres'); await page.waitForSelector('.ictitles');
 assert.match(await page.textContent('.ictitles'), /Meilleure équipe Ultimate/);
 log('interclasses : classes A à E, deux tournois (Frisbee / Disque), sponsor, saisie, onglets Classements / Titres');
