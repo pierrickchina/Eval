@@ -54,8 +54,8 @@ await prop.click(); await page.waitForTimeout(150);
 assert.match(await cell(2, 0).getAttribute('class'), /lv-ac|lv-ec/);
 log('niveau choisi → élève suivant ; ★ + ≈ en brouillon → « Proposer » met la note (non validée)');
 
-// 3. Mode élèves : un onglet ; sortie libre tant que personne n'a validé
-await page.click('.toolbar .seg >> text=Mode élèves'); await page.click('.dlg-foot .btn.primary'); await page.waitForSelector('.selflist');
+// 3. Auto-évaluation : un onglet ; sortie libre tant que personne n'a validé
+await page.click('.toolbar .seg >> text=Auto-évaluation'); await page.click('.dlg-foot .btn.primary'); await page.waitForSelector('.selflist');
 await page.click('.selfhead >> text=Quitter'); await page.waitForSelector('td.cell');
 assert.equal((await route()).name, 'eval', 'sortie sans code');
 log('mode élèves : onglet dans l\'évaluation, sortie sans code avant la 1re auto-évaluation validée');

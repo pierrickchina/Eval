@@ -150,14 +150,18 @@ export class SyncEngine {
    * api : { getRemote() -> {version, data|null}, putRemote(data, expectedVersion) -> newVersion }
    *       putRemote lève RemoteChangedError si le fichier distant a changé entre-temps.
    */
-  constructor({ repo, api }) {
+  /** 2.9 : select(store, rec) = ne synchroniser qu'une partie (espace commun de l'équipe) ; baseKey / lastKey = mémoire propre à ce fichier. */
+  constructor({ repo, api, select = null, baseKey = 'syncBase', lastKey = 'lastSync' }) {
     this.repo = repo;
     this.api = api;
+    this.select = select || (() => true);
+    this.baseKey = baseKey;
+    this.lastKey = lastKey;
   }
 
   localMap() {
     const m = new Map();
-    for (const s of DATA_STORES) for (const rec of this.repo.all(s)) m.set(keyOf(s, rec.id), { store: s, rec });
+    for (const s of DATA_STORES) for (const rec of this.repo.all(s)) if (this.select(s, rec)) m.set(keyOf(s, rec.id), { store: s, rec });
     return m;
   }
 
@@ -176,7 +180,7 @@ export class SyncEngine {
     const { version, data } = await this.api.getRemote();
     const remote = SyncEngine.remoteMap(data);
     const local = this.localMap();
-    const base = this.repo.getMeta('syncBase', {});
+    const base = this.repo.getMeta(this.baseKey, {});
     const plan = planSync(local, remote, base);
     if (plan.conflicts.length && beforeMerge) await beforeMerge(plan.conflicts);
 
@@ -233,9 +237,9 @@ export class SyncEngine {
         if (loc && loc.updatedAt === rec.updatedAt) newBase[keyOf(s, rec.id)] = rec.updatedAt;
       }
     }
-    await this.repo.setMeta('syncBase', newBase);
+    await this.repo.setMeta(this.baseKey, newBase);
     await this.repo.keepAncestors(newBase); // 2.8 : version commune de chaque élément, pour la prochaine fusion
-    await this.repo.setMeta('lastSync', Date.now());
+    await this.repo.setMeta(this.lastKey, Date.now());
     this.repo._emit({ store: '*', sync: true });
     return { status: 'ok', pulled: toLocal.length, pushed: toRemote.length, merged: plan.conflicts.length };
   }

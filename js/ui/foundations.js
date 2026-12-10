@@ -201,7 +201,9 @@ export function maybeTour() {
   try { if (localStorage.getItem('eps-skip-tour')) return; } catch { /* ignore */ }
   const r = app.repo;
   if (r.getMeta('tourDone', false) || r.list('classes').length || r.list('evaluations').length || r.list('models').some((m) => !m.library)) return;
-  startTour();
+  // 2.9 : la Prise en main (Drive, équipe EPS, classes) remplace la visite guidée
+  r.setMeta('tourDone', true);
+  import('./help.js').then((m) => m.showPriseEnMain());
 }
 
 // ---------- Classe de démonstration ----------
@@ -224,6 +226,7 @@ export function demoPanel() {
   const has = app.repo.list('classes').some((c) => c.demo);
   return h('div', { class: 'panel' }, h('h3', null, 'Découvrir l\'application'),
     h('div', { class: 'row wrap' },
+      btn('Prise en main', { icon: 'help', cls: 'primary', onClick: () => import('./help.js').then((m) => m.showPriseEnMain()) }), // 2.9 : remplace la visite guidée
       btn('Revoir la visite guidée', { onClick: () => startTour() }),
       has ? null : btn('Créer une classe de démonstration', { onClick: createDemo })),
     h('p', { class: 'muted small', style: { margin: '8px 0 0' } }, 'La classe de démonstration contient des prénoms fictifs : parfaite pour essayer les équipes et le chronomètre sans toucher à vos vraies classes.'));

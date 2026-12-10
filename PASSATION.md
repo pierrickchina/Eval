@@ -14,7 +14,7 @@ Passage du développement de claude.ai (conversation du projet « EPS ») vers *
 | **Où** | Dépôt `pierrickchina/Eval`, branche `main`, publiée par GitHub Pages : https://pierrickchina.github.io/Eval/ |
 | **Appareils** | Tablette Samsung (paysage 1280 × 800 et portrait), au doigt ; téléphone (< 600 px) ; jamais d'ordinateur devant les élèves. |
 | **Technique** | HTML / CSS / JavaScript pur (modules ES), **sans build ni dépendance** à l'exécution. IndexedDB, service worker, synchro Google Drive facultative. |
-| **Taille** | ≈ 17 000 lignes (JS + CSS), 191 tests unitaires, 24 parcours de bout en bout (Playwright). |
+| **Taille** | ≈ 17 500 lignes (JS + CSS), 194 tests unitaires, 25 parcours de bout en bout (Playwright). |
 | **Version en ligne** | 2.8 (commit `4b173df`, 10/12/2026), vérifiée en ligne. |
 
 ---
@@ -178,6 +178,12 @@ Tout ce qui suit est en ligne et couvert par les tests automatiques (sauf mentio
 - **À vérifier sur ses appareils** : la synchro tablette ↔ téléphone sur une même classe modifiée des deux côtés ; le point de synchro ; « Quoi de neuf » qui s'affiche une seule fois ; l'appui long sur une carte.
 - **Laissé pour plus tard** : P5 sélection de plusieurs élèves dans Équipes ; P6 « Fin de séance » qui range aussi les outils du jour.
 
+### 5.0 sexies Fait en 2.9 (sa liste du 10/12) — à vérifier par lui
+- Écran stable, icônes, menus par onglet, évaluation, AS en cartes, Interclasses, Séance du jour, Jeux athlétiques, charte « nouvel outil » (CLAUDE.md) : voir README.
+- **Espace commun de l'équipe EPS** (`js/sync/team.js`) : **à régler par lui** dans Google Cloud (projet PEPS) : activer l'**API Google Picker**, créer une **clé d'API** limitée au site `https://pierrickchina.github.io/*` et à l'API Picker, puis la mettre dans `DEFAULT_PICKER_KEY` (ou Réglages › Sauvegarde). Il crée l'espace, invite ses collègues ; eux font « Rejoindre » et choisissent les 2 fichiers.
+- **À vérifier sur ses appareils** : le Sheet « PEPS Appels AS » refait après une synchro (mise à jour d'un Google Sheet par un CSV : non testable hors de son compte) ; l'ancre sous le doigt sur la tablette.
+- **Laissé pour plus tard** : la refonte complète de la Séance du jour (maquette refusée pour l'instant).
+
 ### 5.0 ter Pour la suite
 - Réglages modifiables en cours pour les outils qui ne l'ont pas encore (vérifier outil par outil).
 - Mode d'emploi court pour les collègues (une page, d'après la charte).
@@ -229,7 +235,7 @@ Tout ce qui suit est en ligne et couvert par les tests automatiques (sauf mentio
 npm install                       # une fois : eslint + playwright (dev seulement)
 npx playwright install chromium   # une fois : le navigateur des tests
 npm run serve                     # serveur local http://127.0.0.1:8765 (laisser tourner)
-npm test                          # 191 tests unitaires
+npm test                          # 194 tests unitaires
 node tests/e2e24.mjs              # un parcours (e2e, e2e2 … e2e24) ; npm run e2e = tous (≈ 5 min)
 npm run lint                      # ESLint
 node tools/harness.mjs shots both "strat|ct-"   # captures paysage + portrait des écrans filtrés

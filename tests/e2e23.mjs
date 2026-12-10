@@ -33,7 +33,7 @@ log('aucune animation de balayage à l\'arrivée sur un écran');
 
 // 2. Séance du jour : + Outil → Tables ; le raccourci ouvre l'outil en onglet temporaire
 await go('classPage', { id: ids.c, tab: 'today' }); await page.waitForSelector('.tdbar');
-assert.ok(await page.locator('.tdbar >> text=Fin de séance').count() && await page.locator('.tdbar >> text=Tirer au sort').count(), 'barre du bas');
+assert.ok(await page.locator('.tdbar >> text=Fin de séance').count() && await page.locator('.tdbar [aria-label="Tirer un élève au sort"]').count(), 'barre du bas');
 await page.click('.tdtool.add'); await page.click('.dlg .addtile >> text=Tables');
 await page.locator('.tdtool:not(.add)').first().click(); await page.waitForTimeout(300);
 let rt = await route();

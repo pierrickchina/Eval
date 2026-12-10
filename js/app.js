@@ -222,7 +222,7 @@ export function treeParent(r) {
   if (r.from === 'home') return { name: 'home', tab: 'tools' };
   return null;
 }
-const CARD_PARAM = { tables: 'sid', rings: 'sid', equipes: 'setId' };
+const CARD_PARAM = { tables: 'sid', rings: 'sid', equipes: 'setId', classPage: 'team' }; // 2.9 : classPage = équipe AS ouverte
 const SESSION_TOOLS = new Set(['terrains', 'kivaou', 'montee', 'vma']);
 export function back(fallback) {
   if (app.tabs && app.route.tab && app.route.tab !== app.tabs.first) { const { name, tab: _t, ...p } = app.route; go(name, p); return; }

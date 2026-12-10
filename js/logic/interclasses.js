@@ -48,6 +48,11 @@ export function mirrorSchedule(ts) {
  * Un seul terrain : les tournois alternent (1er tournoi d'abord) ; deux terrains : créneau par créneau.
  */
 export function rundown(rec) {
+  return numberRuns(rundown0(rec));
+}
+/** 2.9 : numéros de match 1, 2, 3… sur tout l'événement (les deux tournois en alternance), finales à part. */
+function numberRuns(out) { let g = 0; for (const x of out) x.n = x.m.phase === 'poule' || !x.m.phase ? ++g : x.n; return out; }
+function rundown0(rec) {
   const lists = rec.ts.map((t) => t.matches.slice().sort((x, y) => x.slot - y.slot || x.court - y.court).map((m, i) => ({ t, m, n: i + 1 })));
   const out = [];
   if (rec.ts[0]?.shared) {

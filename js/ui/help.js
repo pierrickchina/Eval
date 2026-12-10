@@ -2,23 +2,53 @@
 import { h, icon, openDialog } from './dom.js';
 import { TOOLS } from '../logic/activities.js';
 
-/** 2.8 (P4) · Premiers pas : la façon de se repérer dans PEPS, en 8 lignes (menu ☰ › Premiers pas). */
+/** Les repères de PEPS, en 8 lignes (bas de la Prise en main). */
 export const FIRST_STEPS = [
-  ['menu', '☰ ouvre le menu : vos classes, les outils libres, les réglages, et cette page.'],
+  ['menu', '☰ ouvre le menu : vos classes, les outils libres, l\'AS, les réglages.'],
   ['back', '← remonte d\'un niveau : carte → accueil de l\'outil → classe → accueil. Le bouton Précédent de la tablette fait pareil.'],
   ['calendar', 'Une classe : Carnet de bord (activités et outils), Séance du jour (appel, outils du jour), Notes, Résultats, Oublis.'],
-  ['plus', 'Un outil à cartes (Tournoi, Équipes, Mario Kart…) : 🏠 Accueil, la grande tuile « + Nouvelle… », puis une carte par séance. Il s\'ouvre sur la carte du jour.'],
+  ['plus', 'Un outil à cartes (Tournoi, Équipes, Mario Kart…) : 🏠 Accueil, la grande tuile « + Nouvelle… », puis une carte par séance.'],
   ['pin', '📌 « Ajouter à la séance » place l\'outil dans la Séance du jour, ou dans une séance de la séquence.'],
-  ['more', '⋮ en haut à droite : les actions de l\'outil, Réglages…, Aide. Un appui long sur une carte ouvre aussi son menu.'],
+  ['more', '⋮ en haut à droite : les actions de l\'écran (elles changent selon l\'onglet), Réglages…, Aide. Un appui long sur une carte ouvre aussi son menu.'],
   ['chrono', 'Un chrono ou un match qui tourne continue quand on quitte l\'écran : une pastille en bas permet d\'y revenir.'],
   ['cloud', 'Supprimer est immédiat, avec « Annuler » pendant 8 s. Le point en haut montre la synchro : vert = à jour, orange = à envoyer, gris = cette tablette seulement.'],
 ];
-export function showFirstSteps() {
-  openDialog({ title: 'Premiers pas', wide: true, body: h('ul', { class: 'firststeps' }, FIRST_STEPS.map(([ic, t]) => h('li', null, h('span', { class: 'fsico' }, icon(ic, 22)), h('span', null, t)))),
-    actions: [{ label: 'Compris', primary: true }] });
+/**
+ * 2.9 · Prise en main (nouveau collègue) : 3 étapes cochées au fur et à mesure, puis les repères.
+ * Au premier lancement sur une tablette vide, et dans Réglages › Général.
+ */
+export async function showPriseEnMain() {
+  const [{ app, go }, team] = await Promise.all([import('../app.js'), import('../sync/team.js')]);
+  const body = h('div', { class: 'pem' });
+  const dlg = openDialog({ title: 'Prise en main de PEPS', wide: true, body, actions: [{ label: 'Terminé', primary: true }] });
+  const step = (n, done, title, text, action) => h('li', { class: `pemstep ${done ? 'done' : ''}` },
+    h('span', { class: 'pemn' }, done ? '✓' : String(n)),
+    h('div', { class: 'pemt' }, h('b', null, title), h('span', { class: 'muted small' }, text)), done ? null : action);
+  const paint = () => {
+    const ctl = app.sync;
+    const connected = !!ctl?.connected, joined = !!team.teamOf(app.repo);
+    const hasClasses = app.repo.list('classes').some((c) => !c.as && !c.deleted);
+    const act = (label, fn) => h('button', { type: 'button', class: 'btn small primary', onClick: async () => { await fn(); paint(); } }, label);
+    body.replaceChildren(
+      h('ol', { class: 'pemsteps' },
+        step(1, connected, 'Se connecter à Google Drive', 'Avec votre compte Google : vos données sont sauvegardées dans votre Drive et suivent sur le téléphone.', act('Se connecter', () => ctl?.connect())),
+        step(2, joined, 'Rejoindre l\'équipe EPS', `Choisissez les 2 fichiers partagés par un collègue : « ${team.TEAM_FILE} » et « ${team.SHEET_NAME} ». L'AS et les raquettes deviennent communes.`,
+          connected ? act('Choisir les fichiers', async () => { try { await team.joinTeam(ctl); } catch (e) { const { toast } = await import('./dom.js'); toast(e.message, { ms: 9000 }); } }) : h('span', { class: 'muted small' }, 'après l\'étape 1')),
+        step(3, hasClasses, 'Importer vos classes', 'Pronote › liste des élèves › export CSV, puis Réglages › Classes › « Importer une classe ». Seuls le prénom et l\'initiale du nom sont gardés.',
+          act('Y aller', () => { dlg.close(); go('settings', { tab: 'classes' }); }))),
+      h('div', { class: 'ktitle', style: { margin: '14px 0 6px' } }, 'Les repères'),
+      h('ul', { class: 'firststeps' }, FIRST_STEPS.map(([ic, t]) => h('li', null, h('span', { class: 'fsico' }, icon(ic, 22)), h('span', null, t)))));
+  };
+  paint();
+  return dlg;
 }
 /** 2.8 (P3) · Quoi de neuf : 3 lignes, affichées une seule fois après la mise à jour. */
 export const WHATS_NEW = {
+  '2.9': [
+    'L\'écran ne bouge plus sous le doigt ; le menu ⋮ d\'une classe change selon l\'onglet ; on fait défiler vers le bas, jamais de côté.',
+    'AS : compétitions en cartes (« Handball minimes G »…) ; Interclasses : matchs numérotés 1, 2, 3… ; Séance du jour : tirage et chrono en petites icônes, « Refaire avec les présents ».',
+    'Équipe EPS : l\'AS et les raquettes peuvent être communes à tous les collègues, avec un Google Sheet des appels (Réglages › Sauvegarde).',
+  ],
   '2.8': [
     'Tous les outils se ressemblent : ← ramène à l\'accueil de l\'outil puis à la classe, et « + Nouvelle… » est une grande tuile en tête.',
     'Le temps continue quand on quitte l\'écran (table de marque, Mario Kart, Kabaddi), avec une pastille pour y revenir ; le point en haut montre la synchro.',
@@ -29,7 +59,7 @@ export function showWhatsNew(version) {
   const lines = WHATS_NEW[version];
   if (!lines) return;
   openDialog({ title: `Quoi de neuf dans PEPS ${version}`, body: h('ul', { class: 'helplist' }, lines.map((l) => h('li', null, l))),
-    actions: [{ label: 'Premiers pas', onClick: () => { setTimeout(showFirstSteps, 0); } }, { label: 'Compris', primary: true }] });
+    actions: [{ label: 'Compris', primary: true }] });
 }
 
 export function showHelp(type) {

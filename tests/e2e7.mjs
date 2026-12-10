@@ -14,11 +14,11 @@ let n = 0; const log = (m) => console.log(`✓ ${String(++n).padStart(2, '0')} $
 // 1. visite guidée sur installation vide
 await page.addInitScript(() => { try { localStorage.setItem('eps-skip-welcome', '1'); } catch {} });
 await page.goto(URL);
-await page.waitForSelector('.dlg h2:has-text("Bienvenue")');
-await page.click('.dlg >> text=Suivant'); await page.click('.dlg >> text=Suivant'); await page.click('.dlg >> text=Suivant');
-await page.click('.dlg >> text=Terminer');
+await page.waitForSelector('.pemstep'); // 2.9 : la Prise en main remplace la visite guidée
+assert.equal(await page.locator('.pemstep').count(), 3);
+await page.click('.dlg-foot >> text=Terminé');
 await page.waitForSelector('.empty h2');
-log('visite guidée à la première ouverture, 4 écrans');
+log('Prise en main à la première ouverture : 3 étapes');
 await page.goto(URL); // 1.13 : ouvrir l'appli (et non actualiser) part de l'accueil
 await page.waitForSelector('.empty h2');
 assert.equal(await page.locator('.dlg').count(), 0, 'plus de visite après coup');

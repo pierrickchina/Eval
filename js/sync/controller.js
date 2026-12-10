@@ -6,6 +6,7 @@ import { SyncEngine } from './engine.js';
 import { GoogleAuth, DriveApi, AuthError } from './drive.js';
 import { makeSafetyCopy } from '../ui/backup.js';
 import { emptyDuplicateAS } from '../logic/as.js';
+import { teamSync, teamOf } from './team.js';
 
 export class SyncController {
   constructor(repo) {
@@ -80,6 +81,8 @@ export class SyncController {
       if (!this.auth.hasValidToken()) await this.auth.token({ interactive: false }); // 2.5 : renouvellement silencieux
       // 2.5 : un élément modifié sur deux appareils est fusionné tout seul ; copie de sécurité juste avant
       const res = await this.engine.run({ beforeMerge: () => makeSafetyCopy('avant une fusion de synchronisation') });
+      // 2.9 : puis l'espace commun de l'équipe EPS (AS, raquettes) et le Sheet des appels
+      if (teamOf(this.repo)) { const t = await teamSync(this); if (t?.pulled) res.pulled += t.pulled; }
       // 2.7.1 : une AS vide créée sur un autre appareil avant sa première synchro est retirée (restaurable)
       for (const c of emptyDuplicateAS(this.repo.list('classes'))) await this.repo.remove('classes', c.id);
       this.setState(this.repo.pendingCount() ? 'pending' : 'synced');

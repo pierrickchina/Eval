@@ -120,8 +120,7 @@ log('historique/résumé dans le menu ⋮ de la fiche');
 await page.goBack(); await page.waitForSelector('table.grid');
 await page.click('.nm >> nth=0'); await page.click('.compcard >> nth=0 >> .lvrow.ec'); // note du prof pour Léa : en cours
 await page.goBack(); await page.waitForSelector('table.grid');
-await page.click('[aria-label="Options de l\'évaluation"]');
-await page.click('.popmenu >> text=Auto-évaluation');
+await page.click('.toolbar .seg >> text=Auto-évaluation'); // 2.9 : l'onglet remplace l'entrée du menu
 await page.click('.dlg-foot >> text=Passer en mode élève');
 await page.waitForSelector('.selflist');
 assert.equal(await route(), 'selfEval');

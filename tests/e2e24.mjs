@@ -1,5 +1,5 @@
 // Test 2.8 dans Chromium : navigation commune (carte → accueil de l'outil → classe), carte du jour, grande tuile,
-// pastille de synchro, ☰ › Premiers pas et taille du texte, appui long sur une carte, « Annuler » après suppression.
+// pastille de synchro, ☰ allégé, appui long sur une carte, « Annuler » après suppression.
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -70,15 +70,12 @@ await page.click('.toast >> text=Annuler'); await page.waitForTimeout(300);
 assert.equal(await page.locator('.sescard').count(), 2);
 log('« Annuler » : la séance revient');
 
-// 5. ☰ › Premiers pas, taille du texte
+// 5. 2.9 : ☰ allégé (ni taille du texte ni Premiers pas ; la taille reste dans Réglages › Général)
 await page.click('.menubtn'); await page.waitForSelector('.drawer');
-await page.click('.drwtext >> text=Grand'); await page.waitForFunction(() => document.documentElement.dataset.text === 'large');
-await page.click('.drwtext >> text=Normal'); await page.waitForFunction(() => document.documentElement.dataset.text === 'normal');
-log('☰ › Taille du texte : Grand puis Normal');
-await page.click('.drwitem >> text=Premiers pas'); await page.waitForSelector('.firststeps li');
-assert.equal(await page.locator('.firststeps li').count(), 8);
-await page.click('.dlg-foot >> text=Compris');
-log('☰ › Premiers pas : 8 lignes');
+assert.equal(await page.locator('.drawer .drwtext').count(), 0);
+assert.equal(await page.locator('.drawer >> text=Premiers pas').count(), 0);
+await page.keyboard.press('Escape'); await page.click('.drawerwrap', { position: { x: 1200, y: 400 } }).catch(() => {});
+log('☰ : ni taille du texte ni Premiers pas');
 
 // 6. « Quoi de neuf » : texte prêt pour cette version
 const wn = await page.evaluate(async () => { const m = await import('./js/ui/help.js'); return (m.WHATS_NEW[window.__APP_VERSION] || []).length; });

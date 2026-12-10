@@ -119,7 +119,7 @@ await page.click('.toolbar .seg >> text=Séquence'); await page.waitForSelector(
 log('Séquence : titre « Activité · niveau », une séance du plan ouvre l\'onglet Séances (et on revient au plan)');
 
 // 9. Réglages › Modèles : niveaux sans évaluation grisés, premier niveau évalué présélectionné
-await go('actModel', { act: 'Mario Kart' }); await page.waitForSelector('.actmodel .seg'); // grille du Projet EPS en 5e seulement
+await go('actModel', { act: 'Jeux athlétiques' }); await page.waitForSelector('.actmodel .seg'); // grille du Projet EPS en 5e seulement
 assert.equal(await page.locator('.actmodel .seg button.on').textContent(), '5e', 'premier niveau avec une évaluation');
 assert.ok(await page.locator('.actmodel .seg button.lvtab-6e.noeval').count(), '6e grisé');
 assert.ok(await page.locator('.actmodel .seg button.lvtab-3e.noeval').count(), '3e grisé');

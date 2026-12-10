@@ -83,3 +83,26 @@ test('Export tableur : un .xlsx valide (zip)', async () => {
   assert.equal(u[0], 0x50); assert.equal(u[1], 0x4b);
   assert.ok(b.size > 500);
 });
+
+test('2.9 · AS : fausses lignes ignorées à l\'import, nom d\'équipe automatique', () => {
+  const rows = [['Nom', 'Prénom', 'Classe', 'Catégorie', 'Activité'], ['Nom', 'Prénom', '', '', ''], ['DURAND', 'Léa', '5B', 'BF', 'Futsal']];
+  const L = AS.parseInscriptions(rows);
+  assert.equal(L.length, 1); assert.equal(L[0].first, 'Léa');
+  assert.ok(AS.isPlaceholder({ first: 'Prénom' })); assert.ok(!AS.isPlaceholder({ first: 'Léa' }));
+  assert.equal(AS.teamName({ ...AS.newTeam('Handball', 'M'), genre: 'G' }), 'Handball minimes G');
+  assert.equal(AS.teamName({ ...AS.newTeam('Futsal', 'M'), genre: 'F' }), 'Futsal minimes F');
+  assert.equal(AS.teamName({ name: 'Handball Minimes', sport: 'Handball', cat: 'M', genre: 'F' }), 'Handball minimes F'); // ancien nom automatique
+  assert.equal(AS.teamName({ name: 'Les Lions', sport: 'Handball', cat: 'M', genre: 'F' }), 'Les Lions');
+});
+
+test('2.9 · Sheet des appels AS : prénom + initiale, une colonne par jour, présent toute la journée', async () => {
+  const { appelRows, appelCsv } = await import('../js/sync/team.js');
+  const cls = { students: [{ id: 'a', first: 'Léa', initial: 'D', classe: '5B', main: 'Sport collectif', sec: ['Futsal'], active: true }, { id: 'b', first: 'Yan', initial: 'K', classe: '4A', main: 'Sport collectif', sec: ['Futsal'], active: true }, { id: 'p', first: 'Prénom', initial: 'N', active: true, main: 'Sport collectif', sec: ['Futsal'] }],
+    asAppels: [{ id: '1', date: '2026-12-09', sport: 'Futsal', cat: 'all', present: ['a'] }, { id: '2', date: '2026-12-09', sport: 'Futsal', cat: 'all', present: [] }, { id: '3', date: '2026-12-10', sport: 'Futsal', cat: 'all', present: ['b'] }] };
+  const R = appelRows(cls);
+  assert.deepEqual(R[0], ['Élève', 'Classe', '09/12/2026', '10/12/2026', 'Présences']);
+  assert.deepEqual(R[1], ['Léa D.', '5B', 'P', 'A', '1']); // présente au 1er appel du 9 : présente toute la journée
+  assert.deepEqual(R[2], ['Yan K.', '4A', 'A', 'P', '1']);
+  assert.equal(R.length, 3, 'la ligne « Prénom » n\'est pas reprise');
+  assert.match(appelCsv(cls), /^Élève,Classe,09\/12\/2026/);
+});

@@ -1302,8 +1302,8 @@ html, body { overflow: clip; } /* 2.5 : clip plutôt que hidden (n'empêche pas 
 @media (orientation: portrait) { .duathlon .scroll { overflow: auto; }
 .duimgs img { height: auto; } }
 .settings > .panel, .settings > section { break-inside: avoid; }
-@media (min-width: 1100px) { .settings.cols { column-count: 2; column-gap: 14px; max-width: none; }
-.settings.cols > * { display: inline-block; width: 100%; box-sizing: border-box; margin-top: 0; margin-bottom: 14px; } }
+@media (min-width: 1100px) { .settings.cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; align-items: start; align-content: start; max-width: none; } /* 2.9 : grille, on défile vers le bas */
+.settings.cols > * { width: 100%; box-sizing: border-box; margin-top: 0; margin-bottom: 14px; } }
 .tooltile.big { min-height: 112px; padding: 10px 12px; }
 .tooltile.big .tilehead > svg:first-child { padding: 7px; }
 .toolsec { margin: 10px 0 6px; }
@@ -2435,3 +2435,24 @@ html[data-gym="1"] .dlg .seg button.on, html[data-gym="1"] .field .seg button.on
 .rqfold.open svg { transform: rotate(180deg); }
 /* Texte qui s'adapte à son cadre (app.fitTexts) */
 .fit { min-width: 0; max-width: 100%; overflow: hidden; white-space: nowrap; }
+/* Évaluation : nom et date modifiables d'un toucher */
+.evedit { border: 0; background: none; font: inherit; color: inherit; padding: 0 2px; cursor: pointer; text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 4px; border-radius: 6px; }
+.evedit:active { background: color-mix(in srgb, currentColor 10%, transparent); }
+/* AS : inscrit sans doute importé par erreur (« Prénom ») */
+.asfake { font-size: 12px; font-weight: 700; color: #9a3412; background: #ffedd5; border-radius: 999px; padding: 1px 8px; justify-self: start; }
+/* Interclasses : le match suivant, en couleur douce (le match en cours reste en bleu) */
+.mrow.soon, .rscard.soon { border-color: color-mix(in srgb, var(--accent) 25%, var(--line)); box-shadow: inset 4px 0 0 color-mix(in srgb, var(--accent) 30%, transparent); background: color-mix(in srgb, var(--accent-soft) 35%, var(--panel)); opacity: 1; }
+.icrunrow.soon { border-left-width: 5px; border-color: color-mix(in srgb, var(--sd) 40%, var(--line)); }
+/* Séance du jour : compteurs discrets */
+.tdlist .tdcounts { gap: 4px; }
+.tdlist .tdcounts .tdc { padding: 1px 8px; font-size: 12px; font-weight: 500; }
+.tdlist .tdcounts .tdc b { font-size: 13px; }
+.tdteams .btn.small { margin-top: 8px; }
+/* Prise en main : 3 étapes cochées */
+.pemsteps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pemstep { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+.pemstep.done { background: color-mix(in srgb, #2e9b4f 8%, var(--panel)); }
+.pemn { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: var(--accent-soft); color: var(--accent-ink); }
+.pemstep.done .pemn { background: #2e9b4f; color: #fff; }
+.pemt { display: grid; gap: 2px; }
+@media (max-width: 599px) { .pemstep { grid-template-columns: 30px minmax(0, 1fr); } .pemstep > .btn, .pemstep > span:last-child { grid-column: 2; justify-self: start; } }

@@ -382,7 +382,7 @@ function resultsPanel(ctx, ts) {
   };
   // 2.7.1 : deux tournois sur un terrain → une seule colonne, en alternance (comme le Déroulé) ; classements séparés
   const mixedCol = () => h('section', { class: 'rs-col mixed' },
-    h('div', { class: 'rs-grid scroll', 'data-keep': 'rs-mixed' }, rundown({ ts }).map(({ t, m, n }) => card(t, m, labOf(m, n), tnTag(t)))));
+    h('div', { class: 'rs-grid scroll', 'data-keep': 'rs-mixed' }, ((runs) => { const live = runs.filter(({ m }) => !m.done && m.a && m.b); return runs.map(({ t, m, n }) => { const c = card(t, m, labOf(m, n), tnTag(t)); if (live[1]?.m === m) c.classList.add('soon'); return c; }); })(rundown({ ts }))));
   const nowCard = h('div', { class: 'tn-card rs-now' }, h('div', { class: 'tn-cardhead' }, h('b', null, 'À jouer')),
     nows.some(([, m]) => m) ? nows.filter(([, m]) => m).map(([t, m]) => h('button', { type: 'button', class: `rs-nowbtn ${ts.length > 1 ? `side-${t.side}` : ''}`, onClick: () => resultDialog(ctx, t, m) },
       ts.length > 1 ? h('small', null, t.label || t.name) : null,
@@ -570,9 +570,11 @@ function mrow(ctx, t, m, lab, cur, tag = null) {
 }
 /** 2.7.1 · Deux tournois sur un terrain : une seule liste, en alternance (comme le Déroulé). */
 function mixedList(ctx, ts) {
-  const cur = new Set(ts.map((t) => currentOf(t, 0)?.id).filter(Boolean));
   const runs = rundown({ ts });
-  const rows = runs.map(({ t, m, n }) => mrow(ctx, t, m, m.phase === 'finale' ? 'F' : m.phase === 'petite' ? 'PF' : String(n), cur, tnTag(t)));
+  // 2.9 : un seul match en cours (bleu) ; le suivant, discret
+  const live = runs.filter(({ m }) => !m.done && m.a && m.b);
+  const cur = new Set(live[0] ? [live[0].m.id] : []);
+  const rows = runs.map(({ t, m, n }) => { const row = mrow(ctx, t, m, m.phase === 'finale' ? 'F' : m.phase === 'petite' ? 'PF' : String(n), cur, tnTag(t)); if (live[1]?.m === m) row.classList.add('soon'); return row; });
   const list = h('div', { class: 'tn-list scroll mixed', 'data-keep': 'tlist-mixed' }, rows);
   return scrollToCur(list, 'mixed', runs.find(({ m }) => cur.has(m.id))?.m);
 }

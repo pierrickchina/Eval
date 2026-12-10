@@ -55,7 +55,7 @@ await page.click(`.tdst[data-sid="${ids.s[1]}"]`); await page.click(`.tdst[data-
 assert.match(await page.textContent(`.tdst[data-sid="${ids.s[0]}"]`), /Absent/);
 assert.match(await page.textContent(`.tdst[data-sid="${ids.s[1]}"]`), /Inapte/);
 assert.match(await page.textContent('.tdcounts'), /6 Présents.*1 Absent.*1 Inapte/);
-for (let i = 0; i < 6; i++) { await page.click('.tdb-draw .btn'); const nm = await page.textContent('.tdb-name'); assert.ok(!/^(Ali|Bea)$/.test(nm.trim()), 'jamais un absent ou un dispensé'); }
+for (let i = 0; i < 6; i++) { await page.click('.tdb-draw .iconbtn'); const nm = await page.textContent('.tdb-name'); assert.ok(!/^(Ali|Bea)$/.test(nm.trim()), 'jamais un absent ou un dispensé'); }
 assert.match(await page.textContent('.tdteams'), /Équipe 1/);
 log('séance du jour : présent → absent → dispensé, compteurs, tirage parmi ceux qui pratiquent, dernières équipes');
 
@@ -123,15 +123,15 @@ await page.click('.vmares th:has-text("VMA")'); assert.equal(await firstName(), 
 log('Résultats : Test VMA (palier, VMA, distance), tri par colonne (2e toucher = ordre inverse)');
 
 // 10. Export des notes (CSV)
-await page.evaluate(async (ids) => { const r = window.__app.repo; await r.save('evaluations', { id: 'ev1', classId: ids.c, activityId: ids.du, title: 'Duathlon', date: '2026-11-20', model: { activity: 'Duathlon', competences: [{ id: 'k', name: 'K', max: 20, levels: [] }] }, cells: {}, statuses: {}, createdAt: Date.now(), updatedAt: Date.now() }); }, ids);
-const [dl] = await Promise.all([page.waitForEvent('download'), (async () => { await page.click('[aria-label="Options de la classe"]'); await page.click('.popmenu >> text=Exporter les notes (CSV)'); })()]);
+await page.evaluate(async (ids) => { const r = window.__app.repo; await r.save('evaluations', { id: 'ev1', classId: ids.c, activityId: ids.du, title: 'Duathlon', date: '2026-11-20', students: [], model: { activity: 'Duathlon', competences: [{ id: 'k', name: 'K', max: 20, levels: [] }] }, cells: {}, statuses: {}, createdAt: Date.now(), updatedAt: Date.now() }); }, ids);
+const [dl] = await Promise.all([page.waitForEvent('download'), (async () => { await page.click('.toolbar .seg >> text=Notes'); await page.click('[aria-label="Options de la classe"]'); await page.click('.popmenu >> text=Exporter les notes (CSV)'); })()]);
 assert.match(dl.suggestedFilename(), /notes-4e-A\.csv/);
 log('export des notes : fichier CSV de la classe');
 
 // 11. Actualiser = même écran
 await go('arbitre', { from: 'classPage', classId: ids.c, scope: 'act', actId: ids.bx }); await page.waitForSelector('.argrid');
 await page.reload(); await page.waitForSelector('.argrid');
-await page.click('[aria-label="Retour"]'); await page.waitForSelector('[aria-label="Options de la classe"]');
+await page.click('[aria-label="Retour"]'); await page.waitForFunction(() => window.__app.route.name === 'classPage'); // 2.9 : le menu ⋮ dépend de l'onglet
 log('actualiser : on reste sur le même écran, et Retour garde son historique');
 
 // 12. Écrans sans défilement de page (1280 × 800)

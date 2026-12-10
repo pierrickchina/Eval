@@ -25,6 +25,18 @@ L'installation en PWA, le mode hors connexion et la connexion Google exigent une
 
 Netlify, Cloudflare Pages ou tout hébergement statique HTTPS conviennent aussi.
 
+### Nouveautés de la version 2.9 (écran stable, menus par onglet, espace commun de l'équipe EPS)
+- **Écran stable sous le doigt** : ce qu'on touche ne bouge plus (compteurs à place fixe, liste « À surveiller » des raquettes repliée, textes des cases qui rétrécissent au lieu de déborder) ; on fait défiler vers le bas, jamais de côté.
+- **Icônes retouchées** (accueil, raquette, montée de niveau, zones de chute, circuit = haltère, terrain, sifflet, équipes, baguette).
+- **Menus** : ☰ sans « Taille du texte » ni « Premiers pas » ; le ⋮ d'une classe change selon l'onglet (Carnet de bord : la classe ; Séance du jour : l'appel ; Notes / Résultats : leurs exports ; Oublis : remise à zéro confirmée). Plus d'export des présences (Pronote s'en charge).
+- **Évaluation** : on touche le nom ou la date pour les changer ; l'onglet « Mode élèves » s'appelle « Auto-évaluation » ; équipes et groupes de niveau se créent dans l'outil Équipes de l'activité (ajouté au carnet au besoin). Notes : « Année entière » d'office.
+- **Bibliothèque** : la grille Mario Kart est celle de l'activité « Jeux athlétiques » (l'outil garde son nom).
+- **AS** : l'import ignore les fausses lignes (« Prénom », « Nom ») et signale « À vérifier » celles déjà présentes ; Compétitions en cartes, nom automatique « Handball minimes G », une équipe ouverte = un onglet.
+- **Interclasses** : matchs numérotés 1, 2, 3… sur tout l'événement ; seul le match en cours est en bleu, le suivant en couleur douce.
+- **Séance du jour** : tirage et chrono en petites icônes, « Refaire avec les présents » dans Dernières équipes, compteurs discrets.
+- **Équipe EPS** (Réglages › Sauvegarde) : inscrits AS, équipes de compétition, appels AS et raquettes communs à tous les collègues (fichier « PEPS équipe.json » partagé), avec le Google Sheet « PEPS Appels AS » (une ligne par élève, une colonne par jour, P / A ; présent à un appel du jour = présent toute la journée).
+- **Prise en main** pour un nouveau collègue : se connecter à Drive, rejoindre l'équipe, importer ses classes, puis les repères.
+
 ### Nouveautés de la version 2.8 (relecture et harmonisation)
 - **Tous les outils se ressemblent** : ← remonte d'un niveau (carte → accueil de l'outil → classe → accueil) ; un outil s'ouvre sur la carte du jour, sinon sur son accueil ; la grande tuile « + Nouvelle… » est toujours en tête, même quand c'est vide.
 - **Le temps continue** quand on quitte la table de marque, Mario Kart ou Kabaddi, avec une pastille pour y revenir (seul le Test VMA demande confirmation).
