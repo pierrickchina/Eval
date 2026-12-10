@@ -79,7 +79,7 @@ export async function downloadBackup() {
   toast('Sauvegarde téléchargée.');
 }
 
-// ---------- Copies de sécurité internes (2.3 : les 3 dernières, avant chaque mise à jour ou « Remplacer tout ») ----------
+// ---------- Copies de sécurité internes (2.3 ; 2.8 : 3 « avant une fusion » + 3 autres : mise à jour, « Remplacer tout »…) ----------
 // Gardées seulement dans cet appareil (jamais dans les sauvegardes partagées).
 const KEEP = 3;
 export function safetyList() {
@@ -88,8 +88,11 @@ export function safetyList() {
   const one = app.repo.getMeta('safetyBackup', null); // ancienne copie unique (≤ 2.2)
   return one?.data ? [one] : [];
 }
+// 2.8 : les copies « avant une fusion » (fréquentes) ne chassent plus les autres : 3 de chaque sorte
+const isMerge = (b) => /fusion/.test(b.reason || '');
 export async function makeSafetyCopy(reason) {
-  const list = [{ at: Date.now(), reason, data: app.repo.exportAll() }, ...safetyList()].slice(0, KEEP);
+  const all = [{ at: Date.now(), reason, data: app.repo.exportAll() }, ...safetyList()];
+  const list = [...all.filter(isMerge).slice(0, KEEP), ...all.filter((b) => !isMerge(b)).slice(0, KEEP)].sort((a, b) => b.at - a.at);
   await app.repo.setMeta('safetyBackups', list);
   await app.repo.removeMeta?.('safetyBackup');
 }

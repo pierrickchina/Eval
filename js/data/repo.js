@@ -50,6 +50,8 @@ export class Repo {
     let p;
     try { p = Promise.resolve(fn()); } catch (e) { p = Promise.reject(e); }
     this._queue = this._queue.then(() => p, () => p).catch(() => {});
+    // 2.8 : un enregistrement raté (mémoire pleine, navigation privée…) est signalé au lieu d'être perdu en silence
+    p.catch((e) => { console.error('Enregistrement impossible :', e); this.onWriteError?.(e); });
     return p;
   }
   flush() { return this._queue; }

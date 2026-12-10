@@ -106,3 +106,13 @@ test('la version commune est gardée dans l\'appareil (relue au redémarrage), j
   assert.ok(!JSON.stringify(drive.data).includes('ancestors'));
   assert.ok(!('ancestors' in again.repo.exportAll()));
 });
+
+test('enregistrement raté : signalé au lieu d\'être perdu en silence', async () => {
+  const store = new MemStore(); const repo = new Repo(store); await repo.init();
+  const seen = []; repo.onWriteError = (e) => seen.push(e.message);
+  store.put = async () => { throw new Error('QuotaExceededError'); };
+  await repo.save('classes', { id: 'c9', name: 'X' }).catch(() => {});
+  await repo.flush(); await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(seen, ['QuotaExceededError']);
+  assert.equal(repo.get('classes', 'c9').name, 'X', 'la donnée reste à l\'écran');
+});
