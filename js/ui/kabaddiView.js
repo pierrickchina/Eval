@@ -109,12 +109,12 @@ registerView('kabaddi', (r) => {
         h('div', { class: `kbclock ${left <= 20000 ? 'warn' : ''}` }, h('b', null, clockText(Math.max(0, left), false)),
           btn(running ? 'Pause' : left <= 0 ? 'Fini' : KB.elapsedMs(a) ? 'Reprendre' : 'Départ', { icon: running ? 'pause' : 'play', cls: `kbgo ${running ? '' : 'primary'}`, disabled: left <= 0,
             onClick: () => apply(() => clk.toggle(a.clock), 'change') })),
-        h('div', { class: 'kbscore' }, String(KB.scoreOf(a)), h('small', null, 'pts'))),
+        h('div', { class: 'kbscore fit' }, String(KB.scoreOf(a)), h('small', null, 'pts'))),
       h('div', { class: 'kbplayers' }, att.players.map((p) => {
         const val = KB.playerValue(a, p.n);
         const n = a.events.filter((e) => e.player === p.n).length;
         return h('button', { type: 'button', class: `kbp ${val === 10 ? 'ten' : ''}`, onClick: () => apply(() => KB.tapPlayer(a, p.n)) },
-          h('span', { class: 'kbhand' }, icon('hand', 20)), h('span', { class: 'kbn' }, `${p.n}${p.n === 1 ? ' (cap.)' : ''}`), h('span', { class: 'kbname' }, p.name || `Joueur ${p.n}`), h('b', null, `+${val}`), n ? h('i', null, `${n} élim.`) : null);
+          h('span', { class: 'kbhand' }, icon('hand', 20)), h('span', { class: 'kbn' }, `${p.n}${p.n === 1 ? ' (cap.)' : ''}`), h('span', { class: 'kbname fit' }, p.name || `Joueur ${p.n}`), h('b', { class: 'fit' }, `+${val}`), n ? h('i', null, `${n} élim.`) : null);
       })),
       h('div', { class: 'kbteam' },
         btn('Ace +1000', { icon: 'bolt', cls: 'kbace', disabled: KB.countOf(a, 'ace') > 0, onClick: () => apply(() => KB.addAce(a), 'change') }),

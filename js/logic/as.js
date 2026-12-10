@@ -102,6 +102,8 @@ export function asPresence(cls, sid) {
 const yes = (v) => /^(true|vrai|oui|x|1|✓)$/i.test(String(v || '').trim());
 /** rows : lignes du tableur (1re = titres). Garde prénom + initiale, classe, catégorie, activité, droit à l'image, diplômes.
  *  Ignore téléphone, date de naissance, paiement, liste de diffusion, maillots. */
+/** 2.9 : fausse ligne (titre recopié, exemple « Prénom Nom ») : ni ajoutée à l'import, ni comptée. */
+export const isPlaceholder = (s) => /^(pr[ée]nom|nom|[ée]l[èe]ve|exemple|x+)$/i.test(String(s.first || '').trim()) || /^(nom|n)$/i.test(String(s.nom || '').trim());
 export function parseInscriptions(rows) {
   const hi = rows.findIndex((r) => r.some((c) => /^pr[ée]nom/i.test(String(c).trim())) && r.some((c) => /^nom$/i.test(String(c).trim())));
   if (hi < 0) throw new Error('Colonnes « Nom » et « Prénom » introuvables : choisissez l\'onglet des inscriptions.');
@@ -111,7 +113,7 @@ export function parseInscriptions(rows) {
   const out = [];
   for (const r of rows.slice(hi + 1)) {
     const first = String(r[iP] || '').trim(), nom = String(r[iN] || '').trim();
-    if (!first || !nom) continue;
+    if (!first || !nom || isPlaceholder({ first, nom })) continue; // 2.9 : lignes d'en-tête répétées ou d'exemple
     const cat = String(r[iCat] || '').trim().toUpperCase();
     const gender = /^[BM]F$/.test(cat) ? 'F' : /^[BM]G$/.test(cat) ? 'G' : undefined;
     const act = String(r[iA] || '').trim();
@@ -152,7 +154,16 @@ export const REPAS = {
   done: 'les élèves déjeunent avant de partir.',
   none: '',
 };
-export const newTeam = (sport = 'Handball', cat = 'all') => ({ id: uid(), name: `${sport} ${CATS[cat] || ''}`.trim(), sport, cat, genre: 'G', date: '', lieu: '',
+/** 2.9 : nom d'une équipe d'après le sport, la catégorie et le genre : « Handball minimes G », « Futsal minimes F ». */
+export function autoTeamName(t) {
+  return [t.sport && t.sport !== 'Sport collectif' ? t.sport : 'Équipe', t.cat && CATS[t.cat] ? CATS[t.cat].toLowerCase() : null, t.genre === 'X' ? 'mixte' : t.genre || null].filter(Boolean).join(' ');
+}
+/** Nom affiché : celui écrit par l'enseignant, sinon le nom automatique (les anciens noms « Handball Minimes » suivent aussi). */
+export function teamName(t) {
+  const legacy = `${t.sport || ''} ${CATS[t.cat] || ''}`.trim();
+  return t.name && t.name !== legacy && t.name !== 'Équipe' ? t.name : autoTeamName(t);
+}
+export const newTeam = (sport = 'Handball', cat = 'all') => ({ id: uid(), name: '', sport, cat, genre: 'G', date: '', lieu: '',
   rdvLieu: 'devant le collège au Pré-Saint-Gervais', rdv: '', repas: 'both', repasLieu: '', retour: '', materiel: 'la tenue de sport, des baskets d\'intérieur et une bouteille d\'eau', members: [], createdAt: now() });
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];

@@ -31,7 +31,7 @@ const DANSE_SPEC = (critique) => critique
 
 /** Grilles : [activité, niveau, compétences]. */
 const GRIDS = [
-  ['Mario Kart', '5e', [
+  ['Jeux athlétiques', '5e', [ // grille des jeux athlétiques façon Mario Kart (l'outil garde le nom Mario Kart)
     c('L\'observateur attentif et bienveillant', 'Savoir tenir un rôle pour favoriser la performance de mes camarades. AFC 4 : Assumer les rôles de chronométreur et d\'observateur.', 4,
       ['Je ne suis pas au bon endroit, je discute avec mes amis. J\'insulte, crie ou déconcentre les athlètes. Je n\'investis pas le rôle attribué.', 'Je suis au bon endroit, mais je n\'ai pas totalement compris mon rôle. J\'investis le rôle, mais je ne me mets pas au service des athlètes.', 'J\'ai compris tous les rôles, je suis attentif et pertinent sur le rôle attribué. Je suis neutre et au service des athlètes. Je fluidifie l\'organisation de la course et du cours.', 'Idem A. J\'encourage les athlètes sans rancune, pour les aider et les motiver.']),
     c('L\'athlète discipliné', 'Savoir respecter les règles dans un jeu, une course. D3 : Comprendre, respecter et faire respecter règles et règlements.', 4,
@@ -220,6 +220,8 @@ function buildLevels(comp, defaultLevels, step) {
 }
 
 const slug = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-');
+// 2.9 : identifiants inchangés quand une activité est renommée (« Mario Kart » → « Jeux athlétiques »)
+const libKey = (a) => ({ 'Jeux athlétiques': 'mario-kart' })[a] || slug(a);
 
 /** Modèles de la bibliothèque, au format de l'appli (un modèle par activité, un tableau par niveau). */
 export function libraryModels({ uid, defaultLevels, step = 0.5 }) {
@@ -227,10 +229,10 @@ export function libraryModels({ uid, defaultLevels, step = 0.5 }) {
   for (const [activity, lv, comps] of GRIDS) {
     const level = lv.replace('!', ''), noScore = lv.endsWith('!'); // « 6e! » : grille sans note
     // identifiants fixes : deux tablettes synchronisées n'installent pas deux fois la même grille
-    if (!byAct.has(activity)) byAct.set(activity, { id: `lib-${slug(activity)}`, name: 'Projet EPS', activity, levels: {}, library: LIBRARY_TAG, libraryVersion: LIBRARY_VERSION, createdAt: Date.now() });
+    if (!byAct.has(activity)) byAct.set(activity, { id: `lib-${libKey(activity)}`, name: 'Projet EPS', activity, levels: {}, library: LIBRARY_TAG, libraryVersion: LIBRARY_VERSION, createdAt: Date.now() });
     byAct.get(activity).levels[level] = {
       ...(noScore ? { noScore: true } : {}),
-      competences: comps.map((x, i) => ({ id: `lib-${slug(activity)}-${level}-${i + 1}`, name: x.name, afc: x.afc, max: x.max, coef: 1, levels: buildLevels(x, defaultLevels, step), ...(x.perf ? { perf: x.perf } : {}) })),
+      competences: comps.map((x, i) => ({ id: `lib-${libKey(activity)}-${level}-${i + 1}`, name: x.name, afc: x.afc, max: x.max, coef: 1, levels: buildLevels(x, defaultLevels, step), ...(x.perf ? { perf: x.perf } : {}) })),
     };
   }
   return [...byAct.values()];
@@ -246,13 +248,15 @@ const DUA_V1 = { '4e': 'Athlète compétent (course):8|Athlète compétent (lanc
 export async function upgradeLibrary(repo, opts) {
   const from = repo.getMeta('libraryVersion', 0) || 0;
   const out = { updated: [], pending: [] };
+  // 2.9 : l'activité « Mario Kart » de la bibliothèque s'appelle « Jeux athlétiques » (même grille, même identifiant)
+  for (const m of repo.list('models').filter((x) => x.library === LIBRARY_TAG && x.activity === 'Mario Kart')) { m.activity = 'Jeux athlétiques'; await repo.save('models', m); }
   if (!from || from >= LIBRARY_VERSION) return out;
   for (const m of repo.list('models').filter((x) => x.library === LIBRARY_TAG)) {
     if (m.activity === 'Duathlon') {
       const untouched = ['4e', '3e'].every((lv) => !m.levels[lv] || sig(m.levels[lv].competences) === DUA_V1[lv]);
       if (untouched) { await repo.save('models', originalOf(m, opts)); out.updated.push(m.activity); } else out.pending.push(m);
     }
-    if (m.activity === 'Mario Kart') {
+    if (m.activity === 'Jeux athlétiques') {
       const comp = m.levels['5e']?.competences.find((x) => x.name === 'Le groupe performant');
       if (comp && !comp.perf) { comp.perf = { type: 'mklaps' }; await repo.save('models', m); }
     }

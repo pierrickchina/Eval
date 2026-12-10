@@ -20,7 +20,7 @@ test('bibliothèque : chaque grille totalise 20 et suit les points du projet', (
   const ct = lib().find((m) => m.activity === 'Circuit training').levels['3e'].competences[0];
   assert.deepEqual(ct.levels.map((l) => l.value), [0, 2, 3, 5]);
   for (const l of ct.levels) assert.equal(levelForScore(ct, l.value), l.key, `${l.key} cohérent`);
-  const mk = lib().find((m) => m.activity === 'Mario Kart');
+  const mk = lib().find((m) => m.activity === 'Jeux athlétiques');
   assert.deepEqual(Object.keys(mk.levels), ['5e']);
   assert.equal(mk.levels['5e'].competences.length, 5);
   assert.deepEqual(Object.keys(lib().find((m) => m.activity === 'Boxe française').levels), ['3e']);

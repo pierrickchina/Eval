@@ -17,7 +17,7 @@ import {
 import { EvalSession } from '../logic/history.js';
 import { studentHistoryDialog } from './historyView.js';
 import { duplicateDialog } from './home.js';
-import { setsForEvaluation, copyIntoEvaluation, syncLinkedTeams } from './teamsView.js';
+import { setsForEvaluation, copyIntoEvaluation, syncLinkedTeams, createSetForEvaluation } from './teamsView.js';
 import { studentSummaryDialog } from './summaryView.js';
 import { printEvaluation } from './printView.js';
 import { startSelfEval } from './selfEval.js';
@@ -75,22 +75,19 @@ function topbar() {
   const ev = V.ev;
   // Options rarement utilisées : regroupées derrière un seul bouton « ⋮ » pour garder la page lisible
   const more = toolMenu({ label: 'Options de l\'évaluation', items: [
-    { label: 'Nom de l\'évaluation…', onClick: titleDialog },
-    { label: `Date : ${fmtDate(ev.date)}…`, onClick: dateDialog },
     { label: 'Équipes et groupes de niveau…', onClick: groupsDialog },
     { label: 'Ajouter un élève…', onClick: addStudentDialog },
     { label: 'Dupliquer…', onClick: () => duplicateDialog(ev) },
     { label: 'Imprimer / exporter en PDF', onClick: () => printEvaluation(ev) },
     { label: 'Proposer les notes d’après les brouillons', onClick: () => { let n = 0; act('Propositions', (x) => { n = proposeAll(x); return n; }); toast(n ? `${n} note${n > 1 ? 's' : ''} proposée${n > 1 ? 's' : ''} (non validées) : vérifiez puis validez.` : 'Aucune case vide avec des brouillons.'); } },
-    '-',
-    { label: 'Auto-évaluation des élèves…', onClick: () => startSelfEval(ev) }],
+  ],
   danger: [{ label: 'Supprimer l\'évaluation…', danger: true, onClick: deleteThis }],
   help: 'evaluation' });
   return h('div', { class: 'topbar' },
     iconBtn('back', 'Retour', () => { V.sel = null; const r = app.route; navBack(() => (r.from === 'classPage' && r.classId ? go('classPage', { id: r.classId }) : go('home'))); }, '', { 'data-back': '1' }),
     h('div', { class: 'grow evtitle' },
-      h('h1', null, `${ev.classInfo.name} · ${evTitle(ev)}`),
-      h('div', { class: 'sub' }, `${ev.model.name} — ${ev.students.length} élèves — ${fmtDate(ev.date)}`)),
+      h('h1', null, `${ev.classInfo.name} · `, h('button', { type: 'button', class: 'evedit', title: 'Renommer l\'évaluation', onClick: titleDialog }, evTitle(ev))), // 2.9 : toucher le nom pour le changer
+      h('div', { class: 'sub' }, `${ev.model.name} — ${ev.students.length} élèves — `, h('button', { type: 'button', class: 'evedit', title: 'Changer la date', onClick: dateDialog }, fmtDate(ev.date)))),
     iconBtn('undo', V.sess.canUndo ? `Annuler : ${V.sess.undoLabel}` : 'Annuler', undo, 'boxed', { disabled: !V.sess.canUndo }),
     iconBtn('redo', V.sess.canRedo ? `Rétablir : ${V.sess.redoLabel}` : 'Rétablir', redo, 'boxed', { disabled: !V.sess.canRedo }),
     more);
@@ -135,7 +132,7 @@ function tableMode() {
   // 2.2 : plus d'onglets de tri ; on trie avec la flèche de « Élève » ou en touchant le titre d'une colonne
   const toolbar = h('div', { class: 'toolbar' },
     // 2.6 : les modes importants en onglets (le mode élèves n'exige le code qu'après la 1re auto-évaluation validée)
-    kseg([['table', 'Saisie'], ['self', 'Mode élèves']], 'table', (k) => { if (k === 'self') startSelfEval(ev); }),
+    kseg([['table', 'Saisie'], ['self', 'Auto-évaluation']], 'table', (k) => { if (k === 'self') startSelfEval(ev); }),
     ev.groups.length ? h('select', { 'aria-label': 'Filtrer', value: V.filter ? `${V.filter.type}:${V.filter.id}` : '', onChange: (e) => {
       const [t, i] = e.target.value.split(':'); V.filter = t ? { type: t, id: i } : null; render(); } },
     h('option', { value: '' }, 'Tous les élèves'),
@@ -261,7 +258,7 @@ function draftBtn(sid, cid, l, cell) {
   const n = (cell?.obs || []).filter((k) => k === l.key).length;
   return h('button', { type: 'button', class: `lvdraft ${l.key}`, 'aria-label': `Noter une observation « ${l.label} » (brouillon)`, title: `Observation « ${l.label} » (brouillon, sans placer l'élève)`,
     onClick: (e) => { e.stopPropagation(); act('Observation', (x) => addObs(x, sid, cid, l.key)); } },
-  `+ ${l.symbol}`, n ? h('b', { class: 'cnt' }, n) : null);
+  `+ ${l.symbol}`, h('b', { class: `cnt ${n ? '' : 'zero'}` }, n)); // 2.9 : compteur toujours là (place réservée)
 }
 
 /** Ligne des observations déjà notées : toucher un symbole le retire. */
@@ -279,12 +276,10 @@ function obsRow(sid, cid, cell, extra = null) {
   // 2.2 : la ligne garde sa place même vide, pour que le panneau ne change pas de hauteur
   if (!obs.length) return h('div', { class: 'obsrow empty' }, h('span', { class: 'muted small' }, 'Brouillon : aucun symbole'));
   const c = obsCounts(obs);
-  const summary = LEVELS.filter((l) => c[l.key]).map((l) => `${c[l.key]} ${l.symbol}`).join('  ');
   return h('div', { class: 'obsrow' },
     h('span', { class: 'muted small' }, 'Brouillon : '),
-    obs.map((k, i) => h('button', { type: 'button', class: `obschip ${k}`, 'aria-label': `Retirer l'observation ${levelInfo(k).label}`, title: 'Toucher pour retirer',
-      onClick: () => act('Observation retirée', (x) => removeObs(x, sid, cid, i)) }, levelInfo(k).symbol)),
-    h('span', { class: 'muted small' }, `= ${summary}`), extra);
+    LEVELS.filter((l) => c[l.key]).map((l) => h('button', { type: 'button', class: `obschip ${l.key}`, 'aria-label': `Retirer une observation ${l.label}`, title: 'Toucher pour en retirer une',
+      onClick: () => act('Observation retirée', (x) => removeObs(x, sid, cid, obs.lastIndexOf(l.key))) }, `${l.symbol} ×${c[l.key]}`)), extra);
 }
 
 /** Rappel de l'auto-évaluation de l'élève (grisé, italique) : jamais comptée dans la note. */
@@ -470,7 +465,7 @@ function compCard(s, c) {
           h('span', { class: 'crit' }, d.text || h('span', { class: 'muted' }, 'Critère non renseigné'))),
         // petit bouton brouillon, discret (usage principal : vue tableau)
         h('button', { type: 'button', class: `lvdraft side ${l.key}`, 'aria-label': `Noter une observation « ${l.label} » (brouillon)`, title: 'Observation brouillon (ne place pas l\'élève)',
-          onClick: () => act('Observation', (e) => addObs(e, s.id, c.id, l.key)) }, `+${l.symbol}`, n ? h('b', { class: 'cnt' }, n) : null));
+          onClick: () => act('Observation', (e) => addObs(e, s.id, c.id, l.key)) }, `+${l.symbol}`, h('b', { class: `cnt ${n ? '' : 'zero'}` }, n)));
     }),
     obsRow(s.id, c.id, cell),
     c.perf ? perfRow(s, c, cell) : null,
@@ -592,8 +587,13 @@ function groupsDialog() {
         onChange: (e) => act2('Affectation', (x) => assignGroup(x, s.id, type, e.target.value || null)) },
       h('option', { value: '' }, '—'), gs.map((g) => h('option', { value: g.id }, g.name)));
     };
+    const make = (kind) => async () => { const r = await createSetForEvaluation(ev, kind); if (!r) return; closeTopDialog(); go('equipes', { from: 'classPage', classId: r.cls.id, scope: 'act', actId: r.act.id, setId: r.set.id, direct: 1 }); };
     body.replaceChildren(
-      h('p', { class: 'muted small', style: { margin: 0 } }, 'Les groupes de niveau n\'existent que dans cette évaluation.'),
+      // 2.9 : les équipes et les groupes de niveau se font dans l'outil Équipes de l'activité, puis suivent ici
+      h('div', { class: 'row wrap' },
+        btn('Créer les équipes dans l\'outil Équipes', { icon: 'teams', cls: 'soft', onClick: make('equipes') }),
+        btn('Créer les groupes de niveau dans l\'outil Équipes', { icon: 'teams', cls: 'soft', onClick: make('groupes') })),
+      ev.levelSet ? h('p', { class: 'muted small', style: { margin: 0 } }, `Groupes de niveau : « ${ev.levelSet.name} » (outil Équipes), mis à jour automatiquement.`) : null,
       h('div', { class: 'row wrap', style: { alignItems: 'stretch' } },
         h('div', { style: { flex: '1 1 300px' } }, linked ? teamSection() : section('team', 'Équipes', 'une équipe')),
         h('div', { style: { flex: '1 1 300px' } }, section('level', 'Groupes de niveau', 'un groupe de niveau'))),

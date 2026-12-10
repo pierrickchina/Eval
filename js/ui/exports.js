@@ -30,7 +30,7 @@ export async function shareXlsx(filename, sheets) {
 
 const students = (cls) => cls.students.filter((s) => s.active !== false).sort((a, b) => collator.compare(studentLabel(a), studentLabel(b)));
 
-/** Tout ce qui se lit en tableau dans une classe : notes, présences, puis les résultats de chaque activité. */
+/** Tout ce qui se lit en tableau dans une classe : notes, bilans de séance, résultats (2.9 : sans les présences, Pronote fait foi). */
 export function classSheets(cls) {
   const list = students(cls);
   const sheets = [];
@@ -40,13 +40,10 @@ export function classSheets(cls) {
     sheets.push({ name: 'Notes', rows: [['Élève', ...evs.map((e) => `${e.title || e.model?.activity || 'Évaluation'}${e.date ? ` (${fmtDate(e.date)})` : ''}`)],
       ...list.map((s) => [studentLabel(s), ...evs.map((e) => { const t = studentTotals(e, s.id); return t.status !== 'present' ? (t.status === 'absent' ? 'ABS' : 'INAP') : t.noScore ? '' : r2(t.final ?? t.provisional); })])] });
   }
-  // Présences (journal des fins de séance)
+  // Bilans de séance (journal des fins de séance)
   const J = journalOf(cls).filter((j) => Array.isArray(j.absent)).sort((a, b) => (a.date < b.date ? -1 : 1));
   if (J.length) {
     const actName = (id) => activitiesOf(cls).find((a) => a.id === id)?.name || '';
-    sheets.push({ name: 'Présences', rows: [['Élève', ...J.map((j) => `${fmtDate(j.date)}${j.actId ? ` · ${actName(j.actId)}` : ''}`), 'Présences', 'Taux'],
-      ...list.map((s) => { const cells = J.map((j) => (j.absent.includes(s.id) ? 'Absent' : j.inapte?.includes(s.id) ? 'Inapte' : 'Présent')); const here = cells.filter((x) => x !== 'Absent').length;
-        return [studentLabel(s), ...cells, `${here}/${J.length}`, `${Math.round((here / J.length) * 100)} %`]; })] });
     sheets.push({ name: 'Bilans de séance', rows: [['Date', 'Activité', 'Séance', 'En action / changé', 'À reprendre', 'Pour la prochaine fois'],
       ...J.map((j) => [fmtDate(j.date), actName(j.actId), j.n ? `S${j.n}` : '', j.notes || '', j.aReprendre || '', j.next || ''])] });
   }

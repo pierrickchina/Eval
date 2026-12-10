@@ -7,8 +7,6 @@ import { TOOLS, activitiesOf } from '../logic/activities.js';
 import { mainAS } from '../logic/as.js';
 import { classIconSvg, classIconOf, asLogo } from './classIcon.js';
 import { SCHOOL_LEVELS } from '../data/schema.js';
-import { showFirstSteps } from './help.js';
-import { getDisplay, setDisplay } from './foundations.js';
 
 /** Libellé de l'outil d'une route (Tournoi, Kivaou…), d'après le registre des outils. */
 export function toolOfRoute(name) {
@@ -65,11 +63,6 @@ export function openDrawer() {
       h('div', { class: 'drwtitle' }, 'Outils'),
       item(icon('grid', 22), 'Outils libres', () => go('home', { tab: 'tools' }), app.route.name === 'home' && app.route.tab === 'tools'),
       item(icon('gear', 22), 'Réglages', () => go('settings'), app.route.name === 'settings'),
-      item(icon('help', 22), 'Premiers pas', showFirstSteps), // 2.8 (P4)
-      // 2.8 (P9) : taille du texte à portée de main (aussi dans Réglages › Général)
-      h('div', { class: 'drwtitle' }, 'Taille du texte'),
-      h('div', { class: 'seg drwtext' }, [['normal', 'Normal'], ['large', 'Grand'], ['xlarge', 'Très grand']].map(([k, l]) => h('button', { type: 'button', class: getDisplay().text === k ? 'on' : '', 'aria-pressed': String(getDisplay().text === k),
-        onClick: (e) => { setDisplay({ text: k }); e.currentTarget.parentNode.querySelectorAll('button').forEach((b) => { const on = b === e.currentTarget; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); } }, l))),
       path.length > 1 ? [h('div', { class: 'drwtitle' }, 'Vous êtes ici'),
         h('div', { class: 'drwpath' }, path.map((p, i) => h('button', { type: 'button', class: `drwstep ${i === path.length - 1 ? 'here' : ''}`, style: { '--d': i }, onClick: pick(p.go) },
           h('span', { class: 'drwdot' }), p.label)))] : null));

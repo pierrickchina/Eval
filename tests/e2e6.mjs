@@ -131,8 +131,7 @@ await page.click('.addgrid >> text=Nouvelle évaluation');
 await page.waitForSelector('.dlg select');
 await page.click('.dlg-foot >> text=Créer');
 await page.waitForSelector('table.grid');
-await page.click('[aria-label="Options de l\'évaluation"]');
-await page.click('.popmenu >> text=Nom de l\'évaluation');
+await page.click('.evtitle h1 .evedit'); // 2.9 : toucher le nom pour le changer
 await page.fill('.dlg input[type=text]', 'Bilan');
 await page.click('.dlg-foot >> text=Enregistrer');
 assert.match(await page.textContent('.evtitle h1'), /Bilan/);

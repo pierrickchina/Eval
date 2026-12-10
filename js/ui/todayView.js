@@ -3,13 +3,13 @@
 // repliable. À côté : brouillon, tirage au sort, dernières équipes (repliables) et « Fin de séance ».
 // Les caractéristiques de la classe (points d'appui, vigilances…) ne s'affichent jamais ici.
 import { app, go, render } from '../app.js';
-import { h, btn, icon, iconBtn, toast, openDialog, tintVars } from './dom.js';
+import { h, btn, icon, iconBtn, toast, openDialog, tintVars, popMenu } from './dom.js';
 import { collator, fmtDate, todayISO, debounce } from '../util.js';
 import { studentLabel, genderRank } from '../data/schema.js';
 import { planBadges } from './badges.js';
 import { activitiesOf, TOOLS, toolColor, toolLabel, toolFits, hasTool, touchTool } from '../logic/activities.js';
 import * as INST from './instances.js';
-import { teamsOnly, teamLabel, teamColorId, vestOf } from '../logic/teams.js';
+import { teamsOnly, teamLabel, teamColorId, vestOf, duplicateSet, studentsOf, setStatus, generate } from '../logic/teams.js';
 import { buzz } from './foundations.js';
 import { seg, heartbeat, setText } from './kit.js';
 import { miniChrono } from './chronoView.js';
@@ -128,7 +128,7 @@ export function todayTab(cls) {
   const pick = () => { const s = TD.draw(cls, students, D.last); if (!s) return toast('Aucun élève présent.'); D.last = s.id; D.shown = s.id; buzz('change'); render(); };
   const shown = students.find((s) => s.id === D.shown);
   // 2.7.1 : tirage et chrono dans la barre du bas, à côté de « Fin de séance »
-  const draw = h('div', { class: 'tdb-draw' }, btn(shown ? 'Un autre' : 'Tirer au sort', { icon: 'shuffle', onClick: pick }),
+  const draw = h('div', { class: 'tdb-draw' }, iconBtn('shuffle', shown ? 'Tirer un autre élève' : 'Tirer un élève au sort', pick), // 2.9 : une petite icône
     shown ? h('b', { class: 'tdb-name' }, studentLabel(shown)) : null);
 
   // ---------- Dernières équipes (compactes) ----------
@@ -138,7 +138,8 @@ export function todayTab(cls) {
     extra: openTeams, mini: openTeams,
     body: lt ? [h('div', { class: 'muted small' }, `${lt.act.name} · ${lt.set.name || 'Composition'}`),
       h('div', { class: 'tdtlist' }, teamsOnly(lt.set).map((t) => h('div', { class: 'tdteam', style: { '--v': vestOf(teamColorId(lt.set, t)).hex } },
-        h('b', null, teamLabel(lt.set, t)), h('span', null, t.members.map((sid) => { const s = cls.students.find((x) => x.id === sid); return s ? (TD.practices(cls, sid) ? studentLabel(s) : `(${studentLabel(s)})`) : null; }).filter(Boolean).join(', ')))))]
+        h('b', null, teamLabel(lt.set, t)), h('span', null, t.members.map((sid) => { const s = cls.students.find((x) => x.id === sid); return s ? (TD.practices(cls, sid) ? studentLabel(s) : `(${studentLabel(s)})`) : null; }).filter(Boolean).join(', '))))),
+      btn('Refaire avec les présents', { icon: 'shuffle', cls: 'small soft', onClick: () => redoTeams(cls, lt) })]
       : h('p', { class: 'muted small' }, 'Aucune composition pour l\'instant (outil Équipes d\'une activité).') });
 
   // ---------- 2.2 : petit chrono / minuteur (les mêmes panneaux que l'outil Chronomètre) ----------
@@ -155,8 +156,9 @@ export function todayTab(cls) {
     iconBtn('reset', 'Remettre à zéro', () => mcApply(() => MC.reset(mp)), 'sm'),
     iconBtn('expand', 'Afficher en grand', () => { if (MC.running()) MC.float(chronoRoute); go('chrono', { from: 'classPage', classId: cls.id }); }, 'sm'),
     iconBtn('trash', 'Retirer', () => mcApply(() => MC.remove(mp)), 'sm'))
-    : h('div', { class: 'tdb-chrono' }, btn('Chrono', { icon: 'chrono', onClick: () => mcApply(() => MC.add('chrono', 0)) }),
-      [1, 3, 5, 10].map((m) => btn(`${m} min`, { cls: 'small', onClick: () => mcApply(() => MC.add('timer', m * 60000)) })));
+    : h('div', { class: 'tdb-chrono' }, iconBtn('chrono', 'Chrono ou minuteur', (e) => popMenu(e.currentTarget, [ // 2.9 : une petite icône, le choix dans le menu
+      { label: 'Chronomètre', onClick: () => mcApply(() => MC.add('chrono', 0)) },
+      ...[1, 3, 5, 10].map((m) => ({ label: `Minuteur ${m} min`, onClick: () => mcApply(() => MC.add('timer', m * 60000)) }))])));
 
   // 2.3 · Outils de la séance : raccourcis vers les outils choisis pour aujourd'hui (ajoutés au carnet au besoin)
   T.tools ??= [];
@@ -183,6 +185,18 @@ export function todayTab(cls) {
     h('div', { class: 'tdbar' },
       btn(done ? 'Séance terminée · modifier le bilan' : 'Fin de séance', { icon: 'check', cls: `${done ? '' : 'primary'} tdend`, onClick: () => endDialog(cls, act, students) }),
       draw, mini));
+}
+
+/** 2.9 : nouvelle composition pour aujourd'hui, même nombre d'équipes, avec les seuls élèves présents ; puis l'outil Équipes s'ouvre. */
+async function redoTeams(cls, lt) {
+  const c = duplicateSet(lt.set, { name: lt.set.name || 'Équipes', date: todayISO() });
+  const studs = studentsOf(c, cls);
+  for (const s of studs) { const st = TD.statusToday(cls, s.id); if (st !== 'present') setStatus(c, s.id, st === 'absent' ? 'absent' : 'dispense'); }
+  generate(c, studs, { mode: 'random', teams: teamsOnly(c).length || 2 });
+  lt.act.equipes.sets.push(c);
+  touchTool(lt.act, 'equipes');
+  await app.repo.save('classes', cls);
+  go('equipes', { from: 'classPage', classId: cls.id, scope: 'act', actId: lt.act.id, setId: c.id, direct: 1 });
 }
 
 // ---------- 2.7.1 · Outils ouverts depuis la Séance du jour : onglets temporaires à côté de « Séance du jour » ----------

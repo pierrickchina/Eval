@@ -21,7 +21,7 @@ const home = async () => { await page.goto(URL); await page.waitForSelector('.to
 
 // 1. Bibliothèque installée au premier lancement
 const libs = await page.evaluate(() => window.__app.repo.list('models').filter((m) => m.library).map((m) => m.activity).sort());
-assert.deepEqual(libs, ['Acrosport', 'Basket', 'Boxe française', 'Circuit training', 'Danse', 'Duathlon', 'Gymnastique', 'Lutte', 'Mario Kart', 'Tennis de table', 'Ultimate', 'Vélo']);
+assert.deepEqual(libs, ['Acrosport', 'Basket', 'Boxe française', 'Circuit training', 'Danse', 'Duathlon', 'Gymnastique', 'Jeux athlétiques', 'Lutte', 'Tennis de table', 'Ultimate', 'Vélo']);
 await page.click('.topbar >> text=Réglages');
 assert.equal(await page.locator('.tag.lib').count(), 12);
 log('bibliothèque Projet EPS : 12 modèles installés, étiquette « Projet EPS »');

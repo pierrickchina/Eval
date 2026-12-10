@@ -10,7 +10,7 @@ import { app, registerView, go, render } from '../app.js';
 import { h, btn, icon, iconBtn, openDialog, popMenu, toast } from './dom.js';
 import { fmtDate, todayISO, collator, clone, uid, now } from '../util.js';
 import { studentLabel } from '../data/schema.js';
-import { activitiesOf, activityEvals, touchTool } from '../logic/activities.js';
+import { activitiesOf, activityEvals, touchTool, evTitle } from '../logic/activities.js';
 import {
   VEST_COLORS, vestOf, DEFAULT_ROLES, newSet, addTeam, addClub, removeTeam, removeClub, teamsOnly, teamColorId, teamLabel,
   studentsOf, syncStudents, unplaced, moveStudent, setStatus, statusOf, toggleRole, visibleRole, toggleLock, duplicateSet, rotateRoles,
@@ -580,7 +580,46 @@ export { copyIntoEvaluation };
  * Évaluation liée à une composition (ev.teamSet) : les équipes de l'évaluation suivent celles de l'outil Équipes.
  * Appelée à chaque affichage de l'évaluation ; ne fait rien si rien n'a changé. Retourne true si l'évaluation a été mise à jour.
  */
+/** 2.9 : crée une composition (équipes ou groupes de niveau) dans l'outil Équipes de l'activité et la relie à l'évaluation. */
+export async function createSetForEvaluation(ev, kind) {
+  const cls = app.repo.get('classes', ev.classId);
+  const act = cls ? activitiesOf(cls).find((a) => a.id === ev.activityId) : null;
+  if (!act) { toast('Cette évaluation n\'est rangée dans aucune activité de la classe.'); return null; }
+  if (!act.tools.some((t) => t.type === 'equipes')) { const t = Date.now(); act.tools.push({ type: 'equipes', addedAt: t, lastUsed: t }); } // ajouté au carnet de bord
+  act.equipes ??= { sets: [] };
+  const set = newSet({ name: `${kind === 'groupes' ? 'Groupes de niveau' : 'Équipes'} · ${evTitle(ev)}`, date: todayISO() });
+  set.kind = kind;
+  act.equipes.sets.push(set);
+  const link = { setId: set.id, name: set.name, at: now() };
+  if (kind === 'groupes') ev.levelSet = link; else ev.teamSet = link;
+  ev.updatedAt = now();
+  await app.repo.save('classes', cls);
+  await app.repo.save('evaluations', ev);
+  return { cls, act, set };
+}
+/** 2.9 : les groupes de la composition reliée deviennent les groupes de niveau de l'évaluation. */
+function copyLevelsInto(ev, set) {
+  const evIds = new Set(ev.students.map((s) => s.id));
+  ev.groups = ev.groups.filter((g) => g.type !== 'level');
+  for (const m of Object.values(ev.membership)) delete m.level;
+  for (const t of teamsOnly(set)) {
+    ev.groups.push({ id: t.id, type: 'level', name: teamLabel(set, t) });
+    for (const sid of t.members) if (evIds.has(sid)) { ev.membership[sid] ??= {}; ev.membership[sid].level = t.id; }
+  }
+  ev.levelSet = { setId: set.id, name: set.name, at: ev.levelSet?.at || now() };
+}
 export function syncLinkedTeams(ev) {
+  const lv = ev.levelSet?.setId ? setsForEvaluation(ev).find((x) => x.id === ev.levelSet.setId) : null;
+  let changed = false;
+  if (lv) {
+    const sigL = (e) => JSON.stringify([e.groups.filter((g) => g.type === 'level').map((g) => [g.id, g.name]), e.students.map((s) => e.membership?.[s.id]?.level || ''), e.levelSet?.name]);
+    const probe = { groups: clone(ev.groups), membership: clone(ev.membership), students: ev.students, levelSet: ev.levelSet };
+    copyLevelsInto(probe, lv);
+    if (sigL(probe) !== sigL(ev)) { ev.groups = probe.groups; ev.membership = probe.membership; ev.levelSet = probe.levelSet; ev.updatedAt = now(); app.repo.save('evaluations', ev); changed = true; }
+  }
+  return syncTeamsOnly(ev) || changed;
+}
+function syncTeamsOnly(ev) {
   if (!ev.teamSet?.setId) return false;
   const set = setsForEvaluation(ev).find((x) => x.id === ev.teamSet.setId);
   if (!set) return false; // composition supprimée : on garde les équipes telles quelles

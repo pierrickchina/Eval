@@ -88,7 +88,7 @@ const order = await page.locator('.tdst b').allTextContents();
 assert.deepEqual(order.slice(0, 4).sort(), ['Bea', 'Dan', 'Fay', 'Hoa'], 'les filles d\'abord');
 log('Séance du jour : tri par genre');
 assert.equal(await page.locator('.tdb-name').count(), 0);
-await page.click('.tdb-draw .btn'); await page.waitForSelector('.tdb-name'); // 2.7.1 : tirage dans la barre du bas
+await page.click('.tdb-draw .iconbtn'); await page.waitForSelector('.tdb-name'); // 2.7.1 : tirage dans la barre du bas
 log('tirage au sort : dans la barre du bas, le prénom s’affiche à côté du bouton');
 
 await go('equipes', A('hb')); await page.click('.newtile:has-text("Nouveau groupement")'); await page.click('.dlg-foot >> text=Créer'); await page.waitForSelector('.tgrid');

@@ -26,7 +26,64 @@ export function mount(el) {
   el.addEventListener('pointerdown', (e) => {
     const t = e.target.closest?.('button, [role="button"], td.cell');
     tap = t && el.contains(t) ? { path: pathOf(t), cls: t.className, txt: t.textContent, svg: t.querySelector('svg')?.innerHTML || '', at: Date.now() } : null;
+    setAnchor(e.target);
   }, true);
+  // 2.9 : après un toucher, l'élément touché est remis à sa place (même si quelque chose s'ajoute au-dessus)
+  el.addEventListener('click', () => { requestAnimationFrame(holdAnchor); setTimeout(holdAnchor, 120); setTimeout(holdAnchor, 400); }, true);
+  // un geste de défilement de l'utilisateur annule le recalage
+  for (const ev of ['wheel', 'touchmove']) el.addEventListener(ev, () => { anchor = null; }, { passive: true, capture: true });
+}
+
+/** 2.9 : un texte marqué .fit rétrécit pour tenir dans son cadre (jamais sous 10 px). */
+export function fitTexts(scope = root) {
+  for (const el of scope.querySelectorAll('.fit')) {
+    el.style.fontSize = '';
+    let size = parseFloat(getComputedStyle(el).fontSize);
+    while (size > 10 && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)) { size -= 1; el.style.fontSize = `${size}px`; }
+  }
+}
+globalThis.addEventListener?.('resize', () => { if (root) fitTexts(); });
+
+// ---------- 2.9 · Écran stable : l'élément touché reste au même endroit de l'écran ----------
+let anchor = null;
+const ANCHOR_SEL = 'button, [role="button"], td, label, a, .listrow, .sescard, .st, input, select';
+const routeKey = () => { const { tab, name, id, classId, actId, sid } = app.route; return JSON.stringify([name, tab, id, classId, actId, sid]); };
+// la ligne (ou carte) qui contient l'élément : son début de texte et la place de l'élément dedans
+const CTX_SEL = '.listrow, tr, li, .sescard, .panel, section';
+const ctxOf = (t) => { const c = t.parentElement?.closest(CTX_SEL); if (!c) return ''; const same = [...c.querySelectorAll(t.tagName)].filter((x) => sigOf(x) === sigOf(t)); return `${c.textContent.trim().slice(0, 24)}#${same.indexOf(t)}`; };
+const sigOf = (t) => `${t.tagName}|${typeof t.className === 'string' ? t.className.replace(/\b(on|sel|active|current|pulse)\b/g, '').trim() : ''}`;
+function setAnchor(target) {
+  const t = target?.closest?.(ANCHOR_SEL);
+  if (!t || !root.contains(t) || t.closest('.topbar, .dlg')) { anchor = null; return; }
+  anchor = { el: t, sig: sigOf(t), txt: t.textContent.trim().slice(0, 60), ctx: ctxOf(t), y: t.getBoundingClientRect().top, route: routeKey(), at: Date.now() };
+}
+const scrollerOf = (el) => {
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowY;
+    if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight + 1) return p;
+  }
+  return document.scrollingElement;
+};
+/** Retrouve l'élément touché après un nouveau dessin : même genre, même texte (sinon le plus proche de sa place). */
+function anchorNow() {
+  if (anchor.el.isConnected) return anchor.el;
+  let best = null, dist = Infinity;
+  for (const x of root.querySelectorAll(ANCHOR_SEL)) {
+    if (sigOf(x) !== anchor.sig) continue;
+    const same = (x.textContent.trim().slice(0, 60) === anchor.txt ? 1 : 0) + (anchor.ctx && ctxOf(x) === anchor.ctx ? 2 : 0);
+    const d = Math.abs(x.getBoundingClientRect().top - anchor.y) - same * 1e6;
+    if (d < dist) { dist = d; best = x; }
+  }
+  return best;
+}
+export function holdAnchor() {
+  if (!anchor || Date.now() - anchor.at > 1500 || routeKey() !== anchor.route) return;
+  const el = anchorNow();
+  if (!el) return;
+  const dy = el.getBoundingClientRect().top - anchor.y;
+  if (Math.abs(dy) < 1) return;
+  const sc = scrollerOf(el);
+  sc.scrollTop += dy;
 }
 
 // ---------- 2.6 · Mouvement : pulsation, icône qui se transforme, entrée en balayage ----------
@@ -165,7 +222,7 @@ export function treeParent(r) {
   if (r.from === 'home') return { name: 'home', tab: 'tools' };
   return null;
 }
-const CARD_PARAM = { tables: 'sid', rings: 'sid', equipes: 'setId' };
+const CARD_PARAM = { tables: 'sid', rings: 'sid', equipes: 'setId', classPage: 'team' }; // 2.9 : classPage = équipe AS ouverte
 const SESSION_TOOLS = new Set(['terrains', 'kivaou', 'montee', 'vma']);
 export function back(fallback) {
   if (app.tabs && app.route.tab && app.route.tab !== app.tabs.first) { const { name, tab: _t, ...p } = app.route; go(name, p); return; }
@@ -231,6 +288,8 @@ export function render() {
   }
   markScrollers();
   fitTopbars();
+  fitTexts();
+  holdAnchor(); // 2.9 : écran stable
   try { motion(); } catch { /* jamais bloquant */ }
   updateSyncChips();
 }

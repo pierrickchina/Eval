@@ -2,10 +2,11 @@
 import { resultsTab, presetResultsActivity } from './suiviView.js';
 import { app, registerView, go, render } from '../app.js';
 import { toolScreen, toolMenu, sessionCards, seg } from './kit.js';
-import { h, btn, iconBtn, toast, download } from './dom.js';
+import { h, btn, iconBtn, toast, download, confirmDialog } from './dom.js';
 import { studentTotals } from '../logic/scoring.js';
 import { hubTab, repairActivities, newActivityDialog, addEvaluation } from './carnet.js';
 import { todayTab } from './todayView.js';
+import * as TD from '../logic/today.js';
 import { classSheets, shareXlsx, asSheets } from './exports.js';
 import { asLogo, asAppelTab, asListTab, asTeamsTab } from './asView.js';
 import { evTitle, currentAct, activityEvals, activitiesOf } from '../logic/activities.js';
@@ -28,11 +29,6 @@ registerView('classPage', (r) => {
   const { id } = r;
   const cls = app.repo.get('classes', id);
   if (!cls || cls.deleted) { queueMicrotask(() => go('home')); return h('div'); }
-  const menu = toolMenu({ label: 'Options de la classe', items: [
-    { label: 'Modifier la classe et ses élèves…', onClick: () => go('classEdit', { id: cls.id, from: 'classPage' }) },
-    { label: 'Exporter (tableur) : notes, présences, résultats', onClick: () => { const sh = classSheets(cls); if (!sh.length) toast('Rien à exporter pour l\'instant.'); else shareXlsx(`PEPS ${cls.name}`, sh); } },
-    { label: 'Exporter les notes (CSV)', onClick: () => exportNotes(cls) },
-  ] });
   repairActivities(cls);
   if (cls.as) { // 2.1 : classe AS
     const T2 = [['appel', 'Appel'], ['hub', 'Activités'], ['inscrits', 'Inscrits'], ['competitions', 'Compétitions']];
@@ -40,12 +36,13 @@ registerView('classPage', (r) => {
     return toolScreen(r, { cls: 'classpage asclass', title: h('div', { class: 'astitle' }, asLogo(36), h('h1', null, 'Association sportive')), tabs: T2, fallback: () => go('home'),
       menu: toolMenu({ items: [{ label: 'Exporter (tableur) : inscrits, appels', onClick: () => shareXlsx('PEPS AS', asSheets(cls)) }] }),
       tools: t2 === 'hub' ? btn('Nouvelle activité', { icon: 'plus', cls: 'primary', onClick: () => newActivityDialog(cls) }) : null,
-      body: t2 === 'hub' ? hubTab(cls) : t2 === 'inscrits' ? asListTab(cls) : t2 === 'competitions' ? asTeamsTab(cls) : asAppelTab(cls) });
+      body: t2 === 'hub' ? hubTab(cls) : t2 === 'inscrits' ? asListTab(cls) : t2 === 'competitions' ? asTeamsTab(cls, r) : asAppelTab(cls) });
   }
   // 2.4 : onglets selon l'activité en cours ; « Évaluation » dès qu'elle a une évaluation ; Oublis en dernier
   const { cur, curEvals, tabs } = classTabs(cls);
   const tab = tabs.some(([k]) => k === r.tab) ? r.tab : 'hub';
   if (tab === 'results' || tab === 'notes') presetActivity(cls, cur);
+  const menu = classMenu(cls, tab);
   // 2.5 : une seule évaluation → on l'ouvre directement ; Précédent ramène au carnet (jamais à cet onglet : pas de boucle)
   if (tab === 'eval' && curEvals.length === 1) {
     for (const x of app.stack) if (x.name === 'classPage' && x.id === cls.id && x.tab === 'eval') delete x.tab;
@@ -92,6 +89,29 @@ function presetActivity(cls, act) {
   P.act = act.id;
 }
 
+/** 2.9 : le menu ⋮ d'une classe ne propose que ce qui concerne l'onglet ouvert. */
+function classMenu(cls, tab) {
+  const xlsx = (name, sheets) => { if (!sheets.length) toast('Rien à exporter pour l\'instant.'); else shareXlsx(name, sheets); };
+  const items = {
+    hub: [{ label: 'Modifier la classe et ses élèves…', onClick: () => go('classEdit', { id: cls.id, from: 'classPage' }) },
+      { label: 'Exporter (tableur) : notes et résultats', onClick: () => xlsx(`PEPS ${cls.name}`, classSheets(cls)) }],
+    today: [{ label: 'Tout le monde présent (refaire l\'appel)', onClick: async () => {
+      if (!(await confirmDialog('Remettre tous les élèves « présent » pour aujourd\'hui ?', 'Remettre'))) return;
+      const T = TD.todayOf(cls); const keep = T.status; T.status = {}; await app.repo.save('classes', cls); render();
+      toast('Appel remis à zéro.', { action: 'Annuler', ms: 8000, onAction: async () => { TD.todayOf(cls).status = keep; await app.repo.save('classes', cls); render(); } });
+    } }],
+    notes: [{ label: 'Exporter les notes (CSV)', onClick: () => exportNotes(cls) },
+      { label: 'Exporter les notes (tableur)', onClick: () => xlsx(`PEPS ${cls.name} notes`, classSheets(cls).filter((s) => s.name === 'Notes')) }],
+    results: [{ label: 'Exporter les résultats (tableur)', onClick: () => xlsx(`PEPS ${cls.name} résultats`, classSheets(cls).filter((s) => s.name !== 'Notes')) }],
+    forgets: [{ label: 'Remettre les oublis à zéro…', danger: true, onClick: async () => {
+      if (!(await confirmDialog(`Effacer tous les oublis de la classe ${cls.name} ?`, 'Remettre à zéro', { danger: true }))) return;
+      const keep = cls.forgets; cls.forgets = {}; await app.repo.save('classes', cls); render();
+      toast('Oublis remis à zéro.', { action: 'Annuler', ms: 8000, onAction: async () => { cls.forgets = keep; await app.repo.save('classes', cls); render(); } });
+    } }],
+  }[tab] || [];
+  return items.length ? toolMenu({ label: 'Options de la classe', items }) : null;
+}
+
 // ---------- Onglet Notes ----------
 
 function currentTrim(cls) {
@@ -103,8 +123,8 @@ function notesToolbar(cls) {
   const trims = getTrimesters(settings(), cls.year || schoolYear());
   return [
     h('select', { 'aria-label': 'Période', class: 'tbsel', value: P.trim, onChange: (e) => { P.trim = e.target.value; render(); } },
-      h('option', { value: 'all' }, 'Année entière'),
-      trims.map((t, i) => h('option', { value: String(i) }, `Trimestre ${i + 1} (${fmtDate(t.start)} → ${fmtDate(t.end)})`))),
+      h('option', { value: 'all', selected: P.trim === 'all' }, 'Année entière'), // 2.9 : présélectionnée
+      trims.map((t, i) => h('option', { value: String(i), selected: P.trim === String(i) }, `Trimestre ${i + 1} (${fmtDate(t.start)} → ${fmtDate(t.end)})`))),
     h('select', { 'aria-label': 'Activité', class: 'tbsel', value: P.act || '', onChange: (e) => { P.act = e.target.value; render(); } }, h('option', { value: '' }, 'Toutes les activités'),
       activitiesOf(cls).map((a) => h('option', { value: a.id, selected: P.act === a.id }, a.name))),
     h('select', { 'aria-label': 'Tri des élèves', class: 'tbsel', value: P.sort, onChange: (e) => { P.sort = e.target.value; render(); } },

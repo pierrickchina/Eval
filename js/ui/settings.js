@@ -16,6 +16,7 @@ import { validateModel } from '../logic/model.js';
 import { parsePronote, readTextFile } from '../import/pronote.js';
 import { allActModels, actKey } from '../logic/actmodels.js';
 import { newActModelDialog, deleteActModel } from './actModelView.js';
+import { teamBlock } from './teamSpace.js';
 
 const TABS = [['models', 'Modèles'], ['classes', 'Classes'], ['presets', 'Préréglages équipe EPS'], ['general', 'Général'], ['data', 'Sauvegarde']];
 
@@ -68,10 +69,10 @@ function resetLibraryModel(m) {
   });
 }
 function libraryDialog() {
-  const missing = () => { const have = new Set(app.repo.list('models').filter((m) => m.library).map((m) => m.activity)); return ['Mario Kart', 'Duathlon', 'Circuit training', 'Acrosport', 'Danse', 'Gymnastique', 'Basket', 'Ultimate', 'Tennis de table', 'Boxe française', 'Lutte', 'Vélo'].filter((a) => !have.has(a)); };
+  const missing = () => { const have = new Set(app.repo.list('models').filter((m) => m.library).map((m) => m.activity)); return ['Jeux athlétiques', 'Duathlon', 'Circuit training', 'Acrosport', 'Danse', 'Gymnastique', 'Basket', 'Ultimate', 'Tennis de table', 'Boxe française', 'Lutte', 'Vélo'].filter((a) => !have.has(a)); };
   const miss = missing();
   openDialog({ title: 'Bibliothèque Projet EPS', body: h('div', { class: 'dlg-body' },
-    h('p', null, 'Les grilles du Projet EPS du collège sont livrées avec PEPS : Mario Kart 5e, Duathlon 4e et 3e, Circuit training 3e, Acrosport 5e, Danse 5e et 4e, Gymnastique 6e, Basket 5e et 3e, Ultimate 6e et 4e, Tennis de table 6e à 3e, Boxe française 3e, Lutte 6e, Vélo 5e.'),
+    h('p', null, 'Les grilles du Projet EPS du collège sont livrées avec PEPS : Jeux athlétiques 5e (Mario Kart), Duathlon 4e et 3e, Circuit training 3e, Acrosport 5e, Danse 5e et 4e, Gymnastique 6e, Basket 5e et 3e, Ultimate 6e et 4e, Tennis de table 6e à 3e, Boxe française 3e, Lutte 6e, Vélo 5e.'),
     h('p', { class: 'muted small' }, 'Vous pouvez les corriger librement (Modifier) ; le menu ⋮ d\'un modèle permet de remettre sa version d\'origine. En 6e, les barèmes proposés sont indicatifs : l\'évaluation se fait surtout par niveaux de maîtrise.'),
     h('p', null, miss.length ? `Modèles absents (supprimés) : ${miss.join(', ')}.` : 'Tous les modèles de la bibliothèque sont présents.')),
     actions: [{ label: 'Fermer' }, miss.length ? { label: 'Rajouter les modèles absents', primary: true, onClick: async () => { const n = await installLibrary(app.repo, { ...libOpts(), force: true }); toast(`${n} modèle(s) rajouté(s).`); render(); } } : null].filter(Boolean) });
@@ -239,7 +240,8 @@ function dataTab(which = 'data') {
           ctl?.connected ? btn('Synchroniser maintenant', { icon: 'cloud', onClick: () => ctl.syncNow({ manual: true }) }) : null,
           ctl?.connected ? btn('Se déconnecter', { cls: 'soft', onClick: () => ctl.disconnect() }) : null),
         last ? h('p', { class: 'muted small', style: { margin: '8px 0 0' } }, `Dernière synchronisation : ${new Date(last).toLocaleString('fr-FR')}`) : null,
-        ctl?.lastError ? h('p', { class: 'small', style: { color: 'var(--danger)', margin: '6px 0 0' } }, ctl.lastError) : null)),
+        ctl?.lastError ? h('p', { class: 'small', style: { color: 'var(--danger)', margin: '6px 0 0' } }, ctl.lastError) : null),
+      teamBlock(ctl)), // 2.9 : espace commun de l'équipe EPS
     null,
 
     h('div', { class: 'panel' }, h('h3', null, 'Notation'),
@@ -253,7 +255,7 @@ function dataTab(which = 'data') {
     h('div', { class: 'panel' }, h('h3', null, 'Code enseignant (modes élève)'),
       h('label', { class: 'field', style: { maxWidth: '260px' } }, 'Code pour quitter le mode élève',
         h('input', { type: 'text', inputmode: 'numeric', maxlength: 8, value: settings.selfCode || DEFAULT_CODE, onChange: (e) => { const v = e.target.value.trim(); setSetting('selfCode', v || DEFAULT_CODE); toast('Code enregistré.'); } })),
-      h('p', { class: 'muted small', style: { margin: '8px 0 0' } }, 'Le même code sert pour sortir de l\'auto-évaluation (⋮ d\'une évaluation) et du mode élève du circuit training. Il protège la tablette devant les élèves, ce n\'est pas un secret absolu.')),
+      h('p', { class: 'muted small', style: { margin: '8px 0 0' } }, 'Le même code sert pour sortir de l\'auto-évaluation (onglet Auto-évaluation d\'une évaluation) et du mode élève du circuit training. Il protège la tablette devant les élèves, ce n\'est pas un secret absolu.')),
 
     h('div', { class: 'panel' }, h('h3', null, 'Application'),
       h('div', { class: 'row wrap' },
@@ -264,7 +266,7 @@ function dataTab(which = 'data') {
           await reg.update(); toast('Recherche effectuée. Une nouvelle version, si elle existe, vous sera proposée.');
         } })),
       h('p', { class: 'muted small', style: { margin: '10px 0 0' } },
-        `Version ${window.__APP_VERSION || '2.8'} · ${navigator.onLine ? 'en ligne' : 'hors connexion'} · `,
+        `Version ${window.__APP_VERSION || '2.9'} · ${navigator.onLine ? 'en ligne' : 'hors connexion'} · `,
         h('span', { id: 'persist-state' }, 'stockage…')),
     ),
   ];

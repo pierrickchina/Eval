@@ -166,6 +166,18 @@
 - **Propositions** : P1 point de synchro (`syncChip` + `.mini`, ajouté par `decorateTopbar`) ; P3 `help.WHATS_NEW[version]` montré une fois quand `appVersion` change ; P4 `help.FIRST_STEPS` / `showFirstSteps` (☰) ; P7 appui long ; P8 `toast` « Annuler » + `repo.restore` après suppression d'une évaluation ; P9 `.drwtext` (☰) → `setDisplay({ text })`.
 - **Harness** : déterministe (hasard à graine, compteur d'UUID, horloge figée à 9 h pendant la préparation) ; `tests/v28.test.mjs` (9 tests de fusion) ; `tests/e2e24.mjs` (navigation, tuile, point de synchro, appui long, Annuler, Premiers pas, taille du texte, Quoi de neuf).
 
+## 3 duodecies. Ajouts de la 2.9
+- `app.js` : ancre sous le doigt (`setAnchor` / `holdAnchor`, même élément remis à la même hauteur après un rendu) ; `fitTexts()` réduit la police des éléments `.fit`.
+- `dom.js` : `ICON_PAINT` (parties pleines colorées des icônes).
+- `classesView.js` : `classMenu(cls, tab)` = ⋮ selon l'onglet. `exports.js` : plus de feuille Présences.
+- `evalView.js` : `.evedit` (nom, date) ; `teamsView.js` : `createSetForEvaluation(ev, kind)` et `ev.levelSet` (groupes de niveau suivis depuis l'outil Équipes, dans `syncLinkedTeams`).
+- `library.js` : activité « Jeux athlétiques » (identifiants `lib-mario-kart-…` gardés via `libKey`) ; migration du modèle installé dans `upgradeLibrary`.
+- `as.js` : `isPlaceholder`, `autoTeamName`, `teamName` ; `asView.js` : `asTeamsTab(cls, r)` en cartes, `r.team` = équipe ouverte (`CARD_PARAM.classPage`).
+- `interclasses.js` : `rundown` numérote 1, 2, 3… sur tout l'événement ; classe `.soon` = match suivant.
+- `todayView.js` : `redoTeams` (« Refaire avec les présents »).
+- **Espace commun** : `js/sync/team.js` (fichier partagé synchronisé par `SyncEngine` avec `select` + `baseKey: 'teamSyncBase'` ; Sheet refait en CSV par l'API Drive ; sélecteur Google pour rejoindre : clé `DEFAULT_PICKER_KEY` ou Réglages ; `adoptTeamAS`), `js/ui/teamSpace.js` (bloc Réglages). Meta `team` synchronisée (suit sur le téléphone), `teamSyncBase` / `teamSheetSig` locales.
+- `help.js` : `showPriseEnMain()` (premier lancement et Réglages › Général › Découvrir) ; charte « nouvel outil » dans CLAUDE.md.
+
 ## 4. Outils (v2.0)
 - **Pour toutes les activités** : Évaluation, Chronomètre, Équipes, Tournoi, Interclasses, Rotation d'ateliers, Certificat de rôle.
   - Interclasses : outil libre, classes A–E (+), deux tournois (Frisbee / Disque ou Filles / Garçons, non nominatifs), cartes orange et violet, sponsor d'un toucher.

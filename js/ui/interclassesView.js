@@ -36,12 +36,13 @@ const teamOf = (t, id) => t.teams.find((x) => x.id === id);
 /** Déroulé complet : une ligne par match, dans l'ordre de passage (alternance des deux tournois sur un terrain). */
 function rundownNode(r, rec) {
   const rows = IC.rundown(rec);
-  const next = rows.find((x) => !x.m.done && x.m.a && x.m.b);
+  const live = rows.filter((x) => !x.m.done && x.m.a && x.m.b);
+  const next = live[0], soon = live[1]; // 2.9 : le match en cours, puis le suivant en discret
   const nm = (t, id) => { const tm = teamOf(t, id); return tm ? [dot(tm.color), tm.name] : '—'; };
-  return h('div', { class: 'icrun' }, rows.map((x, i) => {
+  return h('div', { class: 'icrun' }, rows.map((x) => {
     const { t, m } = x; const ref = teamOf(t, m.ref);
-    const lab = m.phase === 'finale' ? 'Finale' : m.phase === 'petite' ? 'Petite finale' : `${i + 1}`;
-    return h('button', { type: 'button', class: `icrunrow side-${t.side} ${m.done ? 'done' : ''} ${x === next ? 'next' : ''}`, onClick: () => go('tournoi', { scope: 'ic', icId: rec.id, tid: t.id, from: r.from }) },
+    const lab = m.phase === 'finale' ? 'Finale' : m.phase === 'petite' ? 'Petite finale' : `${x.n}`;
+    return h('button', { type: 'button', class: `icrunrow side-${t.side} ${m.done ? 'done' : ''} ${x === next ? 'next' : x === soon ? 'soon' : ''}`, onClick: () => go('tournoi', { scope: 'ic', icId: rec.id, tid: t.id, from: r.from }) },
       h('span', { class: 'icrunn' }, lab), tourPill(t),
       h('span', { class: 'icrunm' }, h('span', { class: 'a' }, nm(t, m.a)), h('b', { class: 'sc' }, m.done ? `${m.sa} – ${m.sb}` : 'contre'), h('span', { class: 'b' }, nm(t, m.b))),
       ref ? h('span', { class: 'icrunref' }, h('small', null, 'arbitre'), dot(ref.color), ref.name) : h('span'),
@@ -55,8 +56,8 @@ export function printRundown(rec) {
   printNode(h('div', { class: 'icprint' },
     h('h1', null, rec.ic.name), h('div', { class: 'sub' }, `${fmtDate(rec.ic.date)} · ${rec.ts.map((t) => t.label).join(' et ')} · ${rec.ts[0].shared ? 'un terrain : les tournois alternent' : 'un terrain par tournoi'} · matchs de ${Math.max(...rec.ts.map((t) => t.halfMin))} min`),
     h('table', null, h('thead', null, h('tr', null, h('th', null, 'N°'), h('th', null, 'Tournoi'), h('th', { class: 'l' }, 'Match'), h('th', null, 'Arbitre'), h('th', null, 'Score'))),
-      h('tbody', null, rows.map((x, i) => { const { t, m } = x; const A = teamOf(t, m.a), B = teamOf(t, m.b), R = teamOf(t, m.ref);
-        return h('tr', { class: `side-${t.side}` }, h('td', null, h('b', null, String(i + 1))), h('td', null, h('span', { class: 'ppill' }, t.label)),
+      h('tbody', null, rows.map((x) => { const { t, m } = x; const A = teamOf(t, m.a), B = teamOf(t, m.b), R = teamOf(t, m.ref);
+        return h('tr', { class: `side-${t.side}` }, h('td', null, h('b', null, m.phase === 'finale' ? 'F' : m.phase === 'petite' ? 'PF' : String(x.n))), h('td', null, h('span', { class: 'ppill' }, t.label)),
           h('td', { class: 'l' }, h('b', null, A?.name || (m.phase === 'finale' ? 'Finale' : 'Petite finale')), B ? ' contre ' : '', h('b', null, B?.name || '')),
           h('td', null, R?.name || '–'), h('td', { class: 'blank' }, m.done ? `${m.sa} – ${m.sb}` : '')); }))),
     h('p', { class: 'icprintfoot' }, 'L\'équipe qui arbitre se présente au bord du terrain dès la fin du match précédent.')));

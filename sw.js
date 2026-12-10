@@ -1,7 +1,7 @@
 // Service worker : l'application fonctionne entièrement hors connexion après le 1er chargement.
 // Les données (IndexedDB) ne sont jamais touchées par une mise à jour.
 // À CHAQUE nouvelle version de l'application : incrémenter VERSION.
-const VERSION = 'eps-eval-v2.8';
+const VERSION = 'eps-eval-v2.9';
 
 const ASSETS = [
   './',
@@ -29,6 +29,8 @@ const ASSETS = [
   'js/logic/classes.js',
   'js/sync/engine.js',
   'js/sync/drive.js',
+  'js/sync/team.js',
+  'js/ui/teamSpace.js',
   'js/sync/controller.js',
   'js/import/csv.js',
   'js/import/xlsx.js',
