@@ -3,7 +3,7 @@
 import * as INST from './instances.js';
 import { raquetteSheets, shareXlsx } from './exports.js';
 import { app, registerView, render, go } from '../app.js';
-import { h, btn, iconBtn, openDialog, popMenu, confirmDialog, toast } from './dom.js';
+import { h, btn, icon, iconBtn, openDialog, popMenu, confirmDialog, toast } from './dom.js';
 import { uid, todayISO, fmtDate, collator } from '../util.js';
 import { studentLabel } from '../data/schema.js';
 import { activitiesOf, touchTool } from '../logic/activities.js';
@@ -140,6 +140,7 @@ const saveInv = (I) => app.repo.setMeta('raquettesInv', I);
 const lastState = (I, n) => { const L = I.log.filter((x) => x.n === n); return L.length ? L[L.length - 1] : null; };
 export const usable = (I, n) => !UNUSABLE.includes(lastState(I, n)?.state);
 
+const RQ_OPEN = { repair: false };
 /** Onglet Inventaire (outil libre « Raquettes » et onglet du carnet) : numéros, état, historique. */
 function inventoryNode(I, apply, ownerOf = () => null) {
   const nums = Array.from({ length: I.total }, (_, i) => i + 1);
@@ -155,8 +156,10 @@ function inventoryNode(I, apply, ownerOf = () => null) {
   return h('div', { class: 'scroll grow listpad', 'data-keep': 'rq-inv' },
     h('p', { class: 'muted small' }, 'Un seul inventaire pour toutes les classes : l\'état d\'une raquette est le même partout. Touchez un état pour le changer.'),
     h('div', { class: 'row wrap' }, h('b', null, 'Nombre de raquettes'), stepper('Raquettes', I.total, (v) => apply(() => { I.total = v; }), { min: 1, max: 120 })),
-    h('h3', { class: 'toolsec' }, `À surveiller, abîmées, cassées ou perdues (${repair.length})`),
-    repair.length ? h('div', { class: 'panel' }, repair.map(row)) : h('p', { class: 'muted' }, 'Toutes les raquettes sont en bon état.'),
+    // 2.9 : repliée par défaut, pour que l'écran ne bouge pas quand on change un état
+    repair.length ? h('button', { type: 'button', class: `toolsec rqfold ${RQ_OPEN.repair ? 'open' : ''}`, 'aria-expanded': String(!!RQ_OPEN.repair), onClick: () => apply(() => { RQ_OPEN.repair = !RQ_OPEN.repair; }) },
+      `À surveiller, abîmées, cassées ou perdues (${repair.length})`, icon('down', 18)) : h('h3', { class: 'toolsec' }, 'À surveiller, abîmées, cassées ou perdues (0)'),
+    repair.length ? (RQ_OPEN.repair ? h('div', { class: 'panel' }, repair.map(row)) : null) : h('p', { class: 'muted' }, 'Toutes les raquettes sont en bon état.'),
     h('h3', { class: 'toolsec' }, `Toutes les raquettes (${I.total})`),
     h('div', { class: 'panel' }, nums.map(row)));
 }
@@ -335,7 +338,7 @@ registerView('volant', (r) => {
     ...(c ? c.students.filter((s) => practices(c.cls, s.id) && !D.maps.some((m) => m.sid === s.id)).map((s) => ({ label: `Carte de ${studentLabel(s)}`, onClick: () => apply(() => { const m = { id: uid(), name: studentLabel(s), sid: s.id, pts: [] }; D.maps.push(m); D.cur = m.id; }) })) : [])]);
   const sidePanel = (k) => {
     const sc = volantScore(M, kind);
-    scoreNodes[k] = h('b', { class: 'vzscore' }, String(sc[k]));
+    scoreNodes[k] = h('b', { class: 'vzscore fit' }, String(sc[k]));
     return h('div', { class: `vzside side-${k}` },
       h('button', { type: 'button', class: 'vzsname', title: 'Renommer', onClick: () => { const inp = h('input', { type: 'text', value: sideNames[k] }); openDialog({ title: 'Nom du côté', body: inp, actions: [{ label: 'Annuler' }, { label: 'Enregistrer', primary: true, onClick: () => apply(() => { D.sides = { ...sideNames, [k]: inp.value.trim() || sideNames[k] }; }) }] }); } }, sideNames[k]),
       scoreNodes[k],

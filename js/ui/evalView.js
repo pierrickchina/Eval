@@ -261,7 +261,7 @@ function draftBtn(sid, cid, l, cell) {
   const n = (cell?.obs || []).filter((k) => k === l.key).length;
   return h('button', { type: 'button', class: `lvdraft ${l.key}`, 'aria-label': `Noter une observation « ${l.label} » (brouillon)`, title: `Observation « ${l.label} » (brouillon, sans placer l'élève)`,
     onClick: (e) => { e.stopPropagation(); act('Observation', (x) => addObs(x, sid, cid, l.key)); } },
-  `+ ${l.symbol}`, n ? h('b', { class: 'cnt' }, n) : null);
+  `+ ${l.symbol}`, h('b', { class: `cnt ${n ? '' : 'zero'}` }, n)); // 2.9 : compteur toujours là (place réservée)
 }
 
 /** Ligne des observations déjà notées : toucher un symbole le retire. */
@@ -279,12 +279,10 @@ function obsRow(sid, cid, cell, extra = null) {
   // 2.2 : la ligne garde sa place même vide, pour que le panneau ne change pas de hauteur
   if (!obs.length) return h('div', { class: 'obsrow empty' }, h('span', { class: 'muted small' }, 'Brouillon : aucun symbole'));
   const c = obsCounts(obs);
-  const summary = LEVELS.filter((l) => c[l.key]).map((l) => `${c[l.key]} ${l.symbol}`).join('  ');
   return h('div', { class: 'obsrow' },
     h('span', { class: 'muted small' }, 'Brouillon : '),
-    obs.map((k, i) => h('button', { type: 'button', class: `obschip ${k}`, 'aria-label': `Retirer l'observation ${levelInfo(k).label}`, title: 'Toucher pour retirer',
-      onClick: () => act('Observation retirée', (x) => removeObs(x, sid, cid, i)) }, levelInfo(k).symbol)),
-    h('span', { class: 'muted small' }, `= ${summary}`), extra);
+    LEVELS.filter((l) => c[l.key]).map((l) => h('button', { type: 'button', class: `obschip ${l.key}`, 'aria-label': `Retirer une observation ${l.label}`, title: 'Toucher pour en retirer une',
+      onClick: () => act('Observation retirée', (x) => removeObs(x, sid, cid, obs.lastIndexOf(l.key))) }, `${l.symbol} ×${c[l.key]}`)), extra);
 }
 
 /** Rappel de l'auto-évaluation de l'élève (grisé, italique) : jamais comptée dans la note. */
@@ -470,7 +468,7 @@ function compCard(s, c) {
           h('span', { class: 'crit' }, d.text || h('span', { class: 'muted' }, 'Critère non renseigné'))),
         // petit bouton brouillon, discret (usage principal : vue tableau)
         h('button', { type: 'button', class: `lvdraft side ${l.key}`, 'aria-label': `Noter une observation « ${l.label} » (brouillon)`, title: 'Observation brouillon (ne place pas l\'élève)',
-          onClick: () => act('Observation', (e) => addObs(e, s.id, c.id, l.key)) }, `+${l.symbol}`, n ? h('b', { class: 'cnt' }, n) : null));
+          onClick: () => act('Observation', (e) => addObs(e, s.id, c.id, l.key)) }, `+${l.symbol}`, h('b', { class: `cnt ${n ? '' : 'zero'}` }, n)));
     }),
     obsRow(s.id, c.id, cell),
     c.perf ? perfRow(s, c, cell) : null,

@@ -2426,3 +2426,12 @@ html[data-gym="1"] .dlg .seg button.on, html[data-gym="1"] .field .seg button.on
 /* P9 : taille du texte dans ☰ */
 .drwtext { margin: 4px 12px 12px; }
 .drwtext button { flex: 1; }
+
+/* ===== 2.9 ===== */
+/* Écran stable : compteur de brouillon toujours à sa place */
+.lvdraft .cnt.zero { visibility: hidden; }
+.rqfold { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: none; font: inherit; cursor: pointer; text-align: left; min-height: 44px; }
+.rqfold svg { transition: transform .2s; }
+.rqfold.open svg { transform: rotate(180deg); }
+/* Texte qui s'adapte à son cadre (app.fitTexts) */
+.fit { min-width: 0; max-width: 100%; overflow: hidden; white-space: nowrap; }

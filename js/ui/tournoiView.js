@@ -461,7 +461,7 @@ function board(ctx, t, court, nextOverride = null) {
     const v = vest(t, id);
     return h('div', { class: `tn-team ${v.id === 'sans' ? 'novest' : ''}`, style: { '--v': v.hex, '--vi': v.ink } },
       h('div', { class: 'tn-tname' }, h('span', { class: 'vdot' }), h('span', null, nameOf(t, id))),
-      h('div', { class: 'tn-score' }, sd === 'a' ? m.sa : m.sb));
+      h('div', { class: 'tn-score fit' }, sd === 'a' ? m.sa : m.sb));
   };
   const pts = (sd, id) => {
     const v = vest(t, id);

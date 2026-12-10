@@ -90,7 +90,12 @@ async function boot() {
   try {
     const prevVersion = repo.getMeta('appVersion');
     if (prevVersion !== window.__APP_VERSION) {
-      if (prevVersion) setTimeout(() => import('./ui/help.js').then((m) => m.showWhatsNew(window.__APP_VERSION)), 1200); // 2.8 (P3) : « Quoi de neuf », une seule fois
+      // 2.8 (P3) : « Quoi de neuf », une seule fois ; 2.9 : jamais devant les élèves (auto-évaluation, mode élève du circuit) ni sur une autre fenêtre
+      const whatsNew = () => {
+        if (app.route?.name === 'selfEval' || document.querySelector('.ctquit, .backdrop')) { setTimeout(whatsNew, 4000); return; }
+        import('./ui/help.js').then((m) => m.showWhatsNew(window.__APP_VERSION));
+      };
+      if (prevVersion) setTimeout(whatsNew, 1200);
       if (repo.list('evaluations').length || repo.list('classes').length || repo.list('models').length) await makeSafetyCopy(`avant la version ${window.__APP_VERSION}`);
       await repo.setMeta('appVersion', window.__APP_VERSION);
     }

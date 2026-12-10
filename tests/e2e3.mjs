@@ -59,8 +59,8 @@ await page.click('.sheet .lvdraft.de');
 await page.click('.sheet .lvdraft.ac');
 await page.click('.sheet .lvdraft.ac');
 await page.waitForSelector('.obsrow .obschip');
-assert.equal(await page.locator('.obsrow .obschip').count(), 3);
-assert.match(await page.textContent('.obsrow'), /2 ✓\s+1 ★/);
+assert.equal(await page.locator('.obsrow .obschip').count(), 2); // 2.9 : une pastille par symbole, avec son nombre
+assert.match(await page.textContent('.obsrow'), /✓ ×2/); assert.match(await page.textContent('.obsrow'), /★ ×1/);
 assert.equal(await page.textContent('td.cell >> nth=0'), '★✓✓', 'traces discrètes dans le tableau, sans note');
 assert.equal(await page.locator('td.cell >> nth=0').evaluate((el) => el.classList.contains('empty')), true);
 await page.screenshot({ path: `${SHOTS}/v11-brouillon.png` });
@@ -76,14 +76,14 @@ log('filtre « À placer »');
 
 // Retrait par toucher
 await page.click('.obsrow .obschip >> nth=0');
-assert.equal(await page.locator('.obsrow .obschip').count(), 2);
+assert.match(await page.textContent('.obsrow'), /✓ ×1/);
 log('un symbole brouillon se retire d\'une touche');
 
 // Placer l'élève : le degré fixe la note ; EC = moitié
 await page.click('.sheet .lvbtn.ec');
 await page.click('td.cell >> nth=0'); // 2.6 : le niveau passe à l’élève suivant ; on revient sur le premier
 assert.equal(await page.inputValue('.sheet input[aria-label="Note"]'), '4');
-assert.equal(await page.textContent('td.cell >> nth=0').then((t) => t.replace(/\s/g, '')), '4≈✓✓'.replace('≈', '≈'), 'note + symbole de degré + trace');
+assert.equal(await page.textContent('td.cell >> nth=0').then((t) => t.replace(/\s/g, '')), '4≈★✓', 'note + symbole de degré + trace');
 log('placer « en cours » sur /8 → note 4 ; les brouillons restent en trace');
 await page.screenshot({ path: `${SHOTS}/v11-table.png` });
 
