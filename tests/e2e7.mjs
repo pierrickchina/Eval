@@ -34,8 +34,8 @@ log('classe de démonstration : activité avec Évaluation, Chronomètre, Équip
 
 // 3. équipes dans l'activité
 await page.click('.actframe .tooltile:has-text("Équipes")');
-await page.waitForSelector('.empty h2:has-text("Aucune composition")');
-await page.click('.empty >> text=Nouveau groupement');
+await page.waitForSelector('.newtile:has-text("Nouveau groupement")'); // 2.8 : grande tuile en tête de l'accueil
+await page.click('.newtile:has-text("Nouveau groupement")');
 await page.click('.dlg-foot >> text=Créer');
 await page.waitForSelector('.teams');
 assert.equal(await page.locator('.tstrip .schip').count(), 20);

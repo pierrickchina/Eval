@@ -42,9 +42,9 @@ assert.equal(await page.locator('.drawer').count(), 0, 'Précédent ferme d\'abo
 log('menu ☰ : classes, outils et « Vous êtes ici » ; Précédent le referme');
 
 // 2. Accueil d'outil + onglets temporaires (Kabaddi), Précédent : partie → accueil de l'outil → classe
-await page.click('.instnewbtn'); await page.waitForSelector('.kbattack');
+await page.click('.newtile'); await page.waitForSelector('.kbattack');
 assert.equal(await page.locator('.insttab:not(.home)').count(), 1);
-await page.click('.insttab.home'); await page.waitForSelector('.instnew'); await page.click('.instnewbtn'); await page.waitForSelector('.kbattack');
+await page.click('.insttab.home'); await page.waitForSelector('.instnew'); await page.click('.newtile'); await page.waitForSelector('.kbattack');
 assert.equal(await page.locator('.insttab:not(.home)').count(), 2, 'deux parties ouvertes en onglets');
 await page.locator('.insttab:not(.home) .insttabx').first().click(); await page.waitForTimeout(100);
 assert.equal(await page.locator('.insttab:not(.home)').count(), 1, 'onglet fermé par ✕');
@@ -79,7 +79,7 @@ log('carnet : ★ activité en cours en tête, Oublis en dernier onglet');
 
 // 5. Défi de classe : accueil + onglets
 await go('defi', A('hb')); await page.waitForSelector('.instnew');
-await page.click('.instnewbtn'); await page.waitForSelector('.dftable');
+await page.click('.newtile'); await page.waitForSelector('.dftable');
 assert.equal(await page.locator('.dftable thead th.dfg').count(), 5, 'un en-tête coloré par groupe');
 await page.locator('.dfin').first().fill('100'); await page.locator('.dfin').first().press('Tab');
 await page.click('.insttab.home'); await page.waitForSelector('.sescard');

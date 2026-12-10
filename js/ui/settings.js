@@ -29,7 +29,7 @@ registerView('settings', (r) => {
 async function softDelete(store, rec, label) {
   await app.repo.remove(store, rec.id);
   render();
-  toast(`${label} supprimé(e).`, { action: 'Annuler', ms: 9000, onAction: async () => { await app.repo.restore(store, rec.id); render(); } });
+  toast(`${label} supprimé(e).`, { action: 'Annuler', ms: 8000, onAction: async () => { await app.repo.restore(store, rec.id); render(); } });
 }
 
 // ---------- Préréglages de l'équipe EPS (un par outil, pour toutes les activités) ----------

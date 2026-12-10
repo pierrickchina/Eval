@@ -377,7 +377,7 @@ function studentMenu(anchor, s) {
         if (V.sel?.sid === s.id) V.sel = null;
         if (V.sid === s.id) V.mode = 'table';
         render();
-        toast(`${s.first} retiré(e) de l'évaluation.`, { action: 'Annuler', onAction: undo, ms: 7000 });
+        toast(`${s.first} retiré(e) de l'évaluation.`, { action: 'Annuler', onAction: undo, ms: 8000 });
       }
     } },
   ]);

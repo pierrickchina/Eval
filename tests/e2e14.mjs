@@ -60,7 +60,7 @@ assert.match(await page.textContent('.tdteams'), /Équipe 1/);
 log('séance du jour : présent → absent → dispensé, compteurs, tirage parmi ceux qui pratiquent, dernières équipes');
 
 // 4. Kabaddi : équipes reprises de la séquence, prénoms sur les boutons, absents exclus
-await go('kabaddi', { from: 'classPage', classId: ids.c, scope: 'act', actId: ids.bx }); await page.click('.instnewbtn'); await page.waitForSelector('.kbattack'); // 2.4 : accueil → Nouvelle partie
+await go('kabaddi', { from: 'classPage', classId: ids.c, scope: 'act', actId: ids.bx }); await page.click('.newtile'); await page.waitForSelector('.kbattack'); // 2.4 : accueil → Nouvelle partie
 const names = await page.locator('.kbp .kbname').allTextContents();
 assert.ok(names.some((x) => /Cam|Dan|Eli|Fay|Gus|Hoa/.test(x)));
 assert.ok(!names.includes('Ali') && !names.includes('Bea'), 'absent / dispensé du jour exclus');

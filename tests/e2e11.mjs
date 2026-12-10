@@ -122,7 +122,7 @@ log('cadenas : durée totale verrouillée, les autres réglages s\'ajustent');
 
 // 5. Mario Kart V2 : cadeau
 await home(); await page.click('.toolbar .seg >> text=Outils'); await page.click('.tooltile.big:has-text("Mario Kart")');
-await page.click('.instnewbtn:has-text("V2")'); // 2.4 : accueil → Nouvelle course V2
+await page.click('.newtile:has-text("V2")'); // 2.4 : accueil → Nouvelle course V2
 await page.waitForSelector('.mkgift');
 await page.emulateMedia({ reducedMotion: 'reduce' });
 await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('eps-display') || '{}'); d.motion = 'reduced'; localStorage.setItem('eps-display', JSON.stringify(d)); });
@@ -169,10 +169,10 @@ log('grille sans note : niveaux seulement, barèmes masqués');
 
 // 9. Tables : séance suivante + glisser-déposer + plan de salle
 const t = await page.evaluate(async (cid) => {
-  const { newActivity } = await import('./js/logic/activities.js'); const LD = await import('./js/logic/ladder.js');
+  const { newActivity } = await import('./js/logic/activities.js'); const LD = await import('./js/logic/ladder.js'); const { todayISO } = await import('./js/util.js');
   const r = window.__app.repo; const c = r.get('classes', cid);
   const a = newActivity('Tennis de table', ['evaluation', 'tables']); c.activities.push(a);
-  const L = LD.ladderOf(a, 'tables'); const s = LD.newSession(L, { date: '2026-11-20', format: 'simple', place: 'niveau', students: c.students.map((x) => x.id) });
+  const L = LD.ladderOf(a, 'tables'); const s = LD.newSession(L, { date: todayISO(), format: 'simple', place: 'niveau', students: c.students.map((x) => x.id) });
   await r.save('classes', c); return { a: a.id, s: s.id };
 }, ids.c);
 await page.evaluate(async ([cid, aid]) => (await import('./js/app.js')).go('tables', { scope: 'act', classId: cid, actId: aid, latest: 1, from: 'classPage' }), [ids.c, t.a]);

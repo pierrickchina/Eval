@@ -35,13 +35,14 @@ registerView('home', (r) => {
       classes.length || evals.length ? backupChip() : null,
       btn('Réglages', { icon: 'gear', onClick: () => go('settings') })),
     h('div', { class: 'toolbar' }, tabs,
-      // 2.1 : fiches « Disciplinaire EPS » et « Blessures EPS » de l'équipe, discrètes mais à un toucher
-      h('button', { type: 'button', class: 'fichebtn', 'aria-label': 'Fiches Disciplinaire et Blessures EPS', onClick: (e) => popMenu(e.currentTarget, [
-        { label: 'Disciplinaire EPS', onClick: () => showFiche('Disciplinaire EPS', 'img/fiches/disciplinaire.jpg') },
-        { label: 'Blessures EPS', onClick: () => showFiche('Blessures EPS', 'img/fiches/blessures.jpg') }]) }, icon('aid', 18), h('span', null, 'Fiches')),
       tab === 'classes' && classes.length ? h('select', { 'aria-label': 'Niveau', value: F.level, onChange: (e) => { F.level = e.target.value; render(); } },
         h('option', { value: '' }, 'Tous les niveaux'), levels.map((l) => h('option', { value: l }, l))) : null,
-      resumeChip({ compact: true })),
+      resumeChip({ compact: true }),
+      // 2.1 : fiches « Disciplinaire EPS » et « Blessures EPS » de l'équipe ; 2.8 : un vrai bouton, à droite, séparé des onglets
+      h('span', { class: 'grow' }),
+      h('button', { type: 'button', class: 'btn fichebtn', 'aria-label': 'Fiches Disciplinaire et Blessures EPS', 'aria-haspopup': 'menu', onClick: (e) => popMenu(e.currentTarget, [
+        { label: 'Disciplinaire EPS', onClick: () => showFiche('Disciplinaire EPS', 'img/fiches/disciplinaire.jpg') },
+        { label: 'Blessures EPS', onClick: () => showFiche('Blessures EPS', 'img/fiches/blessures.jpg') }]) }, icon('aid', 18), h('span', null, 'Fiches'), icon('down', 16))),
     tab === 'classes' ? classesTab(list, classes, evals) : toolsTab());
 });
 

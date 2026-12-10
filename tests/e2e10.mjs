@@ -71,7 +71,7 @@ await page.evaluate(async (ids) => {
   await r.save('classes', c);
 }, ids);
 await home(); await page.click('.home-grid >> text=5e C'); await unfoldTool('Tournoi'); await page.click('.tooltile:has-text("Tournoi")');
-await page.click('.empty >> text=Nouveau tournoi'); await page.waitForSelector('.setup');
+await page.click('.newtile:has-text("Nouveau tournoi")'); await page.waitForSelector('.setup');
 assert.equal(await page.locator('.setup .listrow').count(), 2, 'équipes de la leçon la plus récente');
 assert.ok(await page.locator('details.tn-more label:has-text("Indicateur") input:checked').count(), 'indicateur activé par défaut');
 await page.click('.topbar >> text=Créer le tournoi'); await page.waitForSelector('.tn-board');
@@ -80,13 +80,15 @@ assert.deepEqual(labels, ['+1', '+10', '+100', '−1', '−10', '−100']);
 log('tournoi : composition la plus récente, indicateur de changement activé, Basket 5e +1/+10/+100 et retraits discrets');
 await page.click('.tn-pts >> nth=0 >> text=+100');
 await home(); await page.click('.home-grid >> text=5e C'); await unfoldTool('Tournoi'); await page.click('.tooltile:has-text("Tournoi")');
-await page.click('.topbar >> text=Nouveau tournoi'); await page.waitForSelector('.setup');
+await page.click('.insttab.home'); // 2.8 : l'outil s'ouvre sur le tournoi du jour
+await page.click('.newtile:has-text("Nouveau tournoi")'); await page.waitForSelector('.setup');
 assert.equal(await page.evaluate(() => document.querySelector('.setup').textContent.includes('Basket 5e')), true);
 log('nouveau tournoi : réglages du dernier tournoi repris');
 
 // 4. Équipes : rôles (tableau, rotation) + matériel interdit
 await home(); await page.click('.home-grid >> text=5e C'); await unfoldTool('Équipes'); await page.click('.tooltile:has-text("Équipes")');
-await page.waitForSelector('.tgrid'); assert.match(await page.textContent('.titlemenu'), /Leçon 2/); // 1.10 : la plus récente s'ouvre directement
+await page.click('.sescard:has-text("Leçon 2")'); // 2.8 : pas de composition du jour → l'accueil de l'outil
+await page.waitForSelector('.tgrid'); assert.match(await page.textContent('.titlemenu'), /Leçon 2/);
 await page.click('.topbar [aria-label="Options"]'); await page.click('.popmenu >> text=Rôles…');
 await page.waitForSelector('.rtable');
 await page.click('.dlg >> text=Faire tourner les rôles');
@@ -106,7 +108,7 @@ log('matériel interdit : point rouge à côté du prénom');
 
 // 5. Rings (boxe 3e) : séances, inapte, classement, montée-descente
 await home(); await page.click('.home-grid >> text=3e B'); await unfoldTool('Rings'); await page.click('.tooltile:has-text("Rings")');
-await page.click('.empty >> text=Nouvelle séance');
+await page.click('.newtile:has-text("Nouvelle séance")');
 await page.click('.dlg label.radio:has-text("Par niveau moyen")'); await page.click('.dlg-foot >> text=Créer la séance'); await page.waitForSelector('.ldgrid');
 const sizes = await page.locator('.ldcard').evaluateAll((els) => els.map((e) => e.querySelectorAll('.ldchip').length));
 assert.deepEqual(sizes, [3, 3, 3]);
@@ -127,7 +129,7 @@ assert.equal(await page.locator('.ldcard').nth(1).locator('.ldchip').count(), 2)
 log('inapte : l\'élève va dans la case « Inapte », son ring se réorganise');
 const s1 = await page.evaluate((ids) => window.__app.repo.get('classes', ids.c3).activities[0].ladders.rings.sessions[0], ids);
 // séance suivante d'après les résultats
-await page.click('[aria-label="Retour"]'); await page.click('.instnewbtn'); // 2.7 : « Nouvelle séance » sur l’Accueil
+await page.click('[aria-label="Retour"]'); await page.click('.newtile'); // 2.7 : « Nouvelle séance » sur l’Accueil
 assert.ok(await page.locator('.dlg input[name=place]:checked').evaluate((e) => e.parentElement.textContent.includes('libres'))); await page.click('.dlg label.radio:has-text("résultats")'); // 2.2 : libre présélectionné
 await page.click('.dlg-foot >> text=Créer la séance'); await page.waitForSelector('.ldgrid');
 const s2 = await page.evaluate((ids) => window.__app.repo.get('classes', ids.c3).activities[0].ladders.rings.sessions.at(-1), ids);
@@ -156,7 +158,7 @@ log('évaluation boxe : niveau « Performance » proposé d\'après les rings');
 
 // 6. Tables (tennis de table) en duos
 await home(); await page.click('.home-grid >> text=3e B'); await unfold('Tennis de table'); await page.click('.tooltile:has-text("Tables")');
-await page.click('.empty >> text=Nouvelle séance'); await page.click('.dlg .seg >> text=Duos');
+await page.click('.newtile:has-text("Nouvelle séance")'); await page.click('.dlg .seg >> text=Duos');
 await page.click('.dlg label.radio:has-text("Par niveau moyen")'); await page.click('.dlg-foot >> text=Créer la séance'); await page.waitForSelector('.ldplan');
 const duoSizes = await page.locator('.ldcard').evaluateAll((els) => els.map((e) => e.querySelectorAll('.ldchip').length));
 assert.deepEqual(duoSizes, [3, 2]); // 5 duos : jamais un duo seul à une table
@@ -165,7 +167,7 @@ log('tables en duos : 5 duos (2 par table, le duo en trop rejoint la 1re table)'
 
 // 7. Mario Kart et Circuit training (outils libres)
 await home(); await page.click('.toolbar .seg >> text=Outils');
-await page.click('.tooltile.big:has-text("Mario Kart")'); await page.click('.instnewbtn >> nth=0'); await page.waitForSelector('.mkcard'); // 2.4 : accueil → Nouvelle course V1
+await page.click('.tooltile.big:has-text("Mario Kart")'); await page.click('.newtile >> nth=0'); await page.waitForSelector('.mkcard'); // 2.4 : accueil → Nouvelle course V1
 assert.equal(await page.locator('.mkcard').count(), 4);
 assert.equal(await page.locator('.mkcard >> nth=0 >> .mkb').count(), 0); // 1.11 : pas de bonus en V1
 await page.click('.mkcard >> nth=0 >> .mkbig'); await page.click('.mkcard >> nth=0 >> .mkbig');

@@ -75,7 +75,7 @@ registerView('terrains', (r) => {
       preset: 'terrains', onSave: (v) => { D.settings = v; c.save(); } }),
     help: 'terrains' });
   return toolScreen(r, { cls: 'terrains', title: 'Terrains', sub: `${act.name} · ${c.cls.name} · ${S.format === 'double' ? 'double' : 'simple'}`, menu, bar: INST.pinButton(r, { type: 'terrains', label: 'Terrains' }),
-    tabsNode: sessionTabs(r, 'Séance du jour'), // 2.7 : 🏠 Accueil · Séance du jour
+    tabsNode: sessionTabs(r, fmtDate(D.date || todayISO()).replace(/ \d{4}$/, '')), // 2.8 : 🏠 Accueil · date de la séance (« Séance du jour » reste à la classe)
     tools: [seg([['simple', 'Simple'], ['double', 'Double']], S.format, (k) => apply(() => { S.format = k; })),
       stepper('Terrains', S.courts, (v) => apply(() => { S.courts = v; }), { min: 1, max: 12, text: `${S.courts} terrains` }),
       btn('Répartir au hasard', { icon: 'shuffle', cls: 'primary', onClick: shuffle })],
@@ -104,7 +104,7 @@ function terrainsSessions(r, c, D, apply) {
     ...[...D.sessions].sort((a, b) => (a.date < b.date ? 1 : -1)).map((x) => ({ id: x.id, date: x.date, title: `${new Set(Object.values(x.place)).size} terrains · ${x.format === 'double' ? 'double' : 'simple'}`,
       lines: [`${Object.keys(x.place).length} élèves`], open: () => show(x),
       remove: () => { const i = D.sessions.indexOf(x); apply(() => { D.sessions.splice(i, 1); }); toast('Séance supprimée.', { action: 'Annuler', ms: 8000, onAction: () => apply(() => { D.sessions.splice(i, 0, x); }) }); } }))].filter(Boolean);
-  return toolScreen(r, { cls: 'terrains', title: 'Terrains', sub: `${c.act.name} · ${c.cls.name}`, tabsNode: sessionTabs({ ...r, tab: 'seances' }, 'Séance du jour'),
+  return toolScreen(r, { cls: 'terrains', title: 'Terrains', sub: `${c.act.name} · ${c.cls.name}`, tabsNode: sessionTabs({ ...r, tab: 'seances' }, fmtDate(D.date || todayISO()).replace(/ \d{4}$/, '')),
     body: h('div', { class: 'scroll grow listpad insthome', 'data-keep': 'bd-ses' },
       newSessionBtn('Nouvelle séance', 'Garde la répartition du jour ici et vide les terrains', () => { apply(() => { if (Object.keys(D.place).length) D.sessions.push({ id: uid(), date: D.date, place: { ...D.place }, format: D.settings.format, courts: D.settings.courts }); D.place = {}; }); go('terrains', { ...r, tab: undefined }); }),
       sessionCards(items, { empty: 'Les répartitions des séances précédentes s\'afficheront ici.' })) });
@@ -353,7 +353,7 @@ registerView('volant', (r) => {
       h('span', { class: 'grow' }),
       seg([['heat', 'Chaleur'], ['dots', 'Points']], VZ.mode, (k) => { VZ.mode = k; render(); }, 'sm'),
       btn('Annuler', { icon: 'undo', cls: 'small vztool', disabled: !M.log.length, onClick: undo }),
-      btn('Effacer', { icon: 'trash', cls: 'small vztool', disabled: !M.log.length, onClick: async () => { if (await confirmDialog(`Effacer les ${M.pts.length} volants et le score de « ${M.name} » ?`, 'Effacer', { danger: true })) apply(() => { M.pts = []; M.fouls = { A: 0, B: 0 }; M.log = []; }); } })],
+      btn('Effacer', { icon: 'trash', cls: 'small vztool', disabled: !M.log.length, onClick: () => { const old = { pts: M.pts, fouls: M.fouls, log: M.log }; apply(() => { M.pts = []; M.fouls = { A: 0, B: 0 }; M.log = []; }); toast(`Volants de « ${M.name} » effacés.`, { action: 'Annuler', ms: 8000, onAction: () => apply(() => Object.assign(M, old)) }); } })],
     body: h('div', { class: `vzwrap ${horizontal ? 'row' : 'col'}` }, sidePanel(horizontal ? 'A' : 'B'),
       h('div', { class: 'vzbox' }, cv, h('div', { class: 'vzcount' }, `${M.pts.length} volant${M.pts.length > 1 ? 's' : ''}`)),
       sidePanel(horizontal ? 'B' : 'A')) });

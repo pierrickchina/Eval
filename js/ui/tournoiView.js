@@ -3,6 +3,7 @@
 import * as INST from './instances.js';
 import { app, registerView, go, render } from '../app.js';
 import { h, btn, icon, iconBtn, openDialog, popMenu, toast, confirmDialog } from './dom.js';
+import { floatSet } from './floatTimer.js';
 import { fmtDate, todayISO, uid } from '../util.js';
 import { VEST_COLORS, vestOf, teamsOnly, teamColorId, teamLabel } from '../logic/teams.js';
 import { activitiesOf, touchTool } from '../logic/activities.js';
@@ -12,7 +13,7 @@ import { icTabsNode, printRundown, liveSettingsDialog } from './interclassesView
 import { rundown } from '../logic/interclasses.js';
 import { buzz } from './foundations.js';
 import { registerPreset, presetFor } from './presets.js';
-import { clockText, setText, heartbeat, keepAwake, toolScreen, toolMenu, stepper as kStepper, optRow, seg as kSeg, sessionCards, block, settingsDialog } from './kit.js';
+import { clockText, setText, heartbeat, keepAwake, toolScreen, toolMenu, stepper as kStepper, optRow, seg as kSeg, sessionCards, block, settingsDialog, newTile } from './kit.js';
 
 const K = { active: [], setup: null, lastCur: {}, chgSig: {} };
 const saveClass = (cls) => app.repo.save('classes', cls);
@@ -95,6 +96,7 @@ registerView('tournoi', (r) => {
   const ctx = ctxFor(r);
   if (!ctx) { queueMicrotask(() => go('home')); return h('div'); }
   if (r.setup && K.setup) return setupView(r, ctx);
+  if (r.scope !== 'ic') INST.openToday(r, 'tid', ctx.list().filter((t) => !partnerOf(ctx, t) || (t.side || 'A') === 'A'));
   if (r.tid) { const t = ctx.list().find((x) => x.id === r.tid); if (t) return playView(r, ctx, t); }
   const all = ctx.list();
   const groups = []; const seen = new Set();
@@ -109,17 +111,15 @@ registerView('tournoi', (r) => {
       open: () => go('tournoi', { ...r, tid: t.id }),
       menu: [{ label: 'Dupliquer (mêmes équipes, nouveaux matchs)', onClick: () => duplicate(r, ctx, g) }, { label: 'Supprimer', danger: true, onClick: () => deleteGroup(ctx, g) }] };
   };
-  const newBtn = () => btn('Nouveau tournoi', { icon: 'plus', cls: 'primary', onClick: () => { K.setup = initSetup(ctx); go('tournoi', { ...r, tid: undefined, setup: true }); } });
-  return toolScreen(r, { title: 'Tournois', sub: ctx.title, menu: toolMenu({ help: 'tournoi' }), bar: groups.length ? newBtn() : null, tabsNode: tnTabs(r, ctx),
-    body: groups.length ? h('div', { class: 'scroll grow listpad', 'data-keep': 'tournois' }, sessionCards(groups.map(card)))
-      : h('div', { class: 'empty' }, h('h2', null, 'Aucun tournoi'),
-        h('p', null, 'Choisissez les équipes, le sport et la durée : l\'outil prépare un calendrier équilibré (matchs, arbitrages, repos) et tient la table de marque.'), newBtn()) });
+  const add = newTile('Nouveau tournoi', 'Équipes, sport, durée : calendrier équilibré (matchs, arbitrages, repos) et table de marque', () => { K.setup = initSetup(ctx); go('tournoi', { ...r, tid: undefined, setup: true }); });
+  return toolScreen(r, { title: 'Tournois', sub: ctx.title, menu: toolMenu({ help: 'tournoi' }), tabsNode: tnTabs(r, ctx),
+    body: h('div', { class: 'scroll grow listpad', 'data-keep': 'tournois' }, sessionCards(groups.map(card), { add, empty: 'Aucun tournoi pour l\'instant.' })) });
 });
 
 function deleteGroup(ctx, g) {
   const undos = g.map((t) => ctx.remove(t.id));
   render();
-  toast(`Tournoi « ${g[0].name} » supprimé.`, { action: 'Annuler', ms: 9000, onAction: async () => { for (const u of undos) await u(); render(); } });
+  toast(`Tournoi « ${g[0].name} » supprimé.`, { action: 'Annuler', ms: 8000, onAction: async () => { for (const u of undos) await u(); render(); } });
 }
 function duplicate(r, ctx, g) {
   const pairId = g.length > 1 ? uid() : null;
@@ -325,10 +325,16 @@ function playView(r, ctx, t) {
   K.active = ts; K.ctx = ctx;
   heartbeat(tick, 200); keepAwake();
   for (const x of ts) if (TN.resolveFinals(x)) persist(ctx, x);
-  const onBack = (leave) => {
-    for (const x of ts) for (const c of courtsOf(x)) if (TN.liveRunning(x.live?.[c])) x.live[c] = TN.livePause(x.live[c]);
-    persist(ctx, ...ts); leave();
-  };
+  // 2.8 : un match en cours continue quand on quitte l'écran (plus de pause) ; une pastille par terrain permet d'y revenir
+  const rr = { ...r };
+  for (const x of ts) for (const c of courtsOf(x)) {
+    if (!TN.liveRunning(x.live?.[c])) continue;
+    const lvNow = () => ctx.list().find((y) => y.id === x.id)?.live?.[c];
+    const leftOf = () => TN.matchMinutes(x) * 60000 - TN.liveElapsed(lvNow());
+    floatSet(`tn:${x.id}:${c}`, { route: rr, label: courtsOf(x).length > 1 || ts.length > 1 ? `Match · terrain ${c + 1}` : 'Match', active: () => TN.liveRunning(lvNow()) && leftOf() > -60000,
+      text: () => clockText(Math.max(0, leftOf()), false), state: () => { const v = leftOf(); return v <= 0 ? 'done' : v <= 60000 ? 'warn' : 'run'; } });
+  }
+  const onBack = (leave) => { persist(ctx, ...ts); leave(); };
   const more = toolMenu({ items: [
     ...ts.map((x, i) => ({ label: ts.length > 1 ? `Classement ${x.label ? `« ${x.label} »` : `du tournoi ${i + 1}`}…` : 'Classement détaillé…', onClick: () => rankDialog(x) })),
     r.scope === 'ic' ? { label: 'Imprimer l’ordre des matchs (A4 élèves)', onClick: () => printRundown(ctx.rec) } : null,

@@ -165,12 +165,16 @@ export function treeParent(r) {
   if (r.from === 'home') return { name: 'home', tab: 'tools' };
   return null;
 }
+const CARD_PARAM = { tables: 'sid', rings: 'sid', equipes: 'setId' };
+const SESSION_TOOLS = new Set(['terrains', 'kivaou', 'montee', 'vma']);
 export function back(fallback) {
   if (app.tabs && app.route.tab && app.route.tab !== app.tabs.first) { const { name, tab: _t, ...p } = app.route; go(name, p); return; }
   // 2.7.1 : outil ouvert depuis la Séance du jour → retour à la Séance du jour
   if (app.route.td && app.route.classId) { go('classPage', { id: app.route.classId, tab: 'today' }, { isBack: true }); return; }
   // 2.4 : un onglet temporaire (instance ouverte) ramène à l'accueil de l'outil
-  for (const k of ['iid', 'tid']) if (app.route[k] && app.route.name !== 'interclasses' && app.route.scope !== 'ic') { const { name, [k]: _x, tab: _t, ...p } = app.route; go(name, p, { isBack: true }); return; }
+  // 2.8 : pour tous les outils à cartes (Tables, Rings, Équipes compris) ; outils « à séance » : séance en cours → 🏠 Accueil
+  for (const k of ['iid', 'tid', CARD_PARAM[app.route.name]].filter(Boolean)) if (app.route[k] && app.route.name !== 'interclasses' && app.route.scope !== 'ic') { const { name, [k]: _x, tab: _t, direct: _d, ...p } = app.route; go(name, p, { isBack: true }); return; }
+  if (SESSION_TOOLS.has(app.route.name) && app.route.tab !== 'seances') { const { name, tab: _t, ...p } = app.route; go(name, { ...p, tab: 'seances' }, { isBack: true }); return; }
   // navigation interne d'un outil (même écran, autre fiche) : on suit l'historique ; sinon on remonte l'arbre
   const top = app.stack.at(-1);
   const par = treeParent(app.route);

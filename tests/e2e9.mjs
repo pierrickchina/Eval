@@ -46,7 +46,7 @@ log('réglages mémorisés après rechargement');
 // vibration sur +1 (et pas quand elle est désactivée)
 await page.goto(URL); await page.waitForSelector('.toolbar .seg');
 await page.click('.toolbar .seg >> text=Outils'); await page.click('.tooltile.big:has-text("Tournoi")');
-await page.click('.empty >> text=Nouveau tournoi'); await page.click('.topbar >> text=Créer le tournoi'); await page.waitForSelector('.tn-board');
+await page.click('.newtile:has-text("Nouveau tournoi")'); await page.click('.topbar >> text=Créer le tournoi'); await page.waitForSelector('.tn-board');
 await page.click('.pbtn >> nth=0');
 assert.deepEqual(await page.evaluate(() => window.__vib), [15]);
 await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('eps-display')); d.vibrate = false; localStorage.setItem('eps-display', JSON.stringify(d)); window.__vib = []; });

@@ -53,7 +53,7 @@ registerView('sequence', (r) => {
   danger: seq ? [{ label: 'Supprimer la séquence', danger: true, onClick: async () => {
     if (!(await confirmDialog(`Supprimer la séquence de ${act.name} (${cls.name}) ? Le journal de la classe est gardé.`, 'Supprimer', { danger: true }))) return;
     const old = act.sequence; apply(() => { delete act.sequence; });
-    toast('Séquence supprimée.', { action: 'Annuler', ms: 9000, onAction: () => apply(() => { act.sequence = old; }) });
+    toast('Séquence supprimée.', { action: 'Annuler', ms: 8000, onAction: () => apply(() => { act.sequence = old; }) });
   } }] : [], help: 'sequence' });
   const TABS = [['plan', 'Séquence'], ['seances', 'Séances']];
   const screen = (body) => toolScreen(r, { cls: 'sequence', title: `Séquence · ${act.name}`, sub: `${cls.name}${seq?.title ? ` · ${seq.title}` : ''}`, tabs: seq ? TABS : null, menu, body });
@@ -174,5 +174,5 @@ async function importSeq(c) {
   // caractéristiques de la classe : seulement les cases encore vides
   if (profile) { const P = SQ.profileOf(cls); for (const [k, v] of Object.entries(profile)) if (v && !String(P[k] || '').trim()) P[k] = v; }
   await c.save(); render();
-  toast(`Séquence importée : ${pick.sequence.seances.length} séances.`, { action: old ? 'Annuler' : null, ms: 9000, onAction: async () => { act.sequence = old; await c.save(); render(); } });
+  toast(`Séquence importée : ${pick.sequence.seances.length} séances.`, { action: old ? 'Annuler' : null, ms: 8000, onAction: async () => { act.sequence = old; await c.save(); render(); } });
 }

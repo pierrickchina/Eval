@@ -45,6 +45,7 @@ assert.deepEqual(await page.locator('.topbar .crumb').allTextContents(), ['4e B'
 assert.match(await page.locator('.topbar.actbar').getAttribute('style'), /--ac: #f4a7b9/);
 await page.click('.toolbar .seg >> text=Bilan');
 await page.goBack(); await page.waitForFunction(() => window.__app.route.name === 'kivaou' && !window.__app.route.tab);
+await page.goBack(); await page.waitForFunction(() => window.__app.route.name === 'kivaou' && window.__app.route.tab === 'seances'); // 2.8 : séance → 🏠 Accueil de l'outil
 await page.goBack(); await page.waitForFunction(() => window.__app.route.name === 'classPage' && window.__app.route.tab === 'today');
 await page.goBack(); await page.waitForFunction(() => window.__app.route.name === 'classPage' && window.__app.route.tab === 'hub');
 await page.goBack(); await page.waitForSelector('.home-grid');
@@ -85,7 +86,7 @@ assert.equal(kv, 'old1');
 log('Kivaou : onglet « Toutes les séances » (cartes), reprise d\'une ancienne séance');
 
 // 4. Tables : onglet « Toutes les séances » dans la séance
-await go('tables', A('tt')); await page.click('.empty >> text=Nouvelle séance'); await page.click('.dlg-foot >> text=Créer la séance'); await page.waitForSelector('.ldgrid, .ldplan');
+await go('tables', A('tt')); await page.click('.newtile:has-text("Nouvelle séance")'); await page.click('.dlg-foot >> text=Créer la séance'); await page.waitForSelector('.ldgrid, .ldplan');
 await page.click('.insttab.home'); await page.waitForSelector('.sescard.current'); // 2.7 : 🏠 Accueil, la séance reste en onglet
 assert.equal(await page.locator('.insttab:not(.home)').count(), 1);
 await page.click('.insttab:not(.home) .insttabt'); await page.waitForSelector('.ldgrid, .ldplan');

@@ -87,7 +87,7 @@ registerView('classEdit', ({ id, from }) => {
     else c.students.splice(c.students.indexOf(s), 1);
     await persist(); render();
     toast(used ? `${s.first} a quitté la classe (ses résultats sont conservés).` : `${s.first} supprimé(e).`, {
-      action: 'Annuler', ms: 7000,
+      action: 'Annuler', ms: 8000,
       onAction: async () => { if (used) { s.active = true; delete s.leftAt; } else c.students.push(s); await persist(); render(); } });
   };
 

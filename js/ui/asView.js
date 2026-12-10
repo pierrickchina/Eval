@@ -57,7 +57,6 @@ export function asAppelTab(cls) {
       h('h3', null, `Autres inscrits (${others.length}) : autre sport ou autre catégorie`), icon(V.showOthers ? 'up' : 'down', 20)) : null,
     V.showOthers ? h('div', { class: 'tdgrid' }, others.map(tile)) : null,
     h('div', { class: 'row' }, h('span', { class: 'grow' }), btn('Supprimer cet appel', { icon: 'trash', cls: 'small soft', onClick: async () => {
-      if (!(await confirmDialog('Supprimer cet appel ?', 'Supprimer', { danger: true }))) return;
       const i = list.indexOf(a); list.splice(i, 1); V.appelId = null; if (a.date === today) { cls.today = null; } await save(cls); render();
       toast('Appel supprimé.', { action: 'Annuler', ms: 8000, onAction: async () => { list.splice(i, 0, a); await save(cls); render(); } });
     } })));

@@ -2392,3 +2392,17 @@ html[data-gym="1"] .dlg .seg button.on, html[data-gym="1"] .field .seg button.on
 .asappel { gap: 14px; }
 .asappel > .row { gap: 10px 14px; }
 .dlg div.field + div.field, .dlg div.field + label.field, .dlg label.field + div.field { margin-top: 10px; }
+
+/* ===== 2.8 ===== */
+/* Grande tuile « + Nouvelle… » : de la taille d'une carte, toujours en tête de l'accueil d'un outil */
+.instnew { display: flex; flex-wrap: wrap; gap: 10px; max-width: 980px; }
+.newtile { flex: 1 1 260px; display: flex; align-items: center; gap: 16px; min-height: 76px; padding: 12px 14px; border-radius: 18px; border: 2px dashed color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--panel); font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.newtile:hover { border-color: var(--accent); }
+.newtile:active { transform: scale(.99); }
+.newplus { width: 56px; height: 56px; flex: none; display: grid; place-items: center; border-radius: 14px; background: var(--accent-soft); color: var(--accent); }
+.newtxt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.newtxt b { font-size: 18px; }
+.newtxt small { font-size: 14px; color: var(--muted); line-height: 1.3; }
+.sesempty { margin: 6px 4px; color: var(--muted); }
+.sesbody .shirts { justify-content: flex-start; margin-top: 4px; } /* maillots sous le résumé, alignés à gauche */
+.toolbar .btn.fichebtn { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font-size: 15px; font-weight: 650; gap: 6px; } /* 2.8 : vrai bouton */

@@ -18,10 +18,9 @@ import {
   kindOf, kindLabel, GROUP_KINDS, convertSet,
 } from '../logic/teams.js';
 import { printNode } from './printView.js';
-import { toolScreen, toolMenu, seg as kSeg, stepper, optRow, block, sessionCards } from './kit.js';
+import { toolScreen, toolMenu, seg as kSeg, stepper, optRow, block, sessionCards, newTile, presetSettings } from './kit.js';
 import { registerPreset, presetOrDefault } from './presets.js';
 import { attachDrag } from './drag.js';
-import { latestSet } from '../logic/tournament.js';
 import { suiviPanel } from './suiviView.js';
 
 const T = { full: false, open: new Set() }; // open : zones « une ligne » dépliées (double-tap)
@@ -73,7 +72,7 @@ registerView('equipes', (r) => {
   const ctx = ctxFor(r);
   if (!ctx) { queueMicrotask(() => go('home')); return h('div'); }
   // ouverture depuis le carnet : directement la composition la plus récente (la liste reste accessible par le titre)
-  if (r.latest) { delete r.latest; const last = latestSet(ctx.sets()); if (last) { r.setId = last.id; r.direct = 1; } } // ouverte en direct : Retour = d'où l'on vient
+  INST.openToday(r, 'setId', [...ctx.sets()].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))); // 2.8 : la composition du jour s'il y en a une
   if (r.setId) { const set = ctx.sets().find((s) => s.id === r.setId); if (set) return editor(r, ctx, set); }
   const sets = ctx.sets();
   /** Petits maillots aux couleurs des chasubles (un par club, ou par équipe). */
@@ -96,13 +95,10 @@ registerView('equipes', (r) => {
   };
   const tabs = ctx.kind === 'act' ? [['comp', 'Compositions'], ['suivi', 'Suivi des résultats']] : null;
   const suivi = tabs && r.tab === 'suivi';
-  return toolScreen(r, { title: 'Équipes et groupes', sub: ctx.title, tabs, tabsNode: setTabs(r, ctx), menu: toolMenu({ help: 'equipes' }),
-    tools: suivi ? null : btn('Nouveau groupement', { icon: 'plus', cls: 'primary', onClick: () => newSetDialog(r, ctx) }),
-    body: suivi ? suiviPanel(ctx.cls, ctx.act) : sets.length
-      ? h('div', { class: 'scroll grow listpad', 'data-keep': 'teamsets' }, sessionCards([...sets].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || (b.createdAt || 0) - (a.createdAt || 0)).map(card)))
-      : h('div', { class: 'empty' }, h('h2', null, 'Aucune composition'),
-        h('p', null, 'Une composition = les équipes d\'une leçon. Vous pourrez la dupliquer pour la leçon suivante et garder l\'historique.'),
-        btn('Nouveau groupement', { icon: 'plus', cls: 'primary', onClick: () => newSetDialog(r, ctx) })) });
+  return toolScreen(r, { title: 'Équipes et groupes', sub: ctx.title, tabs, tabsNode: setTabs(r, ctx), menu: toolMenu({ settings: presetSettings('equipes'), help: 'equipes' }),
+    body: suivi ? suiviPanel(ctx.cls, ctx.act)
+      : h('div', { class: 'scroll grow listpad', 'data-keep': 'teamsets' }, sessionCards([...sets].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || (b.createdAt || 0) - (a.createdAt || 0)).map(card),
+        { add: newTile('Nouveau groupement', 'Les équipes d\'une leçon : à dupliquer pour la leçon suivante', () => newSetDialog(r, ctx)), empty: 'Aucune composition pour l\'instant.' })) });
 });
 
 /** Onglets temporaires des groupements ouverts. */
@@ -125,7 +121,7 @@ function deleteSet(ctx, set) {
   const undo = ctx.remove(set.id);
   render();
   Promise.resolve(ctx.kind === 'act' ? ctx.save() : null);
-  toast(`Composition « ${set.name || 'sans nom'} » supprimée.`, { action: 'Annuler', ms: 9000, onAction: async () => { await undo(); render(); } });
+  toast(`Composition « ${set.name || 'sans nom'} » supprimée.`, { action: 'Annuler', ms: 8000, onAction: async () => { await undo(); render(); } });
 }
 
 function duplicate(r, ctx, set) {
@@ -286,7 +282,7 @@ function editor(r, ctx, set) {
     } }],
     preset: set.mode === 'clubs' ? null : { tool: 'equipes', value: () => ({ ...presetOrDefault('equipes'), teams: teamsOnly(set).length, colors: teamsOnly(set).map((t) => teamColorId(set, t)), ...(set.lastGen ? { mode: set.lastGen.mode, mix: set.lastGen.mix || 'none' } : {}) }) },
     danger: [{ label: 'Tout remettre en « non placés »', danger: true, onClick: () => undoable(ctx, set, 'Équipes vidées.', () => { for (const t of set.teams) t.members = []; }) }],
-    help: 'equipes' });
+    settings: presetSettings('equipes'), help: 'equipes' });
 
   const root = toolScreen(r, { cls: 'teams', title: titleMenu(r, ctx, set), sub: `${ctx.title}${set.date ? ' · ' + fmtDate(set.date) : ''} · ${kindLabel(set, ctx.kind === 'act' ? ctx.act.name : '').toLowerCase()}`, menu: more, onBack,
     fallback: r.direct ? undefined : () => go('equipes', { ...r, setId: undefined }),

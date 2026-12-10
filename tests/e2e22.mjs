@@ -29,9 +29,9 @@ const A = { from: 'classPage', classId: ids.c, scope: 'act', actId: ids.tt };
 // 1. Montée : l'outil s'ouvre sur l'échelle ; 🏠 Accueil → « Nouvelle séance » garde une photo
 await go('montee', A); await page.waitForSelector('.mtladder');
 assert.equal(await page.locator('.insttab.on .insttabt').textContent(), 'Échelle');
-await page.click('.insttab.home'); await page.waitForSelector('.instnewbtn');
+await page.click('.insttab.home'); await page.waitForSelector('.newtile');
 assert.equal(await page.locator('.sescard').count(), 1, 'la séance en cours en carte');
-await page.click('.instnewbtn'); await page.waitForTimeout(200);
+await page.click('.newtile'); await page.waitForTimeout(200);
 assert.equal(await page.locator('.sescard').count(), 2, 'photo gardée');
 await page.click('.insttab:not(.home) .insttabt'); await page.waitForSelector('.mtladder');
 log('Montée : 🏠 Accueil · Échelle ; « Nouvelle séance » garde une photo, l\'échelle continue');
@@ -39,14 +39,14 @@ log('Montée : 🏠 Accueil · Échelle ; « Nouvelle séance » garde une photo
 // 2. VMA : Accueil · Test du jour (Test · Allures)
 await go('vma', A); await page.waitForSelector('.vmlayout');
 assert.ok(await page.locator('.toolbar .seg >> text=Allures').count());
-await page.click('.insttab.home'); await page.waitForSelector('.instnewbtn');
+await page.click('.insttab.home'); await page.waitForSelector('.newtile');
 assert.equal((await route()).tab, 'seances');
-await page.click('.instnewbtn'); await page.waitForSelector('.vmlayout');
+await page.click('.newtile'); await page.waitForSelector('.vmlayout');
 log('VMA : 🏠 Accueil · Test du jour, « Nouveau test » ramène au test');
 
 // 3. Tables : Accueil avec Séances · Tableau général ; chaque séance ouverte a son onglet
-await go('tables', A); await page.click('.empty >> text=Nouvelle séance'); await page.click('.dlg-foot >> text=Créer la séance'); await page.waitForSelector('.ldgrid, .ldplan');
-await page.click('.insttab.home'); await page.waitForSelector('.instnewbtn');
+await go('tables', A); await page.click('.newtile:has-text("Nouvelle séance")'); await page.click('.dlg-foot >> text=Créer la séance'); await page.waitForSelector('.ldgrid, .ldplan');
+await page.click('.insttab.home'); await page.waitForSelector('.newtile');
 assert.ok(await page.locator('.toolbar .seg >> text=Tableau général').count());
 log('Tables : 🏠 Accueil (« Nouvelle séance », Séances, Tableau général) · onglet de la séance');
 

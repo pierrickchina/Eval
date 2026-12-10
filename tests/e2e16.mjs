@@ -72,7 +72,7 @@ assert.equal((await route()).name, 'classPage', 'Précédent depuis un outil : r
 log('Précédent : outil → classe');
 
 // 4. Défi de classe : saisie, pourcentage et note
-await go('defi', A('ct')); await page.click('.instnewbtn'); await page.waitForSelector('.dftable'); // 2.4 : accueil → Nouveau défi
+await go('defi', A('ct')); await page.click('.newtile'); await page.waitForSelector('.dftable'); // 2.4 : accueil → Nouveau défi
 const inputs = page.locator('.dfin');
 assert.equal(await inputs.count(), 40, '8 exercices × 5 groupes');
 for (let i = 0; i < 5; i++) { await inputs.nth(i).fill('274'); await inputs.nth(i).press('Tab'); }

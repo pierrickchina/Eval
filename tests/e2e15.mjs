@@ -36,8 +36,9 @@ await page.click('.toolbar .seg >> text=Allures'); await page.waitForSelector('.
 assert.equal((await route()).tab, 'allures');
 await page.click('[aria-label="Retour"]'); await page.waitForSelector('.vmlayout');
 assert.equal((await route()).name, 'vma', 'Retour depuis Allures : onglet Test');
+await page.click('[aria-label="Retour"]'); await page.waitForFunction(() => window.__app.route.name === 'vma' && window.__app.route.tab === 'seances');
 await page.click('[aria-label="Retour"]'); await page.waitForSelector('[aria-label="Options de la classe"]');
-log('onglets sous le bandeau ; Retour : Allures → Test → classe');
+log('onglets sous le bandeau ; Retour : Allures → Test → 🏠 Accueil du Test VMA → classe (2.8)');
 await page.click('.toolbar .seg >> text=Oublis');
 await page.goBack(); await page.waitForSelector('.hub'); // bouton Précédent de la tablette : onglet ouvert → Carnet de bord
 assert.equal((await route()).tab, 'hub'); // 2.3
@@ -51,7 +52,7 @@ log('Précédent de la tablette : onglet secondaire → onglet principal (classe
 const menuOf = async (r) => { await go(r.name, r); await page.waitForSelector('.topbar [aria-label="Options"]'); await page.click('.topbar [aria-label="Options"]'); const t = await page.locator('.popmenu button').allTextContents(); await page.keyboard.press('Escape'); await page.mouse.click(5, 790); return t; };
 const A = (act, more = {}) => ({ from: 'classPage', classId: ids.c, scope: 'act', actId: ids[act], ...more });
 const rot = await menuOf({ name: 'rotation', ...A('hb') });
-await go('kabaddi', { from: 'home', scope: 'free' }); await page.click('.instnewbtn'); await page.waitForSelector('.kbattack'); // 2.4 : une partie ouverte
+await go('kabaddi', { from: 'home', scope: 'free' }); await page.click('.newtile'); await page.waitForSelector('.kbattack'); // 2.4 : une partie ouverte
 const kab = await menuOf({ ...(await route()) });
 for (const m of [rot, kab]) {
   const i = (l) => m.indexOf(l);
@@ -90,7 +91,7 @@ assert.equal(await page.locator('.tdb-name').count(), 0);
 await page.click('.tdb-draw .btn'); await page.waitForSelector('.tdb-name'); // 2.7.1 : tirage dans la barre du bas
 log('tirage au sort : dans la barre du bas, le prénom s’affiche à côté du bouton');
 
-await go('equipes', A('hb')); await page.click('.toolbar >> text=Nouveau groupement'); await page.click('.dlg-foot >> text=Créer'); await page.waitForSelector('.tgrid');
+await go('equipes', A('hb')); await page.click('.newtile:has-text("Nouveau groupement")'); await page.click('.dlg-foot >> text=Créer'); await page.waitForSelector('.tgrid');
 await page.click('.topbar [aria-label="Options"]'); await page.click('.popmenu >> text=Générer les équipes…');
 await page.fill('.dlg input[type=number] >> nth=0', '2');
 await page.click('.dlg .seg >> text=Mixité équilibrée');
@@ -101,7 +102,7 @@ assert.deepEqual(mix, [2, 2]);
 log('équipes : « mixité équilibrée » → 2 filles dans chaque équipe');
 
 // 5. Interclasses : cartes aux couleurs des deux tournois, sponsor d'un toucher
-await go('interclasses', {}); await page.click('.empty >> text=Nouvel interclasse'); await page.click('.dlg-foot >> text=Créer');
+await go('interclasses', {}); await page.click('.newtile:has-text("Nouvel interclasse")'); await page.click('.dlg-foot >> text=Créer');
 await page.waitForSelector('.tn-body'); await page.click('.toolbar .seg >> text=Classements'); await page.waitForSelector('.ictour.side-A');
 const bg = await page.$eval('.ictour.side-A > header', (e) => getComputedStyle(e).backgroundColor);
 assert.notEqual(bg, 'rgba(0, 0, 0, 0)');

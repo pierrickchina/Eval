@@ -4,7 +4,7 @@ import * as INST from './instances.js';
 import { classSheets, shareXlsx } from './exports.js';
 import { app, registerView, go, render } from '../app.js';
 import { h, btn, iconBtn, openDialog, toast } from './dom.js';
-import { toolScreen, toolMenu, stepper, optRow, seg as kSeg, sessionCards, block, newSessionBtn } from './kit.js';
+import { toolScreen, toolMenu, stepper, optRow, seg as kSeg, sessionCards, block, newTile, presetSettings } from './kit.js';
 import { registerPreset, presetOrDefault } from './presets.js';
 import { fmtDate, todayISO, collator, uid } from '../util.js';
 import { studentLabel } from '../data/schema.js';
@@ -42,7 +42,7 @@ for (const kind of Object.keys(LD.KINDS)) registerView(kind, (r) => view(r, kind
 function view(r, kind) {
   const c = ctxFor(r, kind);
   if (!c) { queueMicrotask(() => go('home')); return h('div'); }
-  if (r.latest) { delete r.latest; const last = LD.lastSession(c.L); if (last) { r.sid = last.id; r.direct = 1; } }
+  INST.openToday(r, 'sid', c.L.sessions); // 2.8 : la séance du jour s'il y en a une
   if (r.sid) { const s = c.L.sessions.find((x) => x.id === r.sid); if (s) return sessionView(r, c, s); }
   return listView(r, c);
 }
@@ -60,18 +60,15 @@ function ldTabs(r, c, s = null) {
 
 function listView(r, c) {
   const sessions = LD.sortedSessions(c.L).reverse();
-  const newBtn = () => btn('Nouvelle séance', { icon: 'plus', cls: 'primary', onClick: () => setupDialog(r, c) });
-  const menu = toolMenu({ items: [c.K.duos ? { label: 'Duos…', onClick: () => duosDialog(c) } : null, { label: 'Exporter (tableur)', onClick: () => shareXlsx(`${c.K.label} ${c.cls.name}`, classSheets(c.cls).filter((x) => x.name.startsWith(c.K.label))) }], help: c.kind });
+  const menu = toolMenu({ items: [c.K.duos ? { label: 'Duos…', onClick: () => duosDialog(c) } : null, { label: 'Exporter (tableur)', onClick: () => shareXlsx(`${c.K.label} ${c.cls.name}`, classSheets(c.cls).filter((x) => x.name.startsWith(c.K.label))) }], settings: presetSettings(c.kind), help: c.kind });
   return toolScreen(r, { title: c.K.label, sub: `${c.act.name} · ${c.cls.name}`, menu,
-    tabsNode: sessions.length ? ldTabs(r, c) : null, tabs: sessions.length ? [['sessions', 'Séances'], ['overview', 'Tableau général']] : null,
-    body: !sessions.length ? h('div', { class: 'empty' }, h('h2', null, 'Aucune séance'),
-      h('p', null, `Répartissez les élèves sur ${c.kind === 'rings' ? 'les rings' : 'les tables'} (8 au plus). Pendant la séance, rangez le classement final de chaque ${c.K.one.toLowerCase()} : à la séance suivante, le 1er monte et le dernier descend.`), newBtn())
-      : r.tab === 'overview' ? h('div', { class: 'scroll grow listpad', 'data-keep': 'ld-over' }, overviewNode(c))
-        : h('div', { class: 'scroll grow listpad insthome', 'data-keep': 'ld-list' }, newSessionBtn('Nouvelle séance', `Répartir les élèves sur ${c.kind === 'rings' ? 'les rings' : 'les tables'}`, () => setupDialog(r, c)), sessionsNode(r, c, sessions)) });
+    tabsNode: ldTabs(r, c), tabs: sessions.length ? [['sessions', 'Séances'], ['overview', 'Tableau général']] : null,
+    body: r.tab === 'overview' && sessions.length ? h('div', { class: 'scroll grow listpad', 'data-keep': 'ld-over' }, overviewNode(c))
+      : h('div', { class: 'scroll grow listpad', 'data-keep': 'ld-list' }, sessionsNode(r, c, sessions, newTile('Nouvelle séance', `Répartir les élèves sur ${c.kind === 'rings' ? 'les rings' : 'les tables'} (8 au plus) ; à la séance suivante, le 1er monte et le dernier descend`, () => setupDialog(r, c)))) });
 }
 
 /** 2.3 : cartes des séances (liste commune à tous les outils). */
-function sessionsNode(r, c, sessions = LD.sortedSessions(c.L).reverse()) {
+function sessionsNode(r, c, sessions = LD.sortedSessions(c.L).reverse(), add = null) {
   const today = todayISO();
   return sessionCards(sessions.map((s) => {
     const k = s.tables.filter((t) => t.units.length).length;
@@ -80,13 +77,13 @@ function sessionsNode(r, c, sessions = LD.sortedSessions(c.L).reverse()) {
     return { id: s.id, date: s.date, title: `${LD.FORMATS[s.format]?.label || ''} · ${k} ${c.K.ones}`, current: s.date === today, done: need ? ranked === need : undefined,
       lines: [LD.PLACES[s.place]?.split(' (')[0], need ? `classement ${ranked}/${need}` : null, s.inapte.length ? `${s.inapte.length} inapte(s)` : null],
       open: () => go(c.kind, { ...r, sid: s.id, tab: undefined }), remove: () => deleteSession(c, s) };
-  }));
+  }), { add, empty: 'Aucune séance pour l\'instant.' });
 }
 
 function deleteSession(c, s) {
   const i = c.L.sessions.indexOf(s);
   c.L.sessions.splice(i, 1); render(); c.save();
-  toast('Séance supprimée.', { action: 'Annuler', ms: 9000, onAction: () => { c.L.sessions.splice(i, 0, s); render(); c.save(); } });
+  toast('Séance supprimée.', { action: 'Annuler', ms: 8000, onAction: () => { c.L.sessions.splice(i, 0, s); render(); c.save(); } });
 }
 
 // ---------- Création d'une séance ----------
@@ -182,7 +179,7 @@ function sessionView(r, c, s) {
     { label: 'Matériel interdit…', onClick: () => forbiddenDialog(c, apply) },
     { label: 'Date de la séance…', onClick: () => dateDialog(s, apply) }],
     danger: [{ label: 'Supprimer la séance', danger: true, onClick: () => { deleteSession(c, s); go(c.kind, { ...r, sid: undefined }); } }],
-    help: c.kind });
+    settings: presetSettings(c.kind), help: c.kind });
   // plan de salle (tennis de table) : tables 1 à 3 à droite (de haut en bas), 4 à 8 à gauche (de bas en haut)
   const board = plan
     ? h('div', { class: 'ldplan scroll', 'data-keep': 'ldgrid' },

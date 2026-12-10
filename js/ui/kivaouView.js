@@ -84,7 +84,7 @@ registerView('kivaou', (r) => {
       const prevId = c.K.currentId;
       const ns = { id: uid(), date: today, groups: [], createdAt: Date.now() };
       apply(() => { c.K.sessions.push(ns); c.K.currentId = ns.id; V.sessionId = ns.id; });
-      toast('Nouvelle séance : la précédente est gardée sur l’Accueil.', { action: 'Annuler', ms: 9000, onAction: () => apply(() => { c.K.sessions = c.K.sessions.filter((x) => x !== ns || x.groups.length); c.K.currentId = prevId; V.sessionId = prevId; }) });
+      toast('Nouvelle séance : la précédente est gardée sur l’Accueil.', { action: 'Annuler', ms: 8000, onAction: () => apply(() => { c.K.sessions = c.K.sessions.filter((x) => x !== ns || x.groups.length); c.K.currentId = prevId; V.sessionId = prevId; }) });
       go('kivaou', { ...r, tab: undefined });
   };
   const menu = toolMenu({ items: [
@@ -93,8 +93,8 @@ registerView('kivaou', (r) => {
     settings: () => settingsDialog({ title: 'Réglages · Kivaou', value: c.K.settings, edit: kivaouEdit, preset: 'kivaou', toPreset: ({ lastCourse: _l, ...P }) => P,
       onSave: (S) => { c.K.settings = S; c.save(); } }),
     help: 'kivaou' });
-  const screen = (body) => toolScreen(r, { cls: 'kivaou', title: 'Kivaou', sub: `${c.act.name} · ${c.cls.name} · ${fmtDate(s.date)} · ${c.K.settings.maxMin} min max`, onBack, bar: INST.pinButton(r, { type: 'kivaou', label: 'Kivaou' }), menu,
-    tabsNode: sessionTabs(r, 'Séance du jour'), tabs: tab === 'seances' ? null : [['course', 'Course'], ['bilan', 'Bilan']], // 2.7 : 🏠 Accueil · Séance du jour (Course · Bilan)
+  const screen = (body) => toolScreen(r, { cls: 'kivaou', title: 'Kivaou', sub: `${c.act.name} · ${c.cls.name} · ${fmtDate(s.date)} · ${c.K.settings.maxMin} min max`, onBack: tab === 'seances' ? onBack : null, bar: INST.pinButton(r, { type: 'kivaou', label: 'Kivaou' }), menu,
+    tabsNode: sessionTabs(r, fmtDate(s.date).replace(/ \d{4}$/, '')), tabs: tab === 'seances' ? null : [['course', 'Course'], ['bilan', 'Bilan']], // 2.7 : 🏠 Accueil · Séance du jour (Course · Bilan)
     tools: tab === 'course' ? [
       c.K.settings.grouped && ready.length ? btn(`GO pour tous (${ready.length})`, { icon: 'play', cls: 'primary kvgoall', onClick: () => apply(() => { const t0 = Date.now(); for (const g of ready) KV.go(g, t0); buzz('change'); }) }) : null,
       btn('Nouveau groupe', { icon: 'plus', cls: c.K.settings.grouped && ready.length ? '' : 'primary', onClick: () => groupDialog(c, s, apply) })] : [],
@@ -109,7 +109,7 @@ registerView('kivaou', (r) => {
         done: x.groups.length ? !outN && back === x.groups.length && !x.groups.some((g) => !g.start) : undefined,
         lines: [`${back} rentré${back > 1 ? 's' : ''}`, outN ? `${outN} dehors` : null, x.groups.some((g) => g.end && g.found == null) ? 'balises à saisir' : null],
         open: () => openSession(x),
-        remove: x.id === s.id ? null : () => { const i = c.K.sessions.indexOf(x); apply(() => { c.K.sessions.splice(i, 1); }); toast('Séance supprimée.', { action: 'Annuler', ms: 9000, onAction: () => apply(() => { c.K.sessions.splice(i, 0, x); }) }); } };
+        remove: x.id === s.id ? null : () => { const i = c.K.sessions.indexOf(x); apply(() => { c.K.sessions.splice(i, 1); }); toast('Séance supprimée.', { action: 'Annuler', ms: 8000, onAction: () => apply(() => { c.K.sessions.splice(i, 0, x); }) }); } };
     }))));
   }
 
@@ -130,7 +130,7 @@ registerView('kivaou', (r) => {
     KV.arrive(g); buzz('tap');
     if (!g.pair && KV.tooShort(g)) {
       const i = s.groups.indexOf(g); s.groups.splice(i, 1);
-      toast('Moins d\'une minute : groupe supprimé.', { action: 'Annuler', ms: 9000, onAction: () => apply(() => { s.groups.splice(i, 0, g); KV.undoArrive(g); }) });
+      toast('Moins d\'une minute : groupe supprimé.', { action: 'Annuler', ms: 8000, onAction: () => apply(() => { s.groups.splice(i, 0, g); KV.undoArrive(g); }) });
     }
   };
   const namesNode = (g) => h('div', { class: `kvnames ${g.relay ? 'relay' : ''}` }, g.sids.map((sid, i) => h('span', { class: 'kvname', style: g.relay && KV.RELAY_LEGS[i] ? { '--leg': KV.RELAY_LEGS[i].color } : null }, c.name(sid))));
@@ -321,7 +321,7 @@ function resultDialog(c, g, apply, s = null) {
   paint();
   const ses = s || c.K.sessions.find((x) => x.groups.includes(g));
   openDialog({ title: KV.courseOf(c.K, g.course).name, body, actions: [
-    { label: 'Supprimer ce résultat', danger: true, onClick: () => { const i = ses.groups.indexOf(g); apply(() => { ses.groups.splice(i, 1); }); toast('Résultat supprimé.', { action: 'Annuler', ms: 9000, onAction: () => apply(() => { ses.groups.splice(i, 0, g); }) }); } },
+    { label: 'Supprimer ce résultat', danger: true, onClick: () => { const i = ses.groups.indexOf(g); apply(() => { ses.groups.splice(i, 1); }); toast('Résultat supprimé.', { action: 'Annuler', ms: 8000, onAction: () => apply(() => { ses.groups.splice(i, 0, g); }) }); } },
     { label: 'Pas encore rentré', onClick: () => apply(() => KV.undoArrive(g)) },
     { label: 'Enregistrer', primary: true, onClick: () => apply(() => { g.found = st.found; g.sought = st.sought; }) }] });
 }

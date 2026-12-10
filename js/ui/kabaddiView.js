@@ -3,6 +3,7 @@ import { app, registerView, go, render } from '../app.js';
 import * as INST from './instances.js';
 import { archivedCards } from './archive.js';
 import { h, btn, icon, toast } from './dom.js';
+import { floatSet } from './floatTimer.js';
 import { clone, uid, todayISO } from '../util.js';
 import { vestOf, VEST_COLORS, teamsOnly, teamLabel, teamColorId } from '../logic/teams.js';
 import { studentLabel } from '../data/schema.js';
@@ -11,7 +12,7 @@ import { practices } from '../logic/today.js';
 import { buzz } from './foundations.js';
 import * as KB from '../logic/kabaddi.js';
 import { registerPreset, presetOrDefault } from './presets.js';
-import { clk, clockText, heartbeat, keepAwake, toolScreen, toolMenu, stepper, optRow, settingsDialog, block, sessionCards } from './kit.js';
+import { clk, clockText, heartbeat, keepAwake, toolScreen, toolMenu, stepper, optRow, settingsDialog, block, sessionCards, newTile } from './kit.js';
 
 // 2.4 : plusieurs parties (instances) ; l'ancienne partie unique devient l'instance « main »
 const ctxKey = (r) => `kab:${r.scope === 'act' ? r.actId : 'free'}`;
@@ -70,11 +71,11 @@ function kbHome(r) {
   }));
   return toolScreen(r, { cls: 'kabaddi', title: 'Kabaddi', sub: r.scope === 'act' ? 'Parties de la classe' : 'Outil libre', tabsNode: INST.instanceTabs(r, { tool: 'kabaddi', R }),
     body: h('div', { class: 'scroll grow listpad insthome', 'data-keep': 'kb-home' },
-      h('div', { class: 'instnew' }, h('button', { type: 'button', class: 'instnewbtn', onClick: create }, h('b', null, '+ Nouvelle partie'), h('small', null, r.scope === 'act' ? 'avec les équipes de la séquence' : 'équipes à nommer'))),
-      sessionCards(items, { empty: 'Aucune partie pour l\'instant.' })) });
+      sessionCards(items, { empty: 'Aucune partie pour l\'instant.', add: newTile('Nouvelle partie', r.scope === 'act' ? 'avec les équipes de la séquence' : 'équipes à nommer', create) })) });
 }
 
 registerView('kabaddi', (r) => {
+  INST.openToday(r, 'iid', INST.registry('kabaddi', r).list);
   if (!r.iid) return kbHome(r);
   const st = stateOf(r);
   heartbeat(tick);
@@ -85,13 +86,19 @@ registerView('kabaddi', (r) => {
   const left = a ? st.attackMin * 60000 - KB.elapsedMs(a) : 0;
   const running = clk.on(a?.clock);
   if (running) keepAwake();
+  // 2.8 : l'attaque continue hors de l'écran ; une pastille permet d'y revenir
+  if (running) {
+    const rr = { ...r }, now = () => { const s = stateOf(rr), x = s.attacks.find((y) => !y.done); return { on: clk.on(x?.clock), left: x ? s.attackMin * 60000 - KB.elapsedMs(x) : 0 }; };
+    floatSet(`kb:${keyOf(r)}`, { route: rr, label: 'Kabaddi', active: () => { const x = now(); return x.on && x.left > -60000; },
+      text: () => clockText(Math.max(0, now().left), false), state: () => { const x = now().left; return x <= 0 ? 'done' : x <= 30000 ? 'warn' : 'run'; } });
+  }
   const menu = toolMenu({ items: [
     r.scope === 'act' ? { label: 'Reprendre les équipes de la séquence', disabled: !seqTeams(r), onClick: () => { const snap = clone(st); const nx = fromTeams(r); Object.keys(st).forEach((k) => delete st[k]); Object.assign(st, nx); save(); render(); toast('Équipes reprises de l\'outil Équipes (scores remis à zéro).', { action: 'Annuler', ms: 8000, onAction: () => { Object.keys(st).forEach((k) => delete st[k]); Object.assign(st, snap); save(); render(); } }); } } : null,
     r.scope === 'act' ? { label: 'Changer les équipes (glisser-déposer)…', onClick: () => go('equipes', { from: 'classPage', classId: r.classId, scope: 'act', actId: r.actId, latest: 1 }) } : null,
   ],
   settings: () => teamsDialog(st, () => { save(); render(); }),
   preset: { tool: 'kabaddi', value: () => ({ teams: st.teams.length, attackMin: st.attackMin }) },
-  danger: [{ label: 'Tout remettre à zéro', danger: true, onClick: () => { const snap = clone(st); apply(() => { st.attacks.forEach((x) => { x.events = []; x.done = false; x.clock = { base: 0, startedAt: null }; }); st.current = st.attacks[0]?.id; }, 'undo'); toast('Scores remis à zéro.', { action: 'Annuler', ms: 9000, onAction: () => { Object.assign(st, snap); save(); render(); } }); } }],
+  danger: [{ label: 'Tout remettre à zéro', danger: true, onClick: () => { const snap = clone(st); apply(() => { st.attacks.forEach((x) => { x.events = []; x.done = false; x.clock = { base: 0, startedAt: null }; }); st.current = st.attacks[0]?.id; }, 'undo'); toast('Scores remis à zéro.', { action: 'Annuler', ms: 8000, onAction: () => { Object.assign(st, snap); save(); render(); } }); } }],
   help: 'kabaddi' });
   const attackPanel = () => {
     if (!a) { const rk = KB.ranking(st); return h('div', { class: 'empty' }, h('h2', null, 'Toutes les attaques sont jouées'), h('p', { class: 'kbwin' }, rk[0] ? `1re place : ${team(rk[0].id).name} (${rk[0].total} pts)` : '')); }

@@ -4,6 +4,7 @@ import { app, registerView, render, go } from '../app.js';
 import * as INST from './instances.js';
 import { archivedCards } from './archive.js';
 import { h, btn, icon, iconBtn, popMenu, toast } from './dom.js';
+import { floatSet } from './floatTimer.js';
 import { clone, todayISO } from '../util.js';
 import { vestOf, VEST_COLORS } from '../logic/teams.js';
 import { levelInfo } from '../data/schema.js';
@@ -11,7 +12,7 @@ import { buzz, getDisplay } from './foundations.js';
 import { registerPreset, presetOrDefault } from './presets.js';
 import { activitiesOf } from '../logic/activities.js';
 import * as MK from '../logic/mariokart.js';
-import { clk, clockText, heartbeat, keepAwake, toolScreen, toolMenu, stepper, settingsDialog, block, sessionCards } from './kit.js';
+import { clk, clockText, heartbeat, keepAwake, toolScreen, toolMenu, stepper, settingsDialog, block, sessionCards, newTile } from './kit.js';
 
 const V = { fix: false };
 // 2.4 : plusieurs courses (instances) ; l'ancienne course unique devient l'instance « main »
@@ -62,11 +63,11 @@ function mkHome(r) {
   }));
   return toolScreen(r, { cls: 'mk', title: 'Mario Kart', sub: act ? act.name : 'Compteur de course', tabsNode: INST.instanceTabs(r, { tool: 'mariokart', R }),
     body: h('div', { class: 'scroll grow listpad insthome', 'data-keep': 'mk-home' },
-      h('div', { class: 'instnew' }, Object.entries(MK.MK_VERSIONS).map(([k, v]) => h('button', { type: 'button', class: 'instnewbtn', onClick: () => create(k) }, h('b', null, `+ Nouvelle course ${v.label}`), h('small', null, v.hint || '')))),
-      sessionCards(items, { empty: 'Aucune course pour l\'instant : choisissez V1, V2 ou V3 ci-dessus.' })) });
+      sessionCards(items, { empty: 'Aucune course pour l\'instant : choisissez V1, V2 ou V3 ci-dessus.', add: Object.entries(MK.MK_VERSIONS).map(([k, v]) => newTile(`Nouvelle course ${v.label}`, v.hint || '', () => create(k))) })) });
 }
 
 registerView('mariokart', (r) => {
+  INST.openToday(r, 'iid', INST.registry('mariokart', r).list);
   if (!r.iid) return mkHome(r);
   const st = stateOf(r);
   heartbeat(tick);
@@ -78,6 +79,12 @@ registerView('mariokart', (r) => {
   const running = clk.on(st.clock);
   if (running) keepAwake();
   const left = st.durationMin * 60000 - clk.ms(st.clock);
+  // 2.8 : la course continue hors de l'écran ; une pastille permet d'y revenir
+  if (running) {
+    const rr = { ...r }, now = () => { const s = stateOf(rr); return { on: clk.on(s.clock), left: s.durationMin * 60000 - clk.ms(s.clock) }; };
+    floatSet(`mk:${keyOf(r)}`, { route: rr, label: 'Mario Kart', active: () => { const x = now(); return x.on && x.left > -60000; },
+      text: () => clockText(Math.max(0, now().left), false), state: () => { const x = now().left; return x <= 0 ? 'done' : x <= 60000 ? 'warn' : 'run'; } });
+  }
   const card = (g) => {
     const v = vestOf(g.color);
     const cb = h('button', { type: 'button', class: 'vestbtn', 'aria-label': 'Couleur', style: { background: v.hex } });
@@ -116,7 +123,7 @@ registerView('mariokart', (r) => {
   const menu = toolMenu({
     settings: () => mkSettingsDialog(st, (S) => { Object.assign(st, S); save(); }),
     preset: { tool: 'mariokart', value: () => Object.fromEntries(PRESET_KEYS.map((k) => [k, st[k]])) },
-    danger: [{ label: 'Remettre à zéro', danger: true, onClick: () => { const snap = clone(st); MK.resetMK(st); save(); render(); toast('Compteurs remis à zéro.', { action: 'Annuler', ms: 9000, onAction: () => { Object.assign(st, snap); save(); render(); } }); } }],
+    danger: [{ label: 'Remettre à zéro', danger: true, onClick: () => { const snap = clone(st); MK.resetMK(st); save(); render(); toast('Compteurs remis à zéro.', { action: 'Annuler', ms: 8000, onAction: () => { Object.assign(st, snap); save(); render(); } }); } }],
     help: 'mariokart',
   });
   const started = clk.ms(st.clock) > 0;

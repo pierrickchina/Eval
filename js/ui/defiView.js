@@ -6,11 +6,11 @@ import * as INST from './instances.js';
 import { presetCircuit } from './circuitView.js';
 import { defiSheets, shareXlsx } from './exports.js';
 import { app, registerView, go, render } from '../app.js';
-import { h, btn, iconBtn, confirmDialog } from './dom.js';
+import { h, btn, iconBtn, toast } from './dom.js';
 import { uid, todayISO, fmtDate } from '../util.js';
 import { activitiesOf, touchTool } from '../logic/activities.js';
 import { registerPreset, presetOrDefault } from './presets.js';
-import { toolScreen, toolMenu, settingsDialog, stepper, optRow, sessionCards, block } from './kit.js';
+import { toolScreen, toolMenu, settingsDialog, stepper, optRow, sessionCards, block, newTile } from './kit.js';
 
 const ex = (name, goal) => ({ id: uid(), name, goal });
 export const DEFI_DEFAULT = () => ({
@@ -59,6 +59,7 @@ registerView('defi', (r) => {
   // 2.4 : accueil (cartes des défis) + un onglet temporaire par défi ouvert (paramètre iid)
   const R = INST.registry('defi', r);
   R.list = [...D.sessions].sort((a, b) => (a.date < b.date ? 1 : -1)).map((x) => ({ id: x.id, title: titleOf(x) }));
+  INST.openToday(r, 'iid', D.sessions);
   let ses = r.iid ? D.sessions.find((x) => x.id === r.iid) : null;
   if (ses && R.open.at(-1) !== ses.id) { INST.openTab(R, ses.id); INST.saveRegistry('defi', r, R); }
   const open = (id) => { const { name: _n, tab: _t, ...p } = r; go('defi', { ...p, iid: id }); };
@@ -68,7 +69,7 @@ registerView('defi', (r) => {
     { label: 'Exporter (tableur)', onClick: () => shareXlsx(S.title || 'Défi de classe', defiSheets(D)) },
     { label: 'Ouvrir le chrono du défi (Circuit training)', onClick: () => { presetCircuit({ work: S.work, rest: S.transition, stations: Math.ceil(S.exercises.length / 2), rounds: 2, roundRest: 150, relay: 5 }); const { iid: _i, name: _n, ...p } = r; go('circuit', { ...p, tab: undefined }); } }],
   settings: () => settingsDialog({ title: 'Réglages · Défi de classe', value: S, edit: defiEdit, preset: 'defi', onSave: (v) => { D.settings = v; c.save(); } }),
-  danger: ses ? [{ label: 'Effacer la saisie de ce défi', danger: true, onClick: async () => { if (await confirmDialog('Effacer toutes les répétitions saisies pour ce défi ?', 'Effacer', { danger: true })) apply(() => { ses.results = {}; }); } }] : [],
+  danger: ses ? [{ label: 'Effacer la saisie de ce défi', danger: true, onClick: () => { const old = ses.results; apply(() => { ses.results = {}; }); toast('Saisie du défi effacée.', { action: 'Annuler', ms: 8000, onAction: () => apply(() => { ses.results = old; }) }); } }] : [],
   help: 'defi' });
   const screen = (body) => toolScreen(r, { cls: 'defi', title: S.title || 'Défi de classe', sub: `${c.sub}${ses ? ` · ${fmtDate(ses.date)}` : ''}`,
     bar: ses ? INST.pinButton(r, { type: 'defi', iid: ses.id, label: `${S.title || 'Défi de classe'} · ${fmtDate(ses.date)}` }) : null,
@@ -77,12 +78,10 @@ registerView('defi', (r) => {
   if (!ses) {
     const list = [...D.sessions].sort((a, b) => (a.date < b.date ? 1 : -1));
     return screen(h('div', { class: 'scroll grow listpad insthome' },
-      h('div', { class: 'instnew' }, btn('Nouveau défi', { icon: 'plus', cls: 'primary instnewbtn', onClick: newSession }),
-        h('span', { class: 'muted small' }, `${S.groups} groupes · ${S.exercises.length} exercices · objectif ${S.exercises.reduce((a, e) => a + (Number(e.goal) || 0), 0)} répétitions`)),
       sessionCards(list.map((x) => { const Rr = defiResult(S, x.results); return { id: x.id, date: x.date, title: `${Rr.total} / ${Rr.goal} répétitions`, current: x.date === today,
         lines: [`${Rr.pct} % · ${Rr.note}/20 · ${Rr.level}`], extra: h('div', { class: 'dfbar mini' }, h('i', { style: { width: `${Rr.pct}%` } })), done: Rr.total > 0 ? true : undefined, open: () => open(x.id),
-        menu: [{ label: 'Supprimer ce défi', danger: true, onClick: async () => { if (await confirmDialog('Supprimer ce défi et ses répétitions ?', 'Supprimer', { danger: true })) { D.sessions = D.sessions.filter((y) => y.id !== x.id); await INST.removeInstance('defi', r, R, x.id); apply(() => {}); } } }] }; }),
-      { empty: 'Aucun défi pour l\'instant : « Nouveau défi ».' })));
+        menu: [{ label: 'Supprimer ce défi', danger: true, onClick: async () => { const i = D.sessions.indexOf(x); D.sessions = D.sessions.filter((y) => y.id !== x.id); await INST.removeInstance('defi', r, R, x.id); apply(() => {}); toast('Défi supprimé.', { action: 'Annuler', ms: 8000, onAction: () => apply(() => { D.sessions.splice(i, 0, x); }) }); } }] }; }),
+      { empty: 'Aucun défi pour l\'instant : « Nouveau défi ».', add: newTile('Nouveau défi', `${S.groups} groupes · ${S.exercises.length} exercices · objectif ${S.exercises.reduce((a, e) => a + (Number(e.goal) || 0), 0)} répétitions`, newSession) })));
   }
   const Rs = defiResult(S, ses.results);
   const set = (g, eid, v) => { ses.results[g] ??= {}; const n = Math.max(0, parseInt(v, 10) || 0); if (n) ses.results[g][eid] = n; else delete ses.results[g][eid]; c.save(); render(); };

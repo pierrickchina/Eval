@@ -18,7 +18,7 @@ const home = async () => { await page.goto(URL); await page.waitForSelector('.to
 const tool = async (label) => { await home(); await page.click('.toolbar .seg >> text=Outils'); await page.click(`.tooltile.big:has-text("${label}")`); };
 
 // 1. Kabaddi
-await tool('Kabaddi'); await page.click('.instnewbtn'); await page.waitForSelector('.kbattack'); // 2.4 : accueil → Nouvelle partie
+await tool('Kabaddi'); await page.click('.newtile'); await page.waitForSelector('.kbattack'); // 2.4 : accueil → Nouvelle partie
 const p4 = page.locator('.kbp >> nth=3');
 assert.equal(await p4.locator('b').textContent(), '+100');
 await p4.click(); assert.equal(await p4.locator('b').textContent(), '+10');
@@ -66,11 +66,12 @@ assert.ok((await page.locator('.mtrow[data-zone="9"]').getAttribute('class')).in
 await page.click(`.mtchip[data-sid="${sid}"]`); await page.click('.popmenu >> text=Monter');
 await page.waitForSelector(`.mtrow[data-zone="4"] .mtchip[data-sid="${sid}"]`);
 log('montée de niveau : glisser-déposer, niveaux vides réduits, monter d\'un niveau');
+await page.click('[aria-label="Retour"]'); await page.waitForSelector('.newtile'); // 2.8 : séance → 🏠 Accueil de l'outil
 await page.click('[aria-label="Retour"]'); await page.waitForSelector('[aria-label="Options de la classe"]');
 log('retour : au carnet de la classe');
 
 // 4. Tables : le classement ne déplace pas les élèves ; Équipes : Retour direct
-await page.evaluate(async (ids) => { const LD = await import('./js/logic/ladder.js'); const r = window.__app.repo; const c = r.get('classes', ids.c); const a = c.activities.find((x) => x.id === ids.tt); LD.newSession(LD.ladderOf(a, 'tables'), { date: '2026-11-20', format: 'simple', place: 'niveau', students: c.students.map((s) => s.id) }); await r.save('classes', c); }, ids);
+await page.evaluate(async (ids) => { const LD = await import('./js/logic/ladder.js'); const { todayISO } = await import('./js/util.js'); const r = window.__app.repo; const c = r.get('classes', ids.c); const a = c.activities.find((x) => x.id === ids.tt); LD.newSession(LD.ladderOf(a, 'tables'), { date: todayISO(), format: 'simple', place: 'niveau', students: c.students.map((s) => s.id) }); await r.save('classes', c); }, ids);
 await home(); await page.click('.home-grid >> text=4e C'); await unfold('Tennis de table'); await page.click('.actframe:has-text("Tennis de table") .tooltile:has-text("Tables")'); await page.waitForSelector('.ldplan');
 const before = await page.locator('.ldcard[data-zone="1"] .ldchip').evaluateAll((els) => els.map((e) => e.dataset.u));
 await page.click('.topbar >> text=Classement final');
@@ -79,11 +80,12 @@ const after = await page.locator('.ldcard[data-zone="1"] .ldchip').evaluateAll((
 assert.deepEqual(after, before);
 assert.match(await page.locator('.ldcard[data-zone="1"] .ldchip').nth(2).textContent(), /^1/);
 log('classement des tables : les élèves ne changent pas de place, seul le rang s\'affiche');
+await page.click('[aria-label="Retour"]'); await page.waitForSelector('.newtile'); // 2.8 : séance → 🏠 Accueil de l'outil
 await page.click('[aria-label="Retour"]'); await page.waitForSelector('[aria-label="Options de la classe"]');
-log('séance ouverte en direct : Retour = carnet de la classe');
+log('Retour : séance → accueil de l’outil → carnet de la classe');
 
 // 5. Tournoi libre : deux tournois sur un terrain, suivi simple
-await tool('Tournoi'); await page.click('.empty >> text=Nouveau tournoi'); await page.waitForSelector('.setup');
+await tool('Tournoi'); await page.click('.newtile:has-text("Nouveau tournoi")'); await page.waitForSelector('.setup');
 await page.locator('.switchrow input').check();
 await page.click('.opt:has-text("Terrains") >> text=1 seul, en alternance');
 await page.click('.opt:has-text("Table de marque") >> text=Sans (résultats seulement)');
@@ -103,7 +105,7 @@ await page.waitForFunction(() => /2 – 1/.test(document.querySelector('.rscard.
 log('1.12 : sans table de marque, tableau des matchs + classement en bas à droite, saisie et correction du score, alternance');
 
 // 6. Interclasses
-await tool('Interclasses'); await page.click('.empty >> text=Nouvel interclasse');
+await tool('Interclasses'); await page.click('.newtile:has-text("Nouvel interclasse")');
 assert.deepEqual(await page.locator('.dlg .kvchip:not(.add)').allTextContents(), ['4A', '4B', '4C', '4D', '4E']); // 1.12 : classes A à E
 for (const c of ['4D', '4E']) await page.click(`.dlg .kvchip:text-is("${c}")`);
 await page.click('.dlg-foot >> text=Créer'); await page.waitForSelector('.tn-body'); await page.click('.toolbar .seg >> text=Classements'); // 2.7.1 : ouvert sur les scores await page.waitForSelector('.ictour');
@@ -119,7 +121,7 @@ log('interclasses : classes A à E, deux tournois (Frisbee / Disque), sponsor, s
 await page.click('.toolbar .seg >> text=Classements'); await page.waitForSelector('.ictour');
 
 // 7. Mario Kart V1 sans bonus, V2 avec image du cadeau ; Duathlon : fiches en image
-await tool('Mario Kart'); await page.click('.instnewbtn >> nth=0'); await page.waitForSelector('.mkcard');
+await tool('Mario Kart'); await page.click('.newtile >> nth=0'); await page.waitForSelector('.mkcard');
 assert.equal(await page.locator('.mkb').count(), 0);
 await page.click('.topbar [aria-label="Options"]'); await page.click('.popmenu >> text=Réglages'); await page.click('.dlg .seg >> text=V2'); await page.click('.dlg-foot >> text=Enregistrer');
 await page.locator('.mkgift').first().click(); await page.waitForSelector('.mkpic.final img');

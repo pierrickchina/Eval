@@ -145,7 +145,7 @@ export async function useTool(cls, act, type) {
     await saveClass(cls);
   }
   touchTool(act, type);
-  go(TOOLS[type].route, { from: 'classPage', classId: cls.id, scope: 'act', actId: act.id, latest: ['equipes', 'tables', 'rings'].includes(type) ? 1 : undefined });
+  go(TOOLS[type].route, { from: 'classPage', classId: cls.id, scope: 'act', actId: act.id, latest: 1 }); // 2.8 : la carte du jour s'il y en a une
 }
 
 function evalList(cls, act) {
@@ -190,7 +190,7 @@ async function deleteEvaluation(ev) {
   await app.repo.remove('evaluations', ev.id);
   render();
   toast(`Évaluation « ${evTitle(ev)} » supprimée.`, {
-    action: 'Annuler', ms: 9000, onAction: async () => { await app.repo.restore('evaluations', ev.id); render(); },
+    action: 'Annuler', ms: 8000, onAction: async () => { await app.repo.restore('evaluations', ev.id); render(); },
   });
 }
 

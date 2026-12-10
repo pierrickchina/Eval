@@ -19,8 +19,8 @@ await page.click('text=Essayer avec une classe de démonstration'); await page.w
 await page.click('[aria-label="Retour"]'); await page.waitForSelector('.home-grid');
 await page.click('.toolbar .seg >> text=Outils');
 await page.click('.tooltile.big:has-text("Tournoi")');
-await page.waitForSelector('.empty h2:has-text("Aucun tournoi")');
-await page.click('.empty >> text=Nouveau tournoi');
+await page.waitForSelector('.newtile:has-text("Nouveau tournoi")'); // 2.8 : grande tuile en tête de l'accueil
+await page.click('.newtile:has-text("Nouveau tournoi")');
 await page.waitForSelector('.setup');
 assert.equal(await page.locator('.setup .listrow').count(), 4);
 log('création : 4 équipes proposées, nom « Tournoi » + date');
@@ -83,7 +83,7 @@ await page.waitForFunction(() => document.querySelectorAll('.sescard').length ==
 log('liste : correction de score, duplication, suppression annulable');
 
 // Deux tournois en parallèle (libre)
-await page.click('.topbar >> text=Nouveau tournoi'); await page.waitForSelector('.setup');
+await page.click('.newtile:has-text("Nouveau tournoi")'); await page.waitForSelector('.setup');
 await page.locator('label:has-text("Deux tournois en parallèle") input').check();
 await page.waitForSelector('.twocols');
 await page.click('.topbar >> text=Créer le tournoi'); await page.waitForSelector('.tplay.tn-split');
@@ -93,7 +93,7 @@ log('2 tournois en parallèle : vue partagée sans classement en direct');
 await page.click('[aria-label="Retour"]'); await page.waitForSelector('.sescard');
 
 // 2 terrains
-await page.click('.topbar >> text=Nouveau tournoi'); await page.waitForSelector('.setup');
+await page.click('.newtile:has-text("Nouveau tournoi")'); await page.waitForSelector('.setup');
 await page.click('[aria-label="Nombre d\'équipes : plus"]'); await page.click('[aria-label="Nombre d\'équipes : plus"]');
 await page.click('.opt:has-text("Terrains") .seg >> text=2');
 await page.click('.topbar >> text=Créer le tournoi'); await page.waitForSelector('.tn-stage.n2');
@@ -106,7 +106,7 @@ await page.click('.toolbar .seg >> text=Classes'); await page.waitForSelector('.
 // Tournoi en activité depuis des clubs
 await page.click('.home-grid .card'); await page.waitForSelector('[aria-label="Options de la classe"]');
 await page.click('.actframe .tooltile:has-text("Équipes")');
-await page.click('.empty >> text=Nouveau groupement'); await page.click('.dlg .seg >> text=Clubs'); await page.click('.dlg-foot >> text=Créer');
+await page.click('.newtile:has-text("Nouveau groupement")'); await page.click('.dlg .seg >> text=Clubs'); await page.click('.dlg-foot >> text=Créer');
 await page.waitForSelector('.teams');
 await page.click('[aria-label="Options"]'); await page.click('.popmenu >> text=/Générer/');
 await page.fill('.dlg input[type=number] >> nth=0', '3'); await page.click('.dlg-foot >> text=Générer'); await page.waitForSelector('.tcard.club');
@@ -125,8 +125,8 @@ for (let i = 0; i < 4 && !(await page.locator('[aria-label="Options de la classe
 await page.waitForSelector('[aria-label="Options de la classe"]');
 // ajout de l'outil Tournoi dans l'activité par le « + »
 await page.locator('.actframe [aria-label="Ajouter un outil"]').click(); await page.click('.addgrid >> text=Tournoi');
-await page.waitForSelector('.empty h2:has-text("Aucun tournoi")');
-await page.click('.empty >> text=Nouveau tournoi'); await page.waitForSelector('.setup');
+await page.waitForSelector('.newtile:has-text("Nouveau tournoi")'); // 2.8 : grande tuile en tête de l'accueil
+await page.click('.newtile:has-text("Nouveau tournoi")'); await page.waitForSelector('.setup');
 assert.equal(await page.locator('.setup select >> nth=0').inputValue().then((v) => v.length > 0), true);
 assert.ok(await page.locator('.setup .listrow >> text=/Équipe 1/').count());
 assert.equal(await page.locator('label:has-text("Deux tournois en parallèle") input').isChecked(), true, 'clubs : deux tournois préréglés');

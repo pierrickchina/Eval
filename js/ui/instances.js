@@ -116,5 +116,17 @@ export function pinButton(r, item) {
   } }, icon('pin', 18), h('span', { class: 'seapinl' }, on ? (inToday ? 'Dans la séance du jour' : `Prévu S${inSeance.n}`) : 'Ajouter à la séance'));
 }
 
+/**
+ * 2.8 · Règle 4 de la charte : un outil ouvert depuis la classe (r.latest) s'ouvre sur la carte du jour s'il y en a une,
+ * sinon sur son accueil. list : éléments { id, date? , createdAt? } dans l'ordre de création.
+ */
+export function openToday(r, param, list, dateOf = (x) => x.date || (x.createdAt ? todayISO(new Date(x.createdAt)) : null)) {
+  if (!r.latest) return;
+  delete r.latest;
+  const t = todayISO();
+  const x = [...list].reverse().find((y) => dateOf(y) === t);
+  if (x) r[param] = x.id;
+}
+
 /** Date courte pour les cartes. */
 export const today = todayISO;

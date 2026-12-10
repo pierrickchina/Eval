@@ -3,8 +3,9 @@
 import { app, go, render, back as navBack } from '../app.js';
 import { h, btn, icon, iconBtn, openDialog, popMenu, toast } from './dom.js';
 import { showHelp } from './help.js';
-import { savePreset } from './presets.js';
+import { savePreset, PRESETS, presetOrDefault } from './presets.js';
 import { TOOLS } from '../logic/activities.js';
+import { pinButton } from './instances.js';
 
 // ---------- Temps (calculs purs dans logic/clock.js) ----------
 import { clk, clockText } from '../logic/clock.js';
@@ -80,9 +81,10 @@ export function sessionTabs(r, label) {
     h('button', { type: 'button', class: `insttab home ${home ? 'on' : ''}`, onClick: () => to('seances') }, icon('home', 16), 'Accueil'),
     h('div', { class: `insttab ${home ? '' : 'on'}` }, h('button', { type: 'button', class: 'insttabt', onClick: () => to(null) }, label)));
 }
-/** 2.7 · Gros bouton « Nouvelle séance » de l'accueil d'un outil (même allure que Défi, Mario Kart…). */
-export const newSessionBtn = (label, hint, onClick) => h('div', { class: 'instnew' },
-  h('button', { type: 'button', class: 'instnewbtn', onClick }, h('b', null, `+ ${label}`), hint ? h('small', null, hint) : null));
+/** 2.8 · Grande tuile « + Nouvelle… » : de la taille d'une carte, toujours en tête de l'accueil d'un outil. */
+export const newTile = (label, hint, onClick) => h('button', { type: 'button', class: 'newtile', onClick },
+  h('span', { class: 'newplus' }, icon('plus', 28)), h('span', { class: 'newtxt' }, h('b', null, label), hint ? h('small', null, hint) : null));
+export const newSessionBtn = (label, hint, onClick) => h('div', { class: 'instnew' }, newTile(label, hint, onClick));
 const toTab = (r, k, first) => { const { name, tab: _t, ...p } = r; go(name, k === first ? p : { ...p, tab: k }); };
 
 // ---------- Petits contrôles ----------
@@ -142,11 +144,14 @@ export function toolScreen(r, { cls = '', title, sub, tabs, tabsNode = null, bar
   const first = tabs ? tabs[0][0] : null;
   const cur = tabs ? tabOf(r, tabs) : null;
   if (!tabsBack) app.tabs = null; // 2.7.1 : onglets « de choix » (niveaux d'un modèle) : ← quitte l'écran
+  // 2.8 : 📌 dans tous les outils ouverts depuis une classe (ceux qui ne le placent pas eux-mêmes)
+  const bars = [bar].flat().filter(Boolean);
+  if (TOOLS[r.name] && !['sequence', 'interclasses'].includes(r.name) && !bars.some((x) => x.classList?.contains('seapin'))) bars.unshift(pinButton(r, { type: r.name, label: TOOLS[r.name].label }));
   const leave = () => leaveTool(r, fallback);
   const back = () => (tabs && tabsBack && cur !== first ? toTab(r, first, first) : onBack ? onBack(leave) : leave());
   const top = h('div', { class: `topbar ${topCls}` }, iconBtn('back', 'Retour', back, '', { 'data-back': '1' }),
     h('div', { class: 'grow evtitle' }, title instanceof Node ? title : h('h1', null, title), sub ? h('div', { class: 'sub' }, sub) : null),
-    ...[bar].flat().filter(Boolean), menu);
+    ...bars.filter(Boolean), menu);
   // 2.4 : tabsNode = onglets d'instances (Accueil + onglets temporaires) ; ils précèdent les onglets de l'instance
   const row = tabs || tabsNode || [tools].flat().filter(Boolean).length
     ? h('div', { class: 'toolbar' }, tabsNode, tabs ? seg(tabs, cur, (k) => toTab(r, k, first)) : null, afterTabs, tabs || tabsNode ? h('span', { class: 'grow' }) : null, ...[tools].flat().filter(Boolean))
@@ -172,6 +177,10 @@ export function settingsDialog({ title = 'Réglages', value, edit, onSave, prese
       render();
     } }] });
 }
+/** 2.8 · Réglages d'un outil sans réglages propres (Tables, Rings, Équipes) : on règle directement son préréglage. */
+export const presetSettings = (tool) => () => settingsDialog({ title: `Réglages · ${TOOLS[tool]?.label || tool}`, value: presetOrDefault(tool),
+  edit: (S, repaint) => [PRESETS[tool].edit(S, repaint), h('p', { class: 'muted small' }, 'Réglages de départ, partagés avec l\'équipe EPS (aussi dans Réglages › Préréglages).')],
+  onSave: (S) => presetSave(tool, S) });
 /** Même éditeur, en place (Réglages › Préréglages) : chaque changement est enregistré aussitôt. */
 export function inlineEditor(value, edit, commit) {
   const S = JSON.parse(JSON.stringify(value));
@@ -211,8 +220,10 @@ export function block(title, children, { more = false } = {}) {
  * items : [{ id, date, title?, lines: [texte…], done?: bool, current?: bool, open(), remove()?, extra? }]
  * Une carte par séance : date en gros, résumé, badge « En cours » / « Terminée », ⋮ Supprimer.
  */
-export function sessionCards(items, { empty = 'Pas encore de séance enregistrée.' } = {}) {
-  if (!items.length) return h('div', { class: 'empty' }, h('p', null, empty));
+export function sessionCards(items, { empty = 'Pas encore de séance enregistrée.', add = null } = {}) {
+  // 2.8 : add = tuile(s) « + Nouvelle… » (newTile), placées en tête des cartes, même quand il n'y en a pas encore
+  const tiles = add ? h('div', { class: 'instnew' }, [add].flat().filter(Boolean)) : null;
+  if (!items.length) return tiles ? h('div', { class: 'sescards' }, tiles, h('p', { class: 'sesempty' }, empty)) : h('div', { class: 'empty' }, h('p', null, empty));
   const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
   let prevHue = null;
@@ -229,5 +240,5 @@ export function sessionCards(items, { empty = 'Pas encore de séance enregistré
       (x.lines || []).filter(Boolean).length ? h('div', { class: 'seslines' }, x.lines.filter(Boolean).map((l) => h('span', null, l))) : null, x.extra || null),
       more, h('span', { class: 'seschev' }, icon('next', 20)));
   };
-  return h('div', { class: 'sescards' }, items.map(card));
+  return h('div', { class: 'sescards' }, tiles, items.map(card));
 }

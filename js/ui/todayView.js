@@ -188,7 +188,7 @@ export function todayTab(cls) {
 // ---------- 2.7.1 · Outils ouverts depuis la Séance du jour : onglets temporaires à côté de « Séance du jour » ----------
 const tdKey = (x) => `${x.type}:${x.actId}:${JSON.stringify(x.params || {})}`;
 const tdRoute = (cls, x) => [TOOLS[x.type].route, { from: 'classPage', classId: cls.id, scope: 'act', actId: x.actId,
-  ...(x.params || (['equipes', 'tables', 'rings'].includes(x.type) ? { latest: 1 } : {})), td: tdKey(x) }];
+  ...(x.params || { latest: 1 }), td: tdKey(x) }];
 /** Ouvre un raccourci de la séance (la carte préparée si elle existe) dans un onglet temporaire. */
 async function openFromToday(cls, act, x) {
   const T = TD.todayOf(cls);
@@ -273,7 +273,7 @@ function endDialog(cls, act, students) {
     const snap = JSON.stringify({ journal: cls.journal || [], seq: act?.sequence || null, draft: T.draft || null });
     SQ.endSession(cls, { act, students, statusOf: (sid) => TD.statusToday(cls, sid), ...v });
     await app.repo.save('classes', cls); buzz('end'); render();
-    toast('Séance terminée : appel et bilan enregistrés.', { action: 'Annuler', ms: 9000, onAction: async () => {
+    toast('Séance terminée : appel et bilan enregistrés.', { action: 'Annuler', ms: 8000, onAction: async () => {
       const o = JSON.parse(snap); cls.journal = o.journal; if (act) { if (o.seq) act.sequence = o.seq; else delete act.sequence; } T.draft = o.draft || { now: '', next: '' };
       await app.repo.save('classes', cls); render(); } });
   } }] });
