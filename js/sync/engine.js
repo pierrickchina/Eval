@@ -78,34 +78,67 @@ export function mergeEvaluations(a, b, deviceId = a.deviceId) {
 }
 
 const isIdList = (v) => Array.isArray(v) && v.length > 0 && v.every((x) => x && typeof x === 'object' && x.id != null);
-/** Réunit deux listes d'éléments { id } : ceux de la version récente d'abord (ils gagnent), puis ceux absents d'elle. */
-function unionById(newer, older) {
-  const ids = new Set(newer.map((x) => x.id));
-  return [...clone(newer), ...clone(older.filter((x) => !ids.has(x.id)))];
-}
+const isObj = (v) => v != null && typeof v === 'object' && !Array.isArray(v);
+const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+/** Deux listes d'éléments { id } (une liste vide compte comme telle si l'autre en est une). */
+const idLists = (x, y) => Array.isArray(x) && Array.isArray(y) && (isIdList(x) || isIdList(y)) && [x, y].every((l) => !l.length || isIdList(l));
+/** Contient une liste d'éléments { id } (séances, tournois, équipes…) : à ne jamais perdre, même sans version commune. */
+const holdsList = (v) => isIdList(v) || (isObj(v) && Object.values(v).some(holdsList));
+
 /**
- * 2.5 · Fusion automatique de deux versions d'un même élément modifié sur deux appareils (plus de fenêtre de conflit).
- * La plus récente gagne ; ce qui n'existe que dans l'autre est ajouté (champs absents, élèves, activités, séances…).
- * Une suppression plus récente que la modification l'emporte (supprimée partout, restaurable) ; l'inverse aussi.
- * shortcut: sans copie de la version commune, un élément retiré d'une liste d'un côté peut réapparaître ; suffisant tant que les conflits restent rares.
+ * 2.8 · Fusion d'une valeur, à tous les niveaux.
+ * n = version la plus récente, o = l'autre, p = dernière version commune (undefined si inconnue).
+ * Avec p : ce qui n'a changé que d'un côté est repris ; un élément supprimé d'un côté (et pas modifié de l'autre) reste supprimé ;
+ *          si les deux ont changé la même chose, la plus récente gagne.
+ * Sans p (1re synchro après la mise à jour) : la plus récente gagne, les listes d'éléments sont réunies (rien n'est perdu).
  */
-export function mergeRecords(store, a, b, deviceId) {
+function mergeValue(n, o, p, depth = 0) {
+  if (idLists(n, o)) return mergeList(n, o, Array.isArray(p) ? p : undefined, depth);
+  if (isObj(n) && isObj(o)) {
+    const P = isObj(p) ? p : undefined;
+    const out = {};
+    for (const k of new Set([...Object.keys(n), ...Object.keys(o)])) {
+      const pk = P?.[k];
+      if (k in n && k in o) out[k] = mergeValue(n[k], o[k], pk, depth + 1);
+      else if (k in n) { if (!(P && k in P && same(n[k], pk))) out[k] = clone(n[k]); } // retiré de l'autre côté sans y avoir touché ici → retiré
+      else if (P) { if (!(k in P && same(o[k], pk))) out[k] = clone(o[k]); } // ajouté (ou modifié) de l'autre côté → repris
+      else if (depth === 0 || holdsList(o[k])) out[k] = clone(o[k]); // sans version commune : champs absents repris (1er niveau), listes toujours
+    }
+    return out;
+  }
+  if (p !== undefined && same(n, p)) return clone(o); // seul l'autre côté a changé
+  return clone(n);
+}
+function mergeList(n, o, p, depth) {
+  const byId = (l) => new Map((l || []).map((x) => [x.id, x]));
+  const N = byId(n), O = byId(o), P = p ? byId(p) : null;
+  const out = [];
+  for (const x of n) {
+    if (O.has(x.id)) out.push(isObj(x) && isObj(O.get(x.id)) ? mergeValue(x, O.get(x.id), P?.get(x.id), depth + 1) : clone(x));
+    else if (!(P?.has(x.id) && same(x, P.get(x.id)))) out.push(clone(x)); // supprimé de l'autre côté, inchangé ici → supprimé
+  }
+  for (const x of o) {
+    if (N.has(x.id)) continue;
+    if (!(P?.has(x.id) && same(x, P.get(x.id)))) out.push(clone(x)); // ajouté de l'autre côté (ou modifié alors qu'on l'avait supprimé)
+  }
+  return out;
+}
+
+/**
+ * Fusion automatique de deux versions d'un même élément modifié sur deux appareils (plus de fenêtre de conflit).
+ * 2.5 : la plus récente gagne, ce qui n'existe que dans l'autre est ajouté.
+ * 2.8 : fusion à tous les niveaux (une séance, un tournoi, une équipe… à l'intérieur d'une activité) et, quand l'appareil
+ *       connaît la dernière version commune (`ancestor`), les suppressions sont respectées au lieu de réapparaître.
+ * Une suppression de l'élément entier plus récente que la modification l'emporte (supprimé partout, restaurable) ; l'inverse aussi.
+ */
+export function mergeRecords(store, a, b, deviceId, ancestor = null) {
   if (store === 'evaluations' && !a.deleted && !b.deleted) return mergeEvaluations(a, b, deviceId);
   const [newer, older] = (a.updatedAt || 0) >= (b.updatedAt || 0) ? [a, b] : [b, a];
-  const out = clone(newer);
+  let out = clone(newer);
   if (!newer.deleted && !older.deleted) {
-    for (const [k, v] of Object.entries(older)) {
-      if (!(k in out)) out[k] = clone(v);
-      else if (isIdList(out[k]) && isIdList(v)) out[k] = unionById(out[k], v);
-    }
-    // réglage partagé (séances enregistrées, registres d'outils…) : une couche de plus
-    if (out.value && older.value && typeof out.value === 'object' && typeof older.value === 'object') {
-      if (isIdList(out.value) && isIdList(older.value)) out.value = unionById(out.value, older.value);
-      else if (!Array.isArray(out.value)) for (const [k, v] of Object.entries(older.value)) {
-        if (!(k in out.value)) out.value[k] = clone(v);
-        else if (isIdList(out.value[k]) && isIdList(v)) out.value[k] = unionById(out.value[k], v);
-      }
-    }
+    const { updatedAt: _u, deviceId: _d, ...P } = ancestor && !ancestor.deleted ? ancestor : {};
+    out = mergeValue(newer, older, ancestor && !ancestor.deleted ? P : undefined);
+    delete out.deleted;
   }
   out.updatedAt = Math.max(now(), a.updatedAt || 0, b.updatedAt || 0) + 1;
   out.deviceId = deviceId;
@@ -153,7 +186,8 @@ export class SyncEngine {
       const choice = resolutions?.[c.key] || 'merge';
       if (choice === 'remote') toLocal.push({ store: c.store, rec: c.remote });
       else if (choice === 'merge') {
-        const merged = mergeRecords(c.store, c.local, c.remote, this.repo.deviceId);
+        const anc = this.repo.ancestor(c.key); // 2.8 : dernière version commune, si l'appareil la connaît
+        const merged = mergeRecords(c.store, c.local, c.remote, this.repo.deviceId, anc && anc.updatedAt === base[c.key] ? anc : null);
         toLocal.push({ store: c.store, rec: merged });
         toRemote.push({ store: c.store, rec: merged });
       } else {
@@ -200,6 +234,7 @@ export class SyncEngine {
       }
     }
     await this.repo.setMeta('syncBase', newBase);
+    await this.repo.keepAncestors(newBase); // 2.8 : version commune de chaque élément, pour la prochaine fusion
     await this.repo.setMeta('lastSync', Date.now());
     this.repo._emit({ store: '*', sync: true });
     return { status: 'ok', pulled: toLocal.length, pushed: toRemote.length, merged: plan.conflicts.length };

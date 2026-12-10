@@ -19,12 +19,14 @@ export class Repo {
     this.listeners = new Set();
     this._queue = Promise.resolve();
     this.deviceId = null;
+    this.ancestors = new Map(); // 2.8 : clé « store:id » → dernière version synchronisée (voir sync/engine.js)
   }
 
   async init() {
     await this.store.open();
     for (const s of DATA_STORES) for (const r of await this.store.getAll(s)) this.data[s].set(r.id, r);
     for (const r of await this.store.getAll('meta')) this.meta.set(r.id, r.value);
+    for (const r of await this.store.getAll('ancestors').catch(() => [])) this.ancestors.set(r.id, r.rec);
     if (!this.meta.has('deviceId')) await this.setMeta('deviceId', uid());
     this.deviceId = this.meta.get('deviceId');
     // réglages arrivés par la synchro / l'import : la copie « enregistrement » fait foi
@@ -99,6 +101,20 @@ export class Repo {
     const rec = this.get('freetools', metaRecId(key));
     if (rec) { rec.deleted = true; delete rec.value; this.save('freetools', rec, { silent: true }); }
     return p;
+  }
+
+  /** 2.8 · Dernière version synchronisée d'un élément (clé « store:id »), ou null. */
+  ancestor(key) { return this.ancestors.get(key) || null; }
+  /** 2.8 · Après une synchro : garde une copie de chaque élément synchronisé dont la version a changé. */
+  async keepAncestors(base) {
+    for (const [key, stamp] of Object.entries(base)) {
+      if (this.ancestors.get(key)?.updatedAt === stamp) continue;
+      const [s, ...rest] = key.split(':'); const rec = this.get(s, rest.join(':'));
+      if (!rec || rec.updatedAt !== stamp) continue;
+      const copy = clone(rec);
+      this.ancestors.set(key, copy);
+      await this._write(() => this.store.put('ancestors', { id: key, rec: copy }));
+    }
   }
 
   /** Nombre d'enregistrements modifiés depuis la dernière synchronisation. */

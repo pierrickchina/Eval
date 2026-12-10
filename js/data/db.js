@@ -1,8 +1,9 @@
 // Stockage local : IndexedDB dans le navigateur, mémoire pour les tests Node.
 import { clone } from '../util.js';
 
-export const STORES = ['models', 'classes', 'evaluations', 'freetools', 'meta'];
-const DB_VERSION = 2; // v2 (EPS 1.6) : ajout du stockage des outils libres (équipes, tournois…)
+// 2.8 : « ancestors » = dernière version synchronisée de chaque élément (propre à l'appareil, jamais envoyée)
+export const STORES = ['models', 'classes', 'evaluations', 'freetools', 'meta', 'ancestors'];
+const DB_VERSION = 3; // v2 (EPS 1.6) : outils libres ; v3 (PEPS 2.8) : versions communes pour la synchro
 
 export class MemStore {
   constructor() {
