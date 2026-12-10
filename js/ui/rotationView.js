@@ -35,7 +35,6 @@ export function defaultRotation(n = 4) {
 /** Groupe présent sur l'atelier i à la rotation rot (null si l'atelier est libre : moins de groupes que d'ateliers). */
 export const groupOn = (i, rot, nA, nG = nA) => { const g = (((i - rot) % nA) + nA) % nA; return g < nG ? g : null; };
 /** Ancien nom gardé pour les tests : groupe présent à l'atelier i (autant de groupes que d'ateliers). */
-export const groupAt = (i, rot, n = 6) => groupOn(i, rot, n, n);
 
 // ---------- Les deux formes ----------
 const KINDS = {
@@ -142,7 +141,7 @@ function view(kind, r) {
     h('div', { class: 'bxcenter' },
       h('div', { class: 'bxrot' }, `Rotation ${st.rot + 1} / ${nA}`),
       h('div', { class: 'bxclock' }, clockText(Math.max(0, left), false)),
-      over ? btn('Rotation suivante', { icon: 'rot', cls: 'primary bigbtn', onClick: next })
+      over ? btn('Rotation suivante', { icon: 'cycle', cls: 'primary bigbtn', onClick: next })
         : btn(running ? 'Pause' : started ? 'Reprendre' : 'Démarrer', { icon: running ? 'pause' : 'play', cls: `bigbtn ${running ? '' : 'primary'}`, onClick: () => apply(() => clk.toggle(st.clock), 'change') }),
       !over && started && !running ? h('button', { type: 'button', class: 'linkbtn', onClick: next }, 'Passer à la rotation suivante') : null));
   const types = kind === 'boxefps' ? [...new Set(st.ateliers.map(typeOf))] : [];

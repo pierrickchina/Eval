@@ -39,7 +39,7 @@ registerView('terrains', (r) => {
   const D = act.terrains;
   const S = D.settings;
   const apply = (fn) => { fn(); c.save(); render(); };
-  // 2.3 : une répartition par jour ; celle d'un jour précédent est rangée dans « Historique »,
+  // 2.3 : une répartition par jour ; celle d'un jour précédent est rangée dans l'Accueil de l'outil,
   // et la séance du jour repart en placement libre.
   const today = todayISO();
   D.sessions ??= [];

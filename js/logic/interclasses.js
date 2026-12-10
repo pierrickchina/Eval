@@ -103,15 +103,3 @@ export function coachClass(rec) {
   const w = rec.ts.map(winnerOf);
   return w.every(Boolean) && w[0].classId === w[1].classId ? rec.ic.classes.find((c) => c.id === w[0].classId) : null;
 }
-/** Matchs à venir dans l'ordre de passage (alternance si terrain partagé). */
-export function upcoming(rec, n = 4) {
-  const q = rec.ts.map((t) => t.matches.filter((m) => !m.done && m.a && m.b).sort((a, b) => a.slot - b.slot || a.court - b.court).map((m) => ({ t, m })));
-  const shared = rec.ts[0]?.shared;
-  if (!shared) return q.flat().sort((a, b) => a.m.slot - b.m.slot).slice(0, n);
-  const first = TN.sharedTurn(rec.ts);
-  const order = first === rec.ts[1] ? [1, 0] : [0, 1];
-  const out = [];
-  const idx = [0, 0];
-  while (out.length < n && (idx[0] < q[0].length || idx[1] < q[1].length)) for (const k of order) if (idx[k] < q[k].length && out.length < n) out.push(q[k][idx[k]++]);
-  return out;
-}

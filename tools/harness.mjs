@@ -19,9 +19,15 @@ for (const [w, hgt, tag] of sizes) {
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+  // 2.8 : hasard fixé (tirages, identifiants) : deux séries de captures sont comparables au pixel près
+  await page.addInitScript(() => {
+    let x = 20261210; Math.random = () => { x = (x + 0x6d2b79f5) | 0; let t = Math.imul(x ^ (x >>> 15), 1 | x); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    let n = 0; if (globalThis.crypto) crypto.randomUUID = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
+  });
   await page.addInitScript((theme) => { localStorage.setItem('eps-skip-tour', '1'); localStorage.setItem('eps-skip-welcome', '1'); localStorage.setItem('eps-display', JSON.stringify({ motion: 'reduced', theme })); }, process.env.THEME || 'light');
   await page.goto(URL); await page.waitForSelector('.toolbar .seg, .empty h2');
   const ids = await page.evaluate(async () => {
+    const realNow = Date.now; const t9 = new Date(); t9.setHours(9, 0, 0, 0); Date.now = () => t9.getTime(); // 2.8 : données identiques d'une capture à l'autre
     const { newActivity } = await import('./js/logic/activities.js');
     const T = await import('./js/logic/teams.js'); const TN = await import('./js/logic/tournament.js'); const IC = await import('./js/logic/interclasses.js');
     const r = window.__app.repo; const uid = () => Math.random().toString(36).slice(2, 10);
@@ -67,6 +73,7 @@ for (const [w, hgt, tag] of sizes) {
     const ic2 = { id: uid(), type: 'interclasses', ...made2 }; await r.save('freetools', ic2);
     const ft = TN.newTournament({ name: 'Tournoi libre', date: '2026-11-28', teams: [0, 1, 2, 3].map((i) => ({ id: uid(), name: `Équipe ${i + 1}`, color: ['rouge', 'bleu-clair', 'jaune', 'vert'][i] })), scope: 'free' });
     await r.save('freetools', { id: uid(), type: 'tournoi', t: ft });
+    Date.now = realNow;
     return { as: window.__asId, bd: bd.id, ct: ct.id, c: c.id, hb: hb.id, tt: tt.id, bx: bx.id, du: du.id, co: co.id, mk: mk.id, tn: tn.id, ic: ic.id, ic2: ic2.id, ict: made.ts[0].id, ic2t: made2.ts[0].id, ft: ft.id };
   });
   const A = (act, more = {}) => ({ from: 'classPage', classId: ids.c, scope: 'act', actId: ids[act], ...more });

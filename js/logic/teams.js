@@ -42,7 +42,6 @@ export function newSet({ name = '', date = '', mode = 'teams', students = null }
 }
 
 export const teamsOnly = (set) => set.teams.filter((t) => t.kind === 'team');
-export const poolOf = (set, clubId) => set.teams.find((t) => t.kind === 'pool' && t.clubId === clubId);
 
 /** Ajoute une équipe numérotée (couleur : la 1re non utilisée, dans l'ordre des chasubles du préréglage s'il y en a un). */
 export function addTeam(set, palette = null) {

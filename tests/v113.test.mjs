@@ -23,7 +23,7 @@ test('Équipes : 1 équipe = 1 club, 1 club = 1 équipe (joueurs conservés)', (
   a.members = ['s1', 's2']; b.members = ['s3'];
   T.teamsToClubs(set);
   assert.equal(set.mode, 'clubs'); assert.equal(set.clubs.length, 2);
-  assert.equal(set.clubs[0].name, 'Équipe 1'); assert.deepEqual(T.poolOf(set, set.clubs[0].id).members, ['s1', 's2']);
+  assert.equal(set.clubs[0].name, 'Équipe 1'); assert.deepEqual(set.teams.find((t) => t.kind === 'pool' && t.clubId === set.clubs[0].id).members, ['s1', 's2']);
   T.clubsToTeams(set);
   assert.equal(set.mode, 'teams'); assert.deepEqual(T.teamsOnly(set).map((t) => t.members), [['s1', 's2'], ['s3']]);
 });

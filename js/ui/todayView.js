@@ -18,7 +18,7 @@ import * as SQ from '../logic/sequence.js';
 
 const D = { last: null, shown: null, sort: 'name' };
 // Panneaux repliables : le choix est gardé sur la tablette
-const FOLD = { tools: 'eps-tools-fold', mini: 'eps-mini-fold', draw: 'eps-draw-fold', teams: 'eps-teams-fold', list: 'eps-list-fold', fiche: 'eps-fiche-fold', draft: 'eps-draft-fold' };
+const FOLD = { tools: 'eps-tools-fold', teams: 'eps-teams-fold', list: 'eps-list-fold', fiche: 'eps-fiche-fold', draft: 'eps-draft-fold' };
 const folded = (k) => { try { return localStorage.getItem(FOLD[k]) === '1'; } catch { return false; } };
 const setFolded = (k, v) => { try { localStorage.setItem(FOLD[k], v ? '1' : '0'); } catch { /* */ } };
 

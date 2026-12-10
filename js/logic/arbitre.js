@@ -74,6 +74,5 @@ export function badgesOf(A, sid) {
   if (!A?.roles) return [];
   return A.roles.map((ro) => { const lv = levelOf(A, sid, ro.id); return lv ? { role: ro, lv, metal: WHISTLE[lv], icon: KINDS[ro.kind]?.icon || 'whistle', title: `${ro.label} : ${ro.levels[lv]}` } : null; }).filter(Boolean);
 }
-export function setTeacherLevel(A, sid, roleId, lv) { const r = recOf(A, sid, roleId); r.level = lv; r.levelAt = Date.now(); }
 export function setSelfLevel(A, sid, roleId, lv) { recOf(A, sid, roleId).selfLevel = lv; }
 export function counts(A, roleId, sids) { const c = [0, 0, 0, 0]; for (const s of sids) c[levelOf(A, s, roleId) ?? 0]++; return c; }

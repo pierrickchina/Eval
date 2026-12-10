@@ -1,6 +1,6 @@
-// 2.3 · Séances enregistrées des outils « à état unique » (Mario Kart, Kabaddi, Montée de niveau, Test VMA…).
-// L'état en cours reste enregistré à chaque geste ; « Enregistrer la séance » en garde une copie datée,
-// visible dans l'onglet « Historique », et repart à zéro. Une séance gardée peut être rouverte.
+// Séances gardées des outils « à séance du jour » (Montée de niveau, Test VMA, et les anciennes séances de Mario Kart et Kabaddi).
+// L'état en cours est enregistré à chaque geste ; « Nouvelle séance » en garde une copie datée, visible en carte
+// sur l'Accueil de l'outil (onglet 🏠), et repart à zéro. Une séance gardée peut être rouverte.
 // Rangement : meta partagée `seances:<outil>:<actId|free>` = [{ id, date, savedAt, title, lines, data }].
 import { app, go, render } from '../app.js';
 import { h, openDialog, toast } from './dom.js';
@@ -28,7 +28,7 @@ export function archiveItem(opts) {
     await archiveSave(opts.tool, opts.r, { data, ...opts.summary(data) });
     await opts.reset?.();
     render();
-    toast('Séance enregistrée : retrouvez-la dans « Historique ».');
+    toast('Séance gardée : retrouvez-la dans l’Accueil de l’outil.');
   } };
 }
 

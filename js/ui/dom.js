@@ -1,9 +1,9 @@
 // Aides DOM : création d'éléments, icônes, boîtes de dialogue, notifications.
 
 // 2.7.2 : replaceChildren(…, null) affichait « null » dans certaines fenêtres : les éléments vides sont ignorés partout
-if (typeof Element !== 'undefined') {
-  const rc = Element.prototype.replaceChildren;
-  Element.prototype.replaceChildren = function (...kids) { return rc.apply(this, kids.flat(Infinity).filter((k) => k != null && k !== false)); };
+if (typeof globalThis.Element !== 'undefined') {
+  const rc = globalThis.Element.prototype.replaceChildren;
+  globalThis.Element.prototype.replaceChildren = function (...kids) { return rc.apply(this, kids.flat(Infinity).filter((k) => k != null && k !== false)); };
 }
 
 export function h(tag, props, ...kids) {
@@ -33,7 +33,6 @@ const ICONS = {
   home: 'M4 11l8-7 8 7 M6 9.5V20h12V9.5 M10 20v-6h4v6',
   grid: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z',
   knight: 'M7 20h11 M8.5 20c0-3 1.5-4.5 3.5-6.5-1.5 0-3 .5-4.5 1.5L6 13l3.5-5L9 5l2.5 1.5C15 6 18 9 18 13.5V20 M12.5 9.5h.01',
-  strategy: 'M4 20h16 M7 20l1.5-5h7L17 20 M9 15l1-5h4l1 5 M10 10a2 2 0 1 1 4 0 M18 4l2 2 M20 4l-2 2 M4 4l2 2 M6 4L4 6',
   paddle: 'M17 9.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0z M7.6 15l-2.1 3.6 M20.5 18.5a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 0 1 3.6 0z',
   lvlup: 'M10.5 8a5 5 0 1 1-10 0 5 5 0 0 1 10 0z M3 12.3l-1.6 3 M17.5 3l4 4.5h-2.4V11h-3.2V7.5h-2.4z',
   cupwreath: 'M9 4h6v4.5a3 3 0 01-6 0z M12 11.5V15 M9.5 19h5 M10.3 15h3.4v4 M5.2 5.5c-1.8 3.4-1.3 8 2.3 10.8 M4.3 9.2l-1.6-.7 M4.6 12.6l-1.6.4 M6 15.4l-1.1 1.1 M18.8 5.5c1.8 3.4 1.3 8-2.3 10.8 M19.7 9.2l1.6-.7 M19.4 12.6l1.6.4 M18 15.4l1.1 1.1',
@@ -45,7 +44,6 @@ const ICONS = {
   aid: 'M12 3l8 3v6c0 4.6-3.4 7.9-8 9-4.6-1.1-8-4.4-8-9V6z M12 8.5v7 M8.5 12h7',
   note: 'M6 3h9l4 4v14H6z M14.5 3v4.5H19 M9 12h7 M9 16h5',
   cycle: 'M4.12 10.61A8 8 0 0 1 18.13 6.86 M19.88 13.39A8 8 0 0 1 5.87 17.14', // 2.1 : la flèche de rotation unique (mêmes arcs et pointes pleines que le cadran)
-  rot: 'M4.12 10.61A8 8 0 0 1 18.13 6.86 M19.88 13.39A8 8 0 0 1 5.87 17.14',
   track: 'M7.5 5h9a7 7 0 010 14h-9a7 7 0 010-14z M7.5 9h9a3 3 0 010 6h-9a3 3 0 010-6z M12 5v4 M12 15v4',
   hand: 'M8 13.5V6.8a1.25 1.25 0 012.5 0V11 M10.5 11V5.3a1.25 1.25 0 012.5 0V11 M13 11V6a1.25 1.25 0 012.5 0v6 M15.5 12V8.7a1.25 1.25 0 012.5 0v5.6c0 3.9-2.5 6.7-6 6.7-2.5 0-4-1.2-5.3-3.2l-2-3.3a1.25 1.25 0 012.1-1.3L8 14.8 M2.5 7.5l1.6.9 M2.2 11h1.8 M3.6 3.9l1.2 1.4',
   megaphone: 'M3 10v4h3l7 4V6L6 10H3z M16 9.5a3.5 3.5 0 010 5 M18.5 7a7 7 0 010 10',
@@ -56,8 +54,6 @@ const ICONS = {
   flag: 'M4.5 21V3.5 M4.5 4h15v10.5h-15',
   glove: 'M7 20.5h9V17l2.2-3.2V9.5A4.5 4.5 0 0013.7 5H10a5 5 0 00-5 5v3.5L7 16z M7 16.5h9 M11.5 5v3.5a2 2 0 01-2 2H8',
   bolt: 'M13 2L4 14h7l-1 8 9-12h-7z',
-  medal: 'M12 15a6 6 0 100-12 6 6 0 000 12z M8.5 14L7 22l5-3 5 3-1.5-8',
-  stairs: 'M3 20h5v-5h5v-5h5V5h3',
   back: 'M15 18l-6-6 6-6',
   undo: 'M9 14L4 9l5-5 M4 9h10a6 6 0 010 12h-3',
   redo: 'M15 14l5-5-5-5 M20 9H10a6 6 0 000 12h3',
@@ -73,10 +69,8 @@ const ICONS = {
   users: 'M9 11a3 3 0 100-6 3 3 0 000 6z M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6 M17 11a3 3 0 000-6 M21 20c0-2.5-1.5-4.5-4-5.5',
   cloud: 'M7 18a4 4 0 010-8 5 5 0 019.5-1A4.5 4.5 0 0117 18z',
   more: 'M12 6h.01 M12 12h.01 M12 18h.01',
-  chart: 'M4 20V4 M4 20h16 M8 16l4-5 3 3 5-7',
   next: 'M9 6l6 6-6 6',
   edit: 'M4 20h4L19 9l-4-4L4 16z',
-  clip: 'M8 4h8l1 2h2v14H5V6h2z M9 12l2 2 4-4',
   download: 'M12 4v11 M7 11l5 5 5-5 M5 20h14',
   upload: 'M12 16V5 M7 9l5-5 5 5 M5 20h14',
   file: 'M7 3h7l4 4v14H7z M14 3v4h4',
@@ -104,7 +98,6 @@ const ICONS = {
 /** Parties pleines (damier) et petits textes (« UP ») ajoutés par-dessus le trait. */
 const ICON_FILL = {
   cycle: 'M20.4 9.3L20.6 4.6L15.9 8.6Z M3.6 14.7L3.4 19.4L8.1 15.4Z',
-  rot: 'M20.4 9.3L20.6 4.6L15.9 8.6Z M3.6 14.7L3.4 19.4L8.1 15.4Z',
   glovespin: 'M20.4 9.3L20.6 4.6L15.9 8.6Z M3.6 14.7L3.4 19.4L8.1 15.4Z',
   flag: 'M4.5 4h3.75v3.5H4.5z M12 4h3.75v3.5H12z M8.25 7.5H12V11H8.25z M15.75 7.5h3.75V11h-3.75z M4.5 11h3.75v3.5H4.5z M12 11h3.75v3.5H12z',
 };

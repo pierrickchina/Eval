@@ -50,7 +50,7 @@ test('1.13 : Certificat de rôle par activité (arbitre, juge-spectateur, coach)
   AR.setSelfLevel(A, 's1', 'r1', 2);
   assert.ok(AR.selfDone(A, 's1', 'r1'));
   assert.equal(AR.levelOf(A, 's1', 'r1'), null, 'l\'appli ne propose jamais de niveau');
-  AR.setTeacherLevel(A, 's1', 'r1', 3);
+  Object.assign(AR.recOf(A, 's1', 'r1'), { level: 3, levelAt: Date.now() }); // niveau retenu par l'enseignant
   assert.equal(AR.badgesOf(A, 's1')[0].metal.name, 'or');
   A.modes.teacher = false;
   assert.equal(AR.levelOf(A, 's1', 'r1'), 2);

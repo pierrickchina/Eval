@@ -57,7 +57,7 @@ registerView('kivaou', (r) => {
   const today = todayISO();
   // séance en cours (« ⋮ › Nouvelle séance » en ouvre une autre, la précédente reste dans le bilan)
   let s = c.K.sessions.find((x) => x.id === c.K.currentId);
-  // 2.3 : une séance d'un autre jour peut être reprise (« Historique › Reprendre »)
+  // 2.3 : une séance d'un autre jour peut être reprise (Accueil de l'outil › sa carte › Reprendre)
   if (!s || (s.date !== today && s.resumedOn !== today)) { s = KV.todaySession(c.K, today); c.K.currentId = s.id; }
   const tab = ['bilan', 'seances'].includes(r.tab) ? r.tab : 'course';
   if (tab === 'course' || !c.K.sessions.some((x) => x.id === V.sessionId)) V.sessionId = s.id;

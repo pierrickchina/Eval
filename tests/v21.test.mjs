@@ -39,7 +39,6 @@ test('Séquence : séance du jour, fin de séance (bilan, appel), à ajuster la 
   assert.equal(SQ.currentSeance(act.sequence).n, 1, 'le jour même : la séance terminée reste affichée');
   act.sequence.seances[0].doneAt = '2000-01-01';
   assert.equal(SQ.currentSeance(act.sequence).n, 2); assert.equal(SQ.previousSeance(act.sequence).n, 1);
-  assert.equal(SQ.presenceRate(cls, 'a'), 100); assert.equal(SQ.presenceRate(cls, 'b'), 0);
   const back = SQ.parseSequenceFile(JSON.parse(JSON.stringify(SQ.exportSequence(act, '4e'))));
   assert.equal(back[0].sequence.seances.length, 3); assert.equal(back[0].level, '4e'); assert.ok(back[0].sequence.seances.every((s) => !s.doneAt));
 });

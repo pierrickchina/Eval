@@ -45,8 +45,7 @@ test('Interclasses : deux tournois, alternance sur un terrain, sponsor, coach', 
   const rec = { ic, ts };
   assert.deepEqual(ts.map((t) => t.label), ['Frisbee', 'Disque']);
   assert.equal(ts[0].matches.length, 10); assert.ok(ts.every((t) => t.shared && t.board === 'suivi'));
-  const up = IC.upcoming(rec, 4);
-  assert.deepEqual(up.map((x) => x.t.label), ['Frisbee', 'Disque', 'Frisbee', 'Disque']);
+  assert.deepEqual(IC.rundown(rec).slice(0, 4).map((x) => x.t.label), ['Frisbee', 'Disque', 'Frisbee', 'Disque']);
   IC.setSponsor(rec, ts[0], ts[0].teams[2].id, true);
   assert.equal(TN.standings(ts[0]).find((x) => x.id === ts[0].teams[2].id).pts, 1);
   // la classe 4A gagne tous ses matchs dans les deux tournois

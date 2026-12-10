@@ -84,14 +84,6 @@ export function endSession(cls, { act, students, statusOf, notes = '', next = ''
   return entry;
 }
 
-/** Taux de présence d'un élève sur les séances enregistrées (fin de séance) ; null si aucune séance. */
-export function presenceRate(cls, sid) {
-  const J = journalOf(cls).filter((j) => Array.isArray(j.absent));
-  if (!J.length) return null;
-  const here = J.filter((j) => !j.absent.includes(sid)).length;
-  return Math.round((here / J.length) * 100);
-}
-
 // ---------- Import / export (fichier de séquence préparé à l'avance) ----------
 export const SEQ_FILE = 'peps-sequence';
 export function exportSequence(act, level = '') {
