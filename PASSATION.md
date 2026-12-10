@@ -1,4 +1,4 @@
-# PEPS — document de passation (version 2.7.2, 9 décembre 2026)
+# PEPS — document de passation (version 2.8, 10 décembre 2026)
 
 Passage du développement de claude.ai (conversation du projet « EPS ») vers **Claude Code**.
 À lire avec `CLAUDE.md` (consignes courtes, lues automatiquement) et `FICHE-REPRISE.md` (détail technique par version).
@@ -14,8 +14,8 @@ Passage du développement de claude.ai (conversation du projet « EPS ») vers *
 | **Où** | Dépôt `pierrickchina/Eval`, branche `main`, publiée par GitHub Pages : https://pierrickchina.github.io/Eval/ |
 | **Appareils** | Tablette Samsung (paysage 1280 × 800 et portrait), au doigt ; téléphone (< 600 px) ; jamais d'ordinateur devant les élèves. |
 | **Technique** | HTML / CSS / JavaScript pur (modules ES), **sans build ni dépendance** à l'exécution. IndexedDB, service worker, synchro Google Drive facultative. |
-| **Taille** | ≈ 17 000 lignes (JS + CSS), 182 tests unitaires, 23 parcours de bout en bout (Playwright). |
-| **Version en ligne** | 2.7.2 (commit `546d921`, 09/12/2026), vérifiée en ligne. |
+| **Taille** | ≈ 17 000 lignes (JS + CSS), 191 tests unitaires, 24 parcours de bout en bout (Playwright). |
+| **Version en ligne** | 2.7.2 (commit `546d921`, 09/12/2026). La 2.8 est prête sur la branche `harmonisation-2.8`, publiée après son accord. |
 
 ---
 
@@ -78,7 +78,7 @@ js/ui/                     écrans (un fichier par outil)
 
 tests/
   *.test.mjs               tests unitaires (node --test), un fichier par version (v11 … v24) + core, import
-  e2e.mjs, e2e2 … e2e20    parcours complets dans Chromium (Playwright), serveur local requis
+  e2e.mjs, e2e2 … e2e24    parcours complets dans Chromium (Playwright), serveur local requis
   nav.mjs, fixtures/       aides et fichiers d'exemple (trame-test.docx…)
 tools/harness.mjs          banc de captures d'écran (paysage, portrait, téléphone) avec données de démonstration
 ```
@@ -130,7 +130,20 @@ Tout ce qui suit est en ligne et couvert par les tests automatiques (sauf mentio
 
 ---
 
-### Charte d'ergonomie (2.6) — à suivre pour tout nouvel écran
+### Charte de navigation (2.8) — à suivre pour tout nouvel écran
+1. Trois niveaux : Accueil › Classe › Outil › Carte. **← remonte d'un niveau**, quel que soit le chemin ; Précédent (tablette) fait pareil.
+2. Trois sortes d'outils : **à cartes** (Mario Kart, Kabaddi, Défi, Tournoi, Équipes, Tables, Rings, Montée, Test VMA, Terrains, Kivaou, Interclasses), **simples** (un écran), **Séquence** à part.
+3. Accueil d'un outil à cartes : onglet 🏠 Accueil, la grande tuile « + Nouvelle… » en premier, puis les cartes (la plus récente d'abord), même vide (`kit.sessionCards`).
+4. Ouvrir un outil : la carte du jour s'il y en a une, sinon l'accueil.
+5. Une carte ouverte = un onglet à côté de 🏠 (date ou nom, ✕ pour le fermer, 4 au plus) ; fermer n'efface rien. Appui long sur une carte = son menu.
+6. Depuis la Séance du jour : onglet temporaire à côté de « Séance du jour » ; ← y ramène.
+7. Onglets d'une carte : le premier est le principal, ← y ramène d'abord.
+8. Barre du haut : ☰ · ← · titre · point de synchro · **un seul** bouton principal coloré · 📌 (outil d'une classe) · ⋮.
+9. Menu ⋮ : actions de l'outil · Réglages… · Enregistrer comme préréglage · actions dangereuses · Aide.
+10. Un temps qui tourne continue quand on quitte l'écran, avec une pastille pour y revenir ; seul le Test VMA demande confirmation.
+11. Symboles : un sens par symbole (✕ ≈ ✓ ★ = évaluation ; ♥ favori ; ✓ choix ; croix dessinée = fermer ; chevrons = déplier). Textes de 13 px au moins, zones à toucher de 44 px.
+
+### Charte d'ergonomie (2.6) — toujours valable sauf ce que la charte 2.8 remplace
 1. Barre du haut : ☰ · ← · titre sur une ligne · **un seul** bouton principal coloré · ⋮ pour le reste (les boutons en trop s'y rangent seuls).
 2. Chaque outil : un accueil avec des cartes (une par séance, groupe, tournoi…) ; toucher une carte l'ouvre.
 3. Onglets dans le même ordre : l'activité du moment (Séance, Course, Déroulé…), puis Historique, puis les résultats ; les modes importants (Mode élèves, Table de marque) sont des onglets.
@@ -160,6 +173,11 @@ Tout ce qui suit est en ligne et couvert par les tests automatiques (sauf mentio
 - Balayage d'entrée retiré ; « sombre doux » retiré ; ← d'un modèle corrigé ; Séance du jour réorganisée ; outils de la séance en onglets temporaires ; interclasses : table de marque en premier, alternance.
 - Vérifié : la table de marque continue quand on passe sur le Déroulé.
 
+### 5.0 quinquies Fait en 2.8 (relecture et harmonisation) — à vérifier par lui
+- Navigation commune (charte 2.8), symboles, mots, lisibilité, synchro par fusion fine, propositions P1 P3 P4 P7 P8 P9 (voir README). Audit complet : `AUDIT-2.8.md`.
+- **À vérifier sur ses appareils** : la synchro tablette ↔ téléphone sur une même classe modifiée des deux côtés ; le point de synchro ; « Quoi de neuf » qui s'affiche une seule fois ; l'appui long sur une carte.
+- **Laissé pour plus tard** : P5 sélection de plusieurs élèves dans Équipes ; P6 « Fin de séance » qui range aussi les outils du jour.
+
 ### 5.0 ter Pour la suite
 - Réglages modifiables en cours pour les outils qui ne l'ont pas encore (vérifier outil par outil).
 - Mode d'emploi court pour les collègues (une page, d'après la charte).
@@ -179,7 +197,6 @@ Tout ce qui suit est en ligne et couvert par les tests automatiques (sauf mentio
 ### 5.2 Pas fait / à rediscuter
 - Sélection de plusieurs élèves d'un coup dans **Équipes** (existe dans Montée de niveau et Terrains : `drag.attachDrag(..., { multi: true })`).
 - Clôture automatique des séances des outils à « Fin de séance » (en attente depuis la 2.3).
-- Idée proposée : pastille de synchro toujours visible dans le bandeau (vert = à jour, orange = en attente).
 - En attente de discussion : pack d'activité à partager entre collègues (à lui expliquer d'abord) ; Acrosport (fiche de figures, juge FIT / ART).
 - Plus tard : évaluation de course d'orientation reliée à Kivaou ; évaluation badminton ; fichiers de séquences d'après ses documents Drive (qu'il importe lui-même).
 
@@ -212,8 +229,8 @@ Tout ce qui suit est en ligne et couvert par les tests automatiques (sauf mentio
 npm install                       # une fois : eslint + playwright (dev seulement)
 npx playwright install chromium   # une fois : le navigateur des tests
 npm run serve                     # serveur local http://127.0.0.1:8765 (laisser tourner)
-npm test                          # 176 tests unitaires
-node tests/e2e20.mjs              # un parcours (e2e, e2e2 … e2e20) ; npm run e2e = tous (≈ 5 min)
+npm test                          # 191 tests unitaires
+node tests/e2e24.mjs              # un parcours (e2e, e2e2 … e2e24) ; npm run e2e = tous (≈ 5 min)
 npm run lint                      # ESLint
 node tools/harness.mjs shots both "strat|ct-"   # captures paysage + portrait des écrans filtrés
 node tools/harness.mjs shots phone              # captures téléphone (390 × 844)

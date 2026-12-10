@@ -1,4 +1,4 @@
-# PEPS — fiche de reprise (état : version 2.7.2, 09/12/2026)
+# PEPS — fiche de reprise (état : version 2.8, 10/12/2026)
 
 À lire en premier dans une nouvelle conversation. Elle remplace l'historique.
 
@@ -154,6 +154,17 @@
 - CSS « Choix lisibles » (fin de fichier) : `.dlg .seg`, `.field .seg`, `.settings .seg` en pastilles séparées (choisie : `--accent-soft` + ✓) ; `div.field` = titre au-dessus. Les onglets (`.toolbar .seg`) ne changent pas.
 - `dom.js` : `Element.prototype.replaceChildren` ignore `null` / `false` (un « null » s'affichait dans la fiche d'un inscrit AS).
 - Harness : captures de fenêtres `dlg-as-inscrit`, `dlg-as-appel` (préfixe `dlg-` : la fenêtre reste ouverte).
+
+## 3 undecies. Ajouts de la 2.8 (relecture et harmonisation ; audit : `AUDIT-2.8.md`)
+- **Synchro** (`sync/engine.js`) : fusion à trois voies `mergeRecords(store, a, b, deviceId, ancestor)` champ par champ et liste par liste (`mergeValue`, `mergeList`, `idLists`) ; l'ancêtre commun est gardé dans le magasin local `ancestors` (`db.js` DB_VERSION 3, jamais exporté ; `repo.ancestor(key)`, `repo.keepAncestors(base)`). Le format de `peps-sauvegarde.json` ne change pas.
+- **Fiabilité** : `backup.makeSafetyCopy` garde 3 copies de fusion + 3 autres ; `repo.onWriteError` → message ; filet d'erreurs global dans `main.js` (au plus un message par minute).
+- **Navigation** (`app.js`) : `back()` retire le paramètre de carte (`CARD_PARAM` : tables/rings → `sid`, equipes → `setId`) pour revenir à l'accueil de l'outil ; `SESSION_TOOLS` (terrains, kivaou, montee, vma) reviennent à l'onglet Séances. `instances.openToday(r, param, list, dateOf)` ouvre la carte du jour quand `r.latest`.
+- **kit.js** : `newTile(label, hint, onClick)` (grande tuile, `.instnew` / `.newtile`) ; `sessionCards(items, { empty, add })` = tuile puis cartes, `.sesempty` si vide ; appui long (550 ms) sur `.sescard` = `popMenu` de la carte ; 📌 ajouté seul par `toolScreen` pour un outil de `TOOLS`.
+- **floatTimer.js** : `floatSet(key, { route, label, active, text, state })` pour Mario Kart, Kabaddi et les terrains du tournoi (le tournoi ne se met plus en pause en quittant).
+- **Symboles** (`dom.js`) : nouveaux dessins heart, gift, calendar, nocamera, wand, circle ; `.pinbtn.on` rose (♥) ; `th.sortable` = chevron CSS.
+- **Lisibilité** : 13 px minimum sauf repères des cases d'évaluation, `.kvgrid.d3` et pastilles d'une lettre ; zone de toucher 44 px par `::after` invisible sur les petits boutons ; `.plan` (badges PAP/PAI/PPS) limité à `i.plan` (il rétrécissait les prénoms de Tables, `.ladder.plan`). Téléphone : titre sur 2 lignes, `.crumbrest` masqué, Kivaou « Nouveau groupe » dans ⋮.
+- **Propositions** : P1 point de synchro (`syncChip` + `.mini`, ajouté par `decorateTopbar`) ; P3 `help.WHATS_NEW[version]` montré une fois quand `appVersion` change ; P4 `help.FIRST_STEPS` / `showFirstSteps` (☰) ; P7 appui long ; P8 `toast` « Annuler » + `repo.restore` après suppression d'une évaluation ; P9 `.drwtext` (☰) → `setDisplay({ text })`.
+- **Harness** : déterministe (hasard à graine, compteur d'UUID, horloge figée à 9 h pendant la préparation) ; `tests/v28.test.mjs` (9 tests de fusion) ; `tests/e2e24.mjs` (navigation, tuile, point de synchro, appui long, Annuler, Premiers pas, taille du texte, Quoi de neuf).
 
 ## 4. Outils (v2.0)
 - **Pour toutes les activités** : Évaluation, Chronomètre, Équipes, Tournoi, Interclasses, Rotation d'ateliers, Certificat de rôle.

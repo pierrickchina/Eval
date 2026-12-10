@@ -25,6 +25,16 @@ L'installation en PWA, le mode hors connexion et la connexion Google exigent une
 
 Netlify, Cloudflare Pages ou tout hébergement statique HTTPS conviennent aussi.
 
+### Nouveautés de la version 2.8 (relecture et harmonisation)
+- **Tous les outils se ressemblent** : ← remonte d'un niveau (carte → accueil de l'outil → classe → accueil) ; un outil s'ouvre sur la carte du jour, sinon sur son accueil ; la grande tuile « + Nouvelle… » est toujours en tête, même quand c'est vide.
+- **Le temps continue** quand on quitte la table de marque, Mario Kart ou Kabaddi, avec une pastille pour y revenir (seul le Test VMA demande confirmation).
+- **Un sens par symbole** : favori = ♥, croix dessinée pour fermer, ✓ pour le choix, calendrier pour la Séance du jour, éclair et cadeau dans Kabaddi et Mario Kart ; ✕ ≈ ✓ ★ gardent leur sens d'évaluation.
+- **Mots et messages** uniformisés (« Pas encore de… », « Supprimer », messages d'erreur clairs).
+- **Lisibilité** : textes de 13 px au moins, petits boutons plus faciles à toucher, titre sur 2 lignes au téléphone ; dans Tables (plan de salle), les prénoms ne sont plus minuscules.
+- **Synchro plus sûre** : deux appareils qui modifient la même classe gardent les deux changements ; une suppression reste supprimée ; copies de sécurité de fusion à part ; un enregistrement raté est signalé.
+- **Nouveau** : point de synchro sur chaque écran, ☰ › Premiers pas, ☰ › Taille du texte, « Quoi de neuf » après une mise à jour, appui long sur une carte = son menu, « Annuler » après la suppression d'une évaluation.
+- Le format des données ne change pas (sauvegarde Drive identique).
+
 ### Nouveautés de la version 2.7.2
 - **Choix plus lisibles** dans toutes les fenêtres et les Réglages (Nouvel inscrit, Appel AS, réglages des outils…) : le titre au-dessus, des pastilles séparées, celle choisie colorée et cochée ✓ ; plus d'espace entre les groupes. Un « null » qui s'affichait en bas de certaines fenêtres a disparu.
 
