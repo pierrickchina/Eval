@@ -80,7 +80,7 @@ function listView(r) {
       menu: [{ label: 'Supprimer', danger: true, onClick: async () => { await app.repo.remove('freetools', x.id); render(); toast(`« ${x.ic.name} » supprimé.`, { action: 'Annuler', ms: 8000, onAction: async () => { await app.repo.restore('freetools', x.id); render(); } }); } }] };
   });
   return toolScreen(r, { title: 'Interclasses', sub: 'Tournois entre classes', menu: toolMenu({ help: 'interclasses' }), fallback: () => go('home'), tabsNode: icHome(r, true),
-    body: h('div', { class: 'scroll grow listpad', 'data-keep': 'ics' }, sessionCards(items, { empty: 'Aucun interclasse pour l\'instant.',
+    body: h('div', { class: 'scroll grow listpad', 'data-keep': 'ics' }, sessionCards(items, { empty: 'Pas encore d’interclasse : touchez « Nouvel interclasse ».',
       add: newTile('Nouvel interclasse', 'Ultimate pour les 6e et les 4e, basket pour les 5e et les 3e : chaque classe est un club à deux équipes', setupDialog) })) });
 }
 /** 2.8 · Onglet 🏠 Accueil des interclasses (liste des événements). */

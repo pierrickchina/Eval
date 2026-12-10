@@ -81,7 +81,7 @@ registerView('defi', (r) => {
       sessionCards(list.map((x) => { const Rr = defiResult(S, x.results); return { id: x.id, date: x.date, title: `${Rr.total} / ${Rr.goal} répétitions`, current: x.date === today,
         lines: [`${Rr.pct} % · ${Rr.note}/20 · ${Rr.level}`], extra: h('div', { class: 'dfbar mini' }, h('i', { style: { width: `${Rr.pct}%` } })), done: Rr.total > 0 ? true : undefined, open: () => open(x.id),
         menu: [{ label: 'Supprimer ce défi', danger: true, onClick: async () => { const i = D.sessions.indexOf(x); D.sessions = D.sessions.filter((y) => y.id !== x.id); await INST.removeInstance('defi', r, R, x.id); apply(() => {}); toast('Défi supprimé.', { action: 'Annuler', ms: 8000, onAction: () => apply(() => { D.sessions.splice(i, 0, x); }) }); } }] }; }),
-      { empty: 'Aucun défi pour l\'instant : « Nouveau défi ».', add: newTile('Nouveau défi', `${S.groups} groupes · ${S.exercises.length} exercices · objectif ${S.exercises.reduce((a, e) => a + (Number(e.goal) || 0), 0)} répétitions`, newSession) })));
+      { empty: 'Pas encore de défi : touchez « Nouveau défi ».', add: newTile('Nouveau défi', `${S.groups} groupes · ${S.exercises.length} exercices · objectif ${S.exercises.reduce((a, e) => a + (Number(e.goal) || 0), 0)} répétitions`, newSession) })));
   }
   const Rs = defiResult(S, ses.results);
   const set = (g, eid, v) => { ses.results[g] ??= {}; const n = Math.max(0, parseInt(v, 10) || 0); if (n) ses.results[g][eid] = n; else delete ses.results[g][eid]; c.save(); render(); };

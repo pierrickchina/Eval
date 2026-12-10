@@ -36,7 +36,7 @@ export function hubTab(cls) {
   const openId = o && acts.some((a) => a.id === o.id) && !acts.some((a) => a.id !== o.id && recent(a) > o.at) ? o.id : null;
   return h('div', { class: 'hub scroll grow', 'data-keep': 'hub' },
     acts.length ? acts.map((a) => (a === cur ? activityFrame(cls, a, true) : a.id === openId ? activityFrame(cls, a) : foldedFrame(cls, a)))
-      : h('div', { class: 'empty' }, h('h2', null, 'Aucune activité'),
+      : h('div', { class: 'empty' }, h('h2', null, 'Pas encore d’activité'),
         h('p', null, 'Une activité, c\'est une APSA travaillée avec cette classe (handball, badminton…). Elle contient les outils : évaluation, puis d\'autres.'),
         btn('Nouvelle activité', { icon: 'plus', cls: 'primary', onClick: () => newActivityDialog(cls) })));
 }

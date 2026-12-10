@@ -53,7 +53,7 @@ function mkHome(r) {
     const g = st ? MK.normalizeMK(st).groups : [];
     return { id: x.id, date: todayISO(new Date(x.createdAt || Date.now())), title: x.title, current: R.open.includes(x.id), curLabel: 'Ouverte',
       lines: g.length ? [g.map((y) => `${y.name} ${MK.totalOf(st, y)} pts`).join(' · ')] : [], open: () => open(x.id),
-      remove: async () => { await INST.removeInstance('mariokart', r, R, x.id); render(); toast('Course supprimée.'); } };
+      remove: async () => { const i = R.list.indexOf(x); await INST.removeInstance('mariokart', r, R, x.id); render(); toast('Course supprimée.', { action: 'Annuler', ms: 8000, onAction: async () => { R.list.splice(i, 0, x); await INST.saveRegistry('mariokart', r, R); render(); } }); } };
   });
   // 2.5 : anciennes séances enregistrées (2.3) = cartes de l'accueil ; « Rouvrir » en fait une nouvelle course
   items.push(...archivedCards('mariokart', r, async (x) => {
@@ -63,7 +63,7 @@ function mkHome(r) {
   }));
   return toolScreen(r, { cls: 'mk', title: 'Mario Kart', sub: act ? act.name : 'Compteur de course', tabsNode: INST.instanceTabs(r, { tool: 'mariokart', R }),
     body: h('div', { class: 'scroll grow listpad insthome', 'data-keep': 'mk-home' },
-      sessionCards(items, { empty: 'Aucune course pour l\'instant : choisissez V1, V2 ou V3 ci-dessus.', add: Object.entries(MK.MK_VERSIONS).map(([k, v]) => newTile(`Nouvelle course ${v.label}`, v.hint || '', () => create(k))) })) });
+      sessionCards(items, { empty: 'Pas encore de course : touchez « Nouvelle course » V1, V2 ou V3.', add: Object.entries(MK.MK_VERSIONS).map(([k, v]) => newTile(`Nouvelle course ${v.label}`, v.hint || '', () => create(k))) })) });
 }
 
 registerView('mariokart', (r) => {

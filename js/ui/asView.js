@@ -93,7 +93,7 @@ export function asListTab(cls) {
       btn('Importer les inscriptions', { icon: 'upload', onClick: () => importInscriptions(cls) }),
       btn('Ajouter un élève', { icon: 'plus', cls: 'primary', onClick: () => { const s = { id: uid(), first: 'Prénom', initial: '', active: true, classe: '', main: 'Sport collectif', sec: [] }; cls.students.push(s); save(cls); studentDialog(cls, s, true); } })),
     h('div', { class: 'muted small', style: { marginBottom: '6px' } }, `${studs.length} inscrit${studs.length > 1 ? 's' : ''} · présence = séances où l'élève était attendu`),
-    studs.length ? h('div', { class: 'panel aslist' }, studs.map(row)) : h('div', { class: 'empty' }, h('h2', null, 'Aucun inscrit'), h('p', null, 'Importez votre tableau d\'inscriptions (Sheets : Fichier › Télécharger › .xlsx).')));
+    studs.length ? h('div', { class: 'panel aslist' }, studs.map(row)) : h('div', { class: 'empty' }, h('h2', null, 'Pas encore d’inscrit'), h('p', null, 'Importez votre tableau d\'inscriptions (Sheets : Fichier › Télécharger › .xlsx).')));
 }
 
 function studentDialog(cls, s, isNew = false) {
@@ -166,7 +166,7 @@ export function asTeamsTab(cls) {
       h('b', null, x.name || 'Équipe'), h('small', null, [x.date ? fmtDate(x.date) : null, `${x.members.length} élève${x.members.length > 1 ? 's' : ''}`].filter(Boolean).join(' · ')))),
     btn('Nouvelle équipe', { icon: 'plus', cls: sorted.length ? '' : 'primary', onClick: create }));
   if (!t) return h('div', { class: 'scroll grow listpad', 'data-keep': 'as-teams' }, picker,
-    h('div', { class: 'empty' }, h('h2', null, 'Aucune équipe'), h('p', null, 'Créez une équipe : choisissez les élèves, leurs rôles, puis écrivez le mot aux familles.')));
+    h('div', { class: 'empty' }, h('h2', null, 'Pas encore d’équipe'), h('p', null, 'Créez une équipe : choisissez les élèves, leurs rôles, puis écrivez le mot aux familles.')));
   AS.teamDefaults(t);
   const pool = active(cls).filter((s) => AS.doesSport(s, t.sport) && (t.cat === 'all' || !t.cat || AS.catOf(s) === t.cat) && !t.members.some((m) => m.sid === s.id))
     .sort((a, b) => collator.compare(studentLabel(a), studentLabel(b)));

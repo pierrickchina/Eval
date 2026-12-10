@@ -113,7 +113,7 @@ registerView('tournoi', (r) => {
   };
   const add = newTile('Nouveau tournoi', 'Équipes, sport, durée : calendrier équilibré (matchs, arbitrages, repos) et table de marque', () => { K.setup = initSetup(ctx); go('tournoi', { ...r, tid: undefined, setup: true }); });
   return toolScreen(r, { title: 'Tournois', sub: ctx.title, menu: toolMenu({ help: 'tournoi' }), tabsNode: tnTabs(r, ctx),
-    body: h('div', { class: 'scroll grow listpad', 'data-keep': 'tournois' }, sessionCards(groups.map(card), { add, empty: 'Aucun tournoi pour l\'instant.' })) });
+    body: h('div', { class: 'scroll grow listpad', 'data-keep': 'tournois' }, sessionCards(groups.map(card), { add, empty: 'Pas encore de tournoi : touchez « Nouveau tournoi ».' })) });
 });
 
 function deleteGroup(ctx, g) {

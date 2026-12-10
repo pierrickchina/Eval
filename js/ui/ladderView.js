@@ -77,7 +77,7 @@ function sessionsNode(r, c, sessions = LD.sortedSessions(c.L).reverse(), add = n
     return { id: s.id, date: s.date, title: `${LD.FORMATS[s.format]?.label || ''} · ${k} ${c.K.ones}`, current: s.date === today, done: need ? ranked === need : undefined,
       lines: [LD.PLACES[s.place]?.split(' (')[0], need ? `classement ${ranked}/${need}` : null, s.inapte.length ? `${s.inapte.length} inapte(s)` : null],
       open: () => go(c.kind, { ...r, sid: s.id, tab: undefined }), remove: () => deleteSession(c, s) };
-  }), { add, empty: 'Aucune séance pour l\'instant.' });
+  }), { add, empty: 'Pas encore de séance : touchez « Nouvelle séance ».' });
 }
 
 function deleteSession(c, s) {

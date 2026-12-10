@@ -185,7 +185,7 @@ assert.equal(await page.locator('.home .tooltile:has-text("Équipes")').count() 
 
 // 5. Chronomètre
 await page.click('.tooltiles.fav .tooltile:has-text("Chronomètre")');
-await page.waitForSelector('.empty h2:has-text("Aucun panneau")');
+await page.waitForSelector('.empty h2:has-text("Pas encore de panneau")');
 await page.click('.empty >> text=Autre…');
 await page.click('.dlg >> text=Chronomètre (compte vers le haut)');
 await page.waitForSelector('.cpanel');

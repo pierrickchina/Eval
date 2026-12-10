@@ -113,7 +113,7 @@ function modelsTab() {
             a.evals.some((m) => m.library) ? h('span', { class: 'tag lib', title: 'Grille du Projet EPS livrée avec PEPS (modifiable)' }, 'Projet EPS') : null,
             bad ? h('span', { class: 'tag', style: { background: 'var(--danger-soft)' } }, 'à corriger') : null)),
         btn('Ouvrir', { cls: 'small', onClick: open }), more);
-    })) : h('div', { class: 'empty' }, h('h2', null, 'Aucun modèle'), h('p', null, 'Créez une activité ou importez votre tableau de compétences.')),
+    })) : h('div', { class: 'empty' }, h('h2', null, 'Pas encore de modèle'), h('p', null, 'Créez une activité ou importez votre tableau de compétences.')),
   ];
 }
 
@@ -138,7 +138,7 @@ function classesTab() {
         h('div', { class: 'grow' }, h('b', null, c.name), h('span', { class: 'muted' }, ` — ${c.level}${c.year ? ' · ' + c.year : ''}`),
           h('div', { class: 'muted small' }, `${act} élève${act > 1 ? 's' : ''}`)),
         btn('Modifier', { cls: 'small', onClick: () => go('classEdit', { id: c.id }) }), more);
-    })) : h('div', { class: 'empty' }, h('h2', null, 'Aucune classe'), h('p', null, 'Créez une classe puis ajoutez ses élèves.')),
+    })) : h('div', { class: 'empty' }, h('h2', null, 'Pas encore de classe'), h('p', null, 'Créez une classe puis ajoutez ses élèves.')),
   ];
 }
 

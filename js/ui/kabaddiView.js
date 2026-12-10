@@ -61,7 +61,7 @@ function kbHome(r) {
     const st = app.repo.getMeta(keyOf({ ...r, iid: x.id }), null);
     return { id: x.id, date: todayISO(new Date(x.createdAt || Date.now())), title: x.title, current: R.open.includes(x.id), curLabel: 'Ouverte',
       lines: st ? [st.teams.map((t) => `${t.name} ${KB.teamTotal(st, t.id)} pts`).join(' · '), `${st.attacks.filter((y) => y.done).length}/${st.attacks.length} attaques`] : [],
-      open: () => open(x.id), remove: async () => { await INST.removeInstance('kabaddi', r, R, x.id); render(); } };
+      open: () => open(x.id), remove: async () => { const i = R.list.indexOf(x); await INST.removeInstance('kabaddi', r, R, x.id); render(); toast('Partie supprimée.', { action: 'Annuler', ms: 8000, onAction: async () => { R.list.splice(i, 0, x); await INST.saveRegistry('kabaddi', r, R); render(); } }); } };
   });
   // 2.5 : anciennes séances enregistrées (2.3) = cartes de l'accueil ; « Rouvrir » en fait une nouvelle partie
   items.push(...archivedCards('kabaddi', r, async (x) => {
@@ -71,7 +71,7 @@ function kbHome(r) {
   }));
   return toolScreen(r, { cls: 'kabaddi', title: 'Kabaddi', sub: r.scope === 'act' ? 'Parties de la classe' : 'Outil libre', tabsNode: INST.instanceTabs(r, { tool: 'kabaddi', R }),
     body: h('div', { class: 'scroll grow listpad insthome', 'data-keep': 'kb-home' },
-      sessionCards(items, { empty: 'Aucune partie pour l\'instant.', add: newTile('Nouvelle partie', r.scope === 'act' ? 'avec les équipes de la séquence' : 'équipes à nommer', create) })) });
+      sessionCards(items, { empty: 'Pas encore de partie : touchez « Nouvelle partie ».', add: newTile('Nouvelle partie', r.scope === 'act' ? 'avec les équipes de la séquence' : 'équipes à nommer', create) })) });
 }
 
 registerView('kabaddi', (r) => {

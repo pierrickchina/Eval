@@ -157,7 +157,7 @@ function tableMode() {
   const wrap = h('div', { class: 'tablewrap', 'data-keep': 'evtable' },
     list.length
       ? h('table', { class: 'grid' }, h('thead', null, head), h('tbody', null, list.map((s) => studentRow(s, comps))), h('tfoot', null, foot))
-      : h('div', { class: 'empty' }, ev.students.length ? 'Aucun élève dans ce filtre.' : [h('h2', null, 'Aucun élève'), h('p', null, 'Ajoutez des élèves avec le bouton « Élève ».')]));
+      : h('div', { class: 'empty' }, ev.students.length ? 'Aucun élève dans ce filtre.' : [h('h2', null, 'Pas encore d’élève'), h('p', null, 'Ajoutez des élèves avec le bouton « Élève ».')]));
   ensureVisible();
   return h('div', { class: 'main' }, toolbar, wrap, sheet());
 }

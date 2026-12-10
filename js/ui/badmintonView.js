@@ -107,7 +107,7 @@ function terrainsSessions(r, c, D, apply) {
   return toolScreen(r, { cls: 'terrains', title: 'Terrains', sub: `${c.act.name} · ${c.cls.name}`, tabsNode: sessionTabs({ ...r, tab: 'seances' }, fmtDate(D.date || todayISO()).replace(/ \d{4}$/, '')),
     body: h('div', { class: 'scroll grow listpad insthome', 'data-keep': 'bd-ses' },
       newSessionBtn('Nouvelle séance', 'Garde la répartition du jour ici et vide les terrains', () => { apply(() => { if (Object.keys(D.place).length) D.sessions.push({ id: uid(), date: D.date, place: { ...D.place }, format: D.settings.format, courts: D.settings.courts }); D.place = {}; }); go('terrains', { ...r, tab: undefined }); }),
-      sessionCards(items, { empty: 'Les répartitions des séances précédentes s\'afficheront ici.' })) });
+      sessionCards(items, { empty: 'Pas encore de séance gardée : « Nouvelle séance » garde ici la répartition du jour.' })) });
 }
 
 // =====================================================================

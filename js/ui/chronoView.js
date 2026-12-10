@@ -105,7 +105,7 @@ registerView('chrono', (r) => {
     ],
     body: C.panels.length
       ? h('div', { class: `cgrid n${C.panels.length}` }, C.panels.map((p) => panelEl(p, P.plusMin)))
-      : h('div', { class: 'empty' }, h('h2', null, 'Aucun panneau'), h('p', null, 'Ajoutez un chronomètre ou un minuteur. Vous pouvez en afficher jusqu\'à 4 en même temps.'),
+      : h('div', { class: 'empty' }, h('h2', null, 'Pas encore de panneau'), h('p', null, 'Ajoutez un chronomètre ou un minuteur. Vous pouvez en afficher jusqu\'à 4 en même temps.'),
         h('div', { class: 'row wrap', style: { justifyContent: 'center' } }, btn('Chronomètre', { icon: 'chrono', cls: 'primary', onClick: () => add('chrono', 0) }),
           P.quick.map((m) => btn(`Minuteur ${m} min`, { onClick: () => add('timer', m * 60000) })), btn('Autre…', { icon: 'plus', onClick: addDialog }))),
   });

@@ -72,5 +72,5 @@ export function archiveScreen(opts) {
   const nw = opts.newSession;
   return toolScreen(r, { cls: opts.cls || '', title: opts.title, sub: opts.sub, tabsNode: sessionTabs(r, opts.label), menu: opts.menu, onBack: opts.onBack,
     body: h('div', { class: 'scroll grow listpad insthome', 'data-keep': `ses-${tool}` }, nw ? newSessionBtn(nw.label, nw.hint, nw.onClick) : null,
-      sessionCards(items, { empty: 'Aucune séance gardée pour l’instant.' })) });
+      sessionCards(items, { empty: 'Pas encore de séance gardée : touchez « Nouvelle séance ».' })) });
 }

@@ -98,7 +98,7 @@ registerView('equipes', (r) => {
   return toolScreen(r, { title: 'Équipes et groupes', sub: ctx.title, tabs, tabsNode: setTabs(r, ctx), menu: toolMenu({ settings: presetSettings('equipes'), help: 'equipes' }),
     body: suivi ? suiviPanel(ctx.cls, ctx.act)
       : h('div', { class: 'scroll grow listpad', 'data-keep': 'teamsets' }, sessionCards([...sets].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || (b.createdAt || 0) - (a.createdAt || 0)).map(card),
-        { add: newTile('Nouveau groupement', 'Les équipes d\'une leçon : à dupliquer pour la leçon suivante', () => newSetDialog(r, ctx)), empty: 'Aucune composition pour l\'instant.' })) });
+        { add: newTile('Nouveau groupement', 'Les équipes d\'une leçon : à dupliquer pour la leçon suivante', () => newSetDialog(r, ctx)), empty: 'Pas encore de composition : touchez « Nouveau groupement ».' })) });
 });
 
 /** Onglets temporaires des groupements ouverts. */

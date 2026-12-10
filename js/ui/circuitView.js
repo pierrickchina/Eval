@@ -243,7 +243,7 @@ function circuitsTab() {
     h('h3', { class: 'toolsec' }, 'Mes circuits'),
     h('div', { class: 'row wrap', style: { marginBottom: '10px' } }, btn('Nouveau circuit', { icon: 'plus', cls: 'primary', onClick: () => circuitDialog(null) }),
       h('span', { class: 'muted small' }, 'Un circuit = une suite d\'exercices nommée. Choisi dans le chrono, il affiche l\'exercice en cours et le suivant.')),
-    list.length ? list.map(row) : h('div', { class: 'empty' }, h('h2', null, 'Aucun circuit'), h('p', null, 'Créez un circuit : un nom, puis touchez les exercices dans l\'ordre.')));
+    list.length ? list.map(row) : h('div', { class: 'empty' }, h('h2', null, 'Pas encore de circuit'), h('p', null, 'Créez un circuit : un nom, puis touchez les exercices dans l\'ordre.')));
 }
 
 function circuitDialog(x) {
@@ -430,7 +430,7 @@ function coachingsTab() {
         { label: 'Supprimer', danger: true, onClick: async () => { const all = coachings(); await saveCoachings(all.filter((y) => y.id !== x.id)); render();
           toast('Séance supprimée.', { action: 'Annuler', ms: 8000, onAction: async () => { await saveCoachings(all); render(); } }); } }] };
   });
-  return h('div', { class: 'scroll grow listpad', 'data-keep': 'ct-coachs' }, sessionCards(items, { empty: 'Aucune séance de coaching.' }));
+  return h('div', { class: 'scroll grow listpad', 'data-keep': 'ct-coachs' }, sessionCards(items, { empty: 'Pas encore de séance de coaching.' }));
 }
 
 // ---------- Mode élève : les élèves construisent leur entraînement ; sortie par appui long ----------

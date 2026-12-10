@@ -146,7 +146,7 @@ function notesTable(cls, forPrint = false) {
 function notesTab(cls) {
   const { el } = notesTable(cls);
   return h('div', { class: 'tablewrap', 'data-keep': 'classnotes' }, el || h('div', { class: 'empty' },
-    h('h2', null, 'Aucune évaluation'),
+    h('h2', null, 'Pas encore d’évaluation'),
     h('p', null, P.trim === 'all' ? 'Les évaluations de cette classe apparaîtront ici, une colonne par évaluation.' : 'Aucune évaluation de cette classe sur cette période.')));
 }
 
