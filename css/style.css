@@ -2029,8 +2029,6 @@ html[data-theme="dark"] .tdmc { background: #3a3626; }
 .pinseance.done { opacity: .6; }
 .insthome { display: flex; flex-direction: column; gap: 14px; }
 .instnew { display: flex; flex-wrap: wrap; gap: 10px; }
-.instnewbtn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 150px; padding: 12px 16px; border-radius: 16px; border: 2px dashed var(--line); background: var(--panel); font: inherit; color: var(--ink); cursor: pointer; }
-.instnewbtn b { font-size: 17px; } .instnewbtn small { color: var(--muted); }
 /* Raquettes : inventaire commun */
 .rqinvrow { flex-wrap: wrap; gap: 8px; }
 .rqstatepick { display: flex; gap: 4px; flex-wrap: wrap; }
@@ -2213,7 +2211,7 @@ h1, h2, h3 { text-wrap: balance; }
   .seapin .seapinl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* « Nouvelle partie / course » : de vrais gros boutons pleine largeur */
   .instnew { flex-direction: column; }
-  .instnewbtn { width: 100%; min-width: 0; }
+  .instnew .newtile { flex: 0 0 auto; }
   /* fenêtres : plein écran, actions en bas, à portée du pouce */
   .backdrop { padding: 0; align-items: flex-end; }
   .dlg { width: 100% !important; max-width: none; max-height: 100dvh; min-height: 40dvh; border-radius: 18px 18px 0 0; }
@@ -2418,6 +2416,7 @@ html[data-gym="1"] .dlg .seg button.on, html[data-gym="1"] .field .seg button.on
 }
 /* P1 : pastille de synchro dans chaque barre (le point seul ; zone à toucher de 44 px) */
 .topbar .syncchip.mini { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; background: transparent; flex: none; }
+.topbar .syncchip.mini span { display: none; }
 .topbar .syncchip.mini .dot { width: 12px; height: 12px; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 8%, transparent); }
 @media (max-width: 599px) { .topbar .syncchip.mini { display: inline-grid; width: 32px; } }
 /* P4 : Premiers pas */
