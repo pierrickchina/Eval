@@ -18,7 +18,7 @@ const SHEET_MIME = 'application/vnd.google-apps.spreadsheet';
 /** Numéro du projet Google Cloud « PEPS » (le début de l'identifiant client) : public. */
 export const PROJECT_NUMBER = '436944841202';
 /** Clé d'API du sélecteur de fichiers Google : publique, limitée au site de PEPS. Réglages › Données peut la remplacer. */
-export const DEFAULT_PICKER_KEY = '';
+export const DEFAULT_PICKER_KEY = 'AIzaSyDqM2X1ZP0Li1i-o3PUn_1ywSgHXNyC5SI'; // publique, limitée au site et à l'API Picker
 
 export const teamOf = (repo) => repo.getMeta('team', null);
 export const sheetUrl = (team) => `https://docs.google.com/spreadsheets/d/${team.sheetId}/edit`;
