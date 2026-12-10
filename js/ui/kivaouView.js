@@ -88,6 +88,7 @@ registerView('kivaou', (r) => {
       go('kivaou', { ...r, tab: undefined });
   };
   const menu = toolMenu({ items: [
+    tab === 'course' ? { label: 'Nouveau groupe', onClick: () => groupDialog(c, s, apply) } : null,
     { label: c.K.settings.grouped ? 'Départ groupé : activé' : 'Départ groupé : désactivé', active: c.K.settings.grouped, onClick: () => apply(() => { c.K.settings.grouped = !c.K.settings.grouped; }) },
     ],
     settings: () => settingsDialog({ title: 'Réglages · Kivaou', value: c.K.settings, edit: kivaouEdit, preset: 'kivaou', toPreset: ({ lastCourse: _l, ...P }) => P,
@@ -97,7 +98,7 @@ registerView('kivaou', (r) => {
     tabsNode: sessionTabs(r, fmtDate(s.date).replace(/ \d{4}$/, '')), tabs: tab === 'seances' ? null : [['course', 'Course'], ['bilan', 'Bilan']], // 2.7 : 🏠 Accueil · Séance du jour (Course · Bilan)
     tools: tab === 'course' ? [
       c.K.settings.grouped && ready.length ? btn(`GO pour tous (${ready.length})`, { icon: 'play', cls: 'primary kvgoall', onClick: () => apply(() => { const t0 = Date.now(); for (const g of ready) KV.go(g, t0); buzz('change'); }) }) : null,
-      btn('Nouveau groupe', { icon: 'plus', cls: c.K.settings.grouped && ready.length ? '' : 'primary', onClick: () => groupDialog(c, s, apply) })] : [],
+      btn('Nouveau groupe', { icon: 'plus', cls: `kvnewgrp ${c.K.settings.grouped && ready.length ? '' : 'primary'}`, onClick: () => groupDialog(c, s, apply) })] : [], // 2.8 : sur téléphone, dans ⋮
     body });
   if (tab === 'bilan') return screen(h('div', { class: 'scroll grow listpad', 'data-keep': 'kv-bilan' }, bilanNode(c, shown, true)));
   if (tab === 'seances') {
@@ -218,7 +219,7 @@ registerView('kivaou', (r) => {
     h('div', { class: 'scroll grow kvbody', 'data-keep': 'kv' },
       // beaucoup de groupes : cartes resserrées pour tout voir sur un écran
       active.length ? h('div', { class: `kvgrid ${active.length > 9 ? 'd3' : active.length > 6 ? 'd2' : ''}` }, active.map(card))
-        : h('div', { class: 'empty' }, h('h2', null, s.groups.length ? 'Aucun groupe dehors' : 'Aucun groupe'), h('p', null, 'Touchez « Nouveau groupe » : les élèves, le parcours, « Prêt », puis GO sur la carte.'), btn('Nouveau groupe', { icon: 'plus', cls: 'primary', onClick: () => groupDialog(c, s, apply) })),
+        : h('div', { class: 'empty' }, h('h2', null, s.groups.length ? 'Aucun groupe dehors' : 'Pas encore de groupe'), h('p', null, 'Touchez « Nouveau groupe » : les élèves, le parcours, « Prêt », puis GO sur la carte.'), btn('Nouveau groupe', { icon: 'plus', cls: 'primary', onClick: () => groupDialog(c, s, apply) })),
       waitNode(),
       backs.length ? h('div', { class: 'kvbacks' },
         h('button', { type: 'button', class: 'kvbackhead', onClick: () => { V.showBack = !V.showBack; render(); } }, icon(V.showBack ? 'up' : 'plus', 18), `Rentrés (${backs.length})`, backs.some((g) => g.found == null) ? h('span', { class: 'muted small' }, ' · touchez un groupe pour saisir ses balises') : null),
