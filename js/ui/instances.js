@@ -62,7 +62,7 @@ export function instanceTabs(r, { tool, R, param = 'iid', home = 'Accueil', rout
     h('button', { type: 'button', class: `insttab home ${!cur ? 'on' : ''}`, onClick: () => goTo(null) }, icon('home', 16), home),
     tabs.map((x) => h('div', { class: `insttab ${cur === x.id ? 'on' : ''}` },
       h('button', { type: 'button', class: 'insttabt', onClick: () => goTo(x.id) }, titleOf(x)),
-      h('button', { type: 'button', class: 'insttabx', 'aria-label': `Fermer ${titleOf(x)}`, onClick: async () => { await closeTab(tool, r, R, x.id); if (cur === x.id) goTo(null); else render(); } }, '✕'))));
+      h('button', { type: 'button', class: 'insttabx', 'aria-label': `Fermer ${titleOf(x)}`, onClick: async () => { await closeTab(tool, r, R, x.id); if (cur === x.id) goTo(null); else render(); } }, icon('close', 16)))));
 }
 
 // ---------- 📌 Ajouter à la séance (carnet d'une classe) ----------

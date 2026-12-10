@@ -207,14 +207,14 @@ function tdOpenTabs(cls, cur) {
     h('button', { type: 'button', class: 'insttabx', 'aria-label': `Fermer ${x.label}`, onClick: async () => {
       T.open = T.open.filter((y) => tdKey(y) !== tdKey(x)); await app.repo.save('classes', cls);
       if (cur === tdKey(x)) go('classPage', { id: cls.id, tab: 'today' }); else render();
-    } }, '✕')));
+    } }, icon('close', 16))));
 }
 /** Rangée d'un outil ouvert depuis la séance : 📅 Séance du jour, puis les onglets temporaires (remplace les onglets de l'outil). */
 app.tdTabsNode = (r) => {
   const cls = app.repo.get('classes', r.classId);
   if (!cls) return null;
   return h('div', { class: 'insttabs tdtabs', role: 'tablist' },
-    h('button', { type: 'button', class: 'insttab home', onClick: () => go('classPage', { id: cls.id, tab: 'today' }) }, icon('whistle', 16), 'Séance du jour'),
+    h('button', { type: 'button', class: 'insttab home', onClick: () => go('classPage', { id: cls.id, tab: 'today' }) }, icon('calendar', 16), 'Séance du jour'),
     tdOpenTabs(cls, r.td));
 };
 /** Sur la page de la classe : les onglets temporaires à côté des onglets de la classe. */

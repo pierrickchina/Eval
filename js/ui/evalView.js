@@ -268,7 +268,7 @@ function proposeBtn(sid, cid, cell) {
   const p = proposeFromObs(V.ev, cid, cell?.obs);
   if (p == null) return null;
   const c = V.ev.model.competences.find((x) => x.id === cid);
-  return btn(`Proposer ${fmt(p)}/${fmt(c.max)}`, { icon: 'star', cls: 'soft propose', title: 'Note moyenne des symboles brouillon (vous pouvez la modifier ensuite)',
+  return btn(`Proposer ${fmt(p)}/${fmt(c.max)}`, { icon: 'wand', cls: 'soft propose', title: 'Note moyenne des symboles brouillon (vous pouvez la modifier ensuite)',
     onClick: () => act('Proposition', (e) => setScore(e, sid, cid, p)) });
 }
 

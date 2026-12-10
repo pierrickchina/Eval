@@ -203,7 +203,7 @@ function setupView(r, ctx) {
   const courts = S.parallel ? 1 : S.courts;
 
   // --- équipes ---
-  const colorBtn = (tm) => { const b = h('button', { type: 'button', class: 'vestbtn', 'aria-label': `Couleur du chasuble de ${tm.name}`, style: { background: vestOf(tm.color).hex }, onClick: () => popMenu(b, VEST_COLORS.map((c) => ({ label: `${c.id === tm.color ? '● ' : ''}${c.label}`, onClick: () => { tm.color = c.id; re(); } }))) }); return b; };
+  const colorBtn = (tm) => { const b = h('button', { type: 'button', class: 'vestbtn', 'aria-label': `Couleur du chasuble de ${tm.name}`, style: { background: vestOf(tm.color).hex }, onClick: () => popMenu(b, VEST_COLORS.map((c) => ({ label: `${c.id === tm.color ? '✓ ' : ''}${c.label}`, active: c.id === tm.color, onClick: () => { tm.color = c.id; re(); } }))) }); return b; };
   const freeList = (key, label) => {
     const list = S[key];
     const offset = key === 'teamsB' ? S.teamsA.length : 0;

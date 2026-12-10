@@ -114,7 +114,7 @@ function levelPanel(levelsOn) {
       iconBtn('trash', 'Supprimer la compétence', () => { comps.splice(i, 1); ME.dirty = true; render(); }, 'sm')),
     h('label', { class: 'meafc' }, 'AFC / référence',
       h('textarea', { rows: 2, 'data-fid': 'a-' + c.id, 'aria-label': 'AFC', placeholder: 'Ex. D1.4 – Acquérir des techniques spécifiques pour améliorer son efficience', onInput: (e) => { c.afc = e.target.value; ME.dirty = true; e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; } }, c.afc || '')),
-    btn(ME.open.has(c.id) ? 'Niveaux ▲' : 'Niveaux ▼', { cls: 'small soft', onClick: () => { ME.open.has(c.id) ? ME.open.delete(c.id) : ME.open.add(c.id); render(); } }),
+    btn('Niveaux', { icon: ME.open.has(c.id) ? 'up' : 'down', cls: 'small soft', onClick: () => { ME.open.has(c.id) ? ME.open.delete(c.id) : ME.open.add(c.id); render(); } }),
     ME.open.has(c.id) ? levelsEditor(c) : null));
 
   return h('div', { class: 'panel' },

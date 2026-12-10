@@ -83,7 +83,7 @@ function toolsTab() {
     // 2.3 : sur les tuiles compactes du carnet, abréviations courtes (TT, CO)
     const act = t.free ? toolActivityLabel(type) : toolActivityLabel(type).replace('Tennis de table', 'TT').replace('Course d\'orientation', 'CO');
     const star = t.available && t.free ? h('button', { type: 'button', class: `pinbtn ${pinned ? 'on' : ''}`, 'aria-label': pinned ? 'Retirer des favoris' : 'Mettre en favori (en tête des outils)', 'aria-pressed': String(pinned),
-      onClick: async (e) => { e.stopPropagation(); await togglePin(type); render(); } }, icon('star', 20)) : null;
+      onClick: async (e) => { e.stopPropagation(); await togglePin(type); render(); } }, icon('heart', 20)) : null; // 2.8 : ♥ (★ reste « dépassé »)
     return h('div', { class: `tooltile big ${t.available ? '' : 'soon'} ${t.available && !t.free ? 'onlycls' : ''}`, role: 'button', tabindex: 0, style: tintVars(toolColor(type)),
       onClick: () => (t.available && t.free ? openFreeTool(type) : toast(t.available ? 'Cet outil s\'ajoute à une activité, dans le carnet d\'une classe.' : `${t.label} : prévu pour plus tard.`)),
       onKeydown: (e) => { if (e.key === 'Enter') e.currentTarget.click(); } },

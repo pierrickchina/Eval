@@ -214,7 +214,7 @@ function editor(r, ctx, set) {
   };
   const colorBtn = (t, isClub) => {
     const b = h('button', { type: 'button', class: 'vestbtn', 'aria-label': 'Couleur du chasuble', title: 'Couleur du chasuble', style: { background: vestOf(isClub ? t.color : teamColorId(set, t)).hex } });
-    b.addEventListener('click', () => popMenu(b, VEST_COLORS.map((c) => ({ label: `${c.id === (isClub ? t.color : t.color) ? '● ' : ''}${c.label}`, onClick: () => apply(() => { t.color = c.id; if (!isClub) t.colorOwn = true; }) }))));
+    b.addEventListener('click', () => popMenu(b, VEST_COLORS.map((c) => ({ label: `${c.id === t.color ? '✓ ' : ''}${c.label}`, active: c.id === t.color, onClick: () => apply(() => { t.color = c.id; if (!isClub) t.colorOwn = true; }) }))));
     return b;
   };
   const nameInput = (obj, label) => h('input', { type: 'text', class: `tname ${obj.name.length > 16 ? 'xlong' : obj.name.length > 11 ? 'long' : ''}`, value: obj.name, 'aria-label': label, onChange: (e) => apply(() => { obj.name = e.target.value.trim() || obj.name; }) });
@@ -472,7 +472,7 @@ function rolesHub(ctx, set, nameOf, apply) {
           }))) }, cell(t, ro.id) || h('span', { class: 'muted' }, '+'))),
           h('td', { class: 'muted' }, t.members.filter((sid) => !(set.roles[sid] || []).length && statusOf(set, sid) !== 'absent').map(nameOf).join(', ') || '—')))))) : h('p', { class: 'muted' }, 'Placez d\'abord les élèves dans les équipes.'),
       h('div', { class: 'row wrap', style: { marginTop: '12px', gap: '8px' } },
-        btn('Faire tourner les rôles', { icon: 'shuffle', cls: 'primary', disabled: !teams.length || !roles.length, onClick: () => {
+        btn('Faire tourner les rôles', { icon: 'cycle', cls: 'primary', disabled: !teams.length || !roles.length, onClick: () => {
           const prev = previous();
           const snap = clone(set.roles);
           let kept = 0;

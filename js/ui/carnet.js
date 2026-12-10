@@ -29,7 +29,7 @@ export function hubTab(cls) {
   // l'activité modifiée le plus récemment en haut (outil utilisé, évaluation modifiée…)
   const evals = app.repo.list('evaluations').filter((e) => e.classId === cls.id);
   const recent = (a) => Math.max(a.createdAt || 0, ...a.tools.map((t) => t.lastUsed || t.addedAt || 0), ...evals.filter((e) => e.activityId === a.id).map((e) => e.updatedAt || e.createdAt || 0));
-  // 2.4 : l'activité en cours (★, sinon la dernière utilisée) est en haut, grande et dépliée
+  // 2.4 : l'activité en cours (choisie, sinon la dernière utilisée) est en haut, grande et dépliée
   const cur = currentAct(cls, evals);
   const acts = [...activitiesOf(cls)].sort((a, b) => (b === cur) - (a === cur) || recent(b) - recent(a));
   const o = OPEN.get(cls.id); // une autre activité dépliée à la main… tant qu'aucune autre n'a servi depuis
@@ -61,10 +61,10 @@ function activityFrame(cls, act, isCurrent = false) {
   // 2.2 : Évaluation et Séquence sont dans le bandeau de l'activité, pas parmi les outils
   const tools = (showAll ? [...shown, ...hidden] : shown).filter((t) => t.type !== 'evaluation' && t.type !== 'sequence');
   const add = iconBtn('plus', 'Ajouter un outil', () => addToolDialog(cls, act), 'boxed');
-  // 2.4 : ★ « Activité en cours » (onglets de la classe, Notes et Résultats s'ouvrent dessus)
+  // 2.4 : « Activité en cours » (onglets de la classe, Notes et Résultats s'ouvrent dessus) ; 2.8 : ✓ au lieu de ★ (★ = « dépassé »)
   const starOn = cls.currentActId === act.id;
   const star = h('button', { type: 'button', class: `actstar ${starOn ? 'on' : ''} ${isCurrent ? 'cur' : ''}`, title: starOn ? 'Activité en cours (toucher pour retirer)' : 'Marquer comme activité en cours',
-    onClick: async () => { cls.currentActId = starOn ? null : act.id; await app.repo.save('classes', cls); render(); } }, icon('star', 18), isCurrent ? h('span', null, 'En cours') : null);
+    onClick: async () => { cls.currentActId = starOn ? null : act.id; await app.repo.save('classes', cls); render(); } }, icon(starOn ? 'check' : 'circle', 18), isCurrent ? h('span', null, 'En cours') : null);
   const more = iconBtn('more', 'Options de l\'activité', () => popMenu(more, [
     { label: 'Nom et couleur…', onClick: () => editActivityDialog(cls, act) },
     { label: 'Gérer les outils…', onClick: () => manageToolsDialog(cls, act) },

@@ -73,7 +73,7 @@ await addComp('Coopérer', 6);
 assert.match(await page.textContent('#m-sum'), /20 \/ 20/);
 assert.equal(await page.locator('#m-save').isDisabled(), false);
 // critères du niveau Acquis de la 1re compétence
-await page.locator('text=Niveaux ▼').first().click();
+await page.locator('button:has-text("Niveaux")').first().click();
 await page.fill('textarea[aria-label="Critères Acquis"]', 'Choisit sa frappe selon la situation');
 await shot('02-modele');
 await page.click('#m-save');

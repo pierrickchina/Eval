@@ -117,7 +117,7 @@ registerView('kabaddi', (r) => {
           h('span', { class: 'kbhand' }, icon('hand', 20)), h('span', { class: 'kbn' }, `${p.n}${p.n === 1 ? ' (cap.)' : ''}`), h('span', { class: 'kbname' }, p.name || `Joueur ${p.n}`), h('b', null, `+${val}`), n ? h('i', null, `${n} élim.`) : null);
       })),
       h('div', { class: 'kbteam' },
-        btn('Ace +1000', { icon: 'star', cls: 'kbace', disabled: KB.countOf(a, 'ace') > 0, onClick: () => apply(() => KB.addAce(a), 'change') }),
+        btn('Ace +1000', { icon: 'bolt', cls: 'kbace', disabled: KB.countOf(a, 'ace') > 0, onClick: () => apply(() => KB.addAce(a), 'change') }),
         btn(`Faute −1${KB.countOf(a, 'faute') ? ` (${KB.countOf(a, 'faute')})` : ''}`, { cls: 'kbfaute', onClick: () => apply(() => KB.addFaute(a), 'undo') }),
         btn('Annuler le dernier', { icon: 'undo', disabled: !a.events.length, onClick: () => apply(() => KB.undo(a), 'undo') }),
         btn('Attaque suivante', { icon: 'next', cls: 'primary', onClick: () => apply(() => { a.done = true; a.clock.startedAt = null; const nx = st.attacks.find((x) => !x.done); st.current = nx?.id || null; }, 'change') })));

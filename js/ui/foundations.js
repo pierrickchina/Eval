@@ -177,7 +177,7 @@ export function openFreeTool(type) { go(TOOLS[type].route, { from: 'home', scope
 const TOUR = [
   ['Bienvenue', 'PEPS fonctionne sans connexion. Vos classes, évaluations et outils restent sur cette tablette ; pensez à la sauvegarde (bouton « Sauvegarder » de l\'accueil).'],
   ['Les classes', 'Chaque classe a un carnet de bord : des activités (handball, badminton…) qui contiennent des outils — Évaluation, Chronomètre, Équipes. Le « + » d\'une activité ajoute un outil.'],
-  ['Les outils libres', 'Onglet « Outils » : les outils pour toutes les activités, puis ceux propres à une activité. L\'étoile ☆ met un outil en favori, en tête de la liste.'],
+  ['Les outils libres', 'Onglet « Outils » : les outils pour toutes les activités, puis ceux propres à une activité. Le cœur ♥ met un outil en favori, en tête de la liste.'],
   ['Aide et retour', 'Le menu ⋮ de chaque outil a toujours les mêmes entrées : Réglages, Enregistrer comme préréglage, Aide. Retour ramène d\'abord à l\'onglet principal. Après une suppression ou un tirage, un bouton « Annuler » apparaît quelques secondes.'],
 ];
 export function startTour(done) {

@@ -16,7 +16,7 @@ export { asLogo } from './classIcon.js'; // 2.3 : le logo vit avec les icônes d
 
 const active = (cls) => cls.students.filter((s) => s.active !== false);
 const catBadge = (s) => { const c = AS.catCode(s); return c ? h('span', { class: `ascat c-${(AS.catOf(s) || '').toLowerCase()}` }, c) : null; };
-const imgBadge = (s) => (s.image === false ? h('span', { class: 'asnoimg', title: 'Pas de droit à l\'image' }, icon('eye', 12), 'pas de photo') : null);
+const imgBadge = (s) => (s.image === false ? h('span', { class: 'asnoimg', title: 'Pas de droit à l\'image' }, icon('nocamera', 14), 'pas de photo') : null);
 
 // =====================================================================
 // Appel

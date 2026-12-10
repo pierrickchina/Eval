@@ -114,7 +114,7 @@ registerView('mariokart', (r) => {
         h('span', { class: 'mklab' }, `Pièces ${g.coins || 0}`),
         [1, 2, 3].map((n) => h('button', { type: 'button', class: 'mkcoin', onClick: () => apply(() => { const won = MK.addCoins(g, V.fix ? -n : n); if (won) { g.gifts += won; toast(`${g.name} : ${MK.COINS_PER_GIFT} pièces, un cadeau !`, { ms: 2500 }); } }) }, `${V.fix ? '−' : '+'}${n}`))) : null,
       ver !== 'v1' ? h('div', { class: 'mkline' },
-        btn(ver === 'v3' ? (g.gifts ? `Tirer un cadeau (${g.gifts})` : 'Tirer un cadeau') : 'Tirer un cadeau', { icon: 'star', cls: `mkgift ${ver === 'v3' && g.gifts ? 'primary' : ''}`, disabled: ver === 'v3' && !g.gifts,
+        btn(ver === 'v3' ? (g.gifts ? `Tirer un cadeau (${g.gifts})` : 'Tirer un cadeau') : 'Tirer un cadeau', { icon: 'gift', cls: `mkgift ${ver === 'v3' && g.gifts ? 'primary' : ''}`, disabled: ver === 'v3' && !g.gifts,
           onClick: () => giftDraw(st, g, () => { if (ver === 'v3') g.gifts = Math.max(0, g.gifts - 1); save(); render(); }) })) : null,
       ver === 'v1' ? null : h('div', { class: 'mkbonus' }, st.bonus.map((b) => h('button', { type: 'button', class: `mkb ${g.bonus[b] ? 'on' : ''}`, title: MK.MK_BONUS_DESC[b] || '', onClick: () => apply(() => MK.addBonus(g, b, d())) },
         h('span', null, b), h('b', null, String(g.bonus[b] || 0))))),

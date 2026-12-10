@@ -254,7 +254,7 @@ function circuitDialog(x) {
     body.replaceChildren(
       h('label', { class: 'field' }, 'Nom du circuit', h('input', { type: 'text', value: st.name, onInput: (e) => { st.name = e.target.value; } })),
       h('div', { class: 'field' }, `Ordre (${st.ids.length} exercice${st.ids.length > 1 ? 's' : ''})`,
-        h('div', { class: 'ctstrip' }, st.ids.length ? st.ids.map((id, i) => { const e = exById(id); return h('button', { type: 'button', class: 'ctpill', style: { '--tc': EX_TYPES[e.types[0]].color, '--ts': EX_TYPES[e.types[0]].soft }, title: 'Retirer', onClick: () => { st.ids.splice(i, 1); paint(); } }, `${i + 1}. ${e.name} ✕`); })
+        h('div', { class: 'ctstrip' }, st.ids.length ? st.ids.map((id, i) => { const e = exById(id); return h('button', { type: 'button', class: 'ctpill', style: { '--tc': EX_TYPES[e.types[0]].color, '--ts': EX_TYPES[e.types[0]].soft }, title: 'Retirer', onClick: () => { st.ids.splice(i, 1); paint(); } }, `${i + 1}. ${e.name}`, icon('close', 16)); })
           : h('span', { class: 'muted small' }, 'Touchez les exercices ci-dessous dans l\'ordre.'))),
       h('div', { class: 'row wrap' },
         h('div', { class: 'extfilter' }, h('button', { type: 'button', class: `extchip ${!st.type ? 'on' : ''}`, onClick: () => { st.type = null; paint(); } }, 'Tous'),
@@ -404,9 +404,9 @@ function seanceTab() {
     h('div', { class: 'ctaxes' }, AXES.map(([k, l, col]) => h('button', { type: 'button', class: `ctaxe ${S.axe === k ? 'on' : ''}`, style: { '--ac': col }, onClick: () => set('axe', k) }, l))),
     h('div', { class: 'row wrap', style: { alignItems: 'center', margin: '10px 0' } },
       optRow('Au hasard', stepper('Exercices', S.n, (v) => set('n', v), { min: 2, max: 8 })),
-      btn('Proposer', { icon: 'shuffle', onClick: () => { S.ids = propose(S.axe, S.n); saveS(); render(); } }),
+      btn('Proposer', { icon: 'wand', onClick: () => { S.ids = propose(S.axe, S.n); saveS(); render(); } }),
       h('span', { class: 'muted small' }, ids.length ? `${ids.length} exercice${ids.length > 1 ? 's' : ''} · ${cfg.rounds} circuits · ${cfg.work} s / ${cfg.rest} s · durée réelle ${fmtTotal(cfg)}` : 'Touchez les exercices dans l\'ordre, ou « Proposer ».')),
-    ids.length ? h('div', { class: 'ctstrip' }, ids.map((id, i) => h('button', { type: 'button', class: 'ctpill', onClick: () => { S.ids = ids.filter((_, j) => j !== i); saveS(); render(); } }, `${i + 1}. ${exById(id).name} ✕`))) : null,
+    ids.length ? h('div', { class: 'ctstrip' }, ids.map((id, i) => h('button', { type: 'button', class: 'ctpill', onClick: () => { S.ids = ids.filter((_, j) => j !== i); saveS(); render(); } }, `${i + 1}. ${exById(id).name}`, icon('close', 16)))) : null,
     h('div', { class: 'row wrap', style: { margin: '10px 0' } },
       btn('Créer la séance', { icon: 'plus', cls: 'primary', disabled: !ids.length, onClick: () => save(false) }),
       btn('Créer et lancer', { icon: 'play', disabled: !ids.length, onClick: () => save(true) })),
@@ -473,7 +473,7 @@ function studentTab() {
   const msg = C.sel.length < N ? `Choisis encore ${N - C.sel.length} exercice${N - C.sel.length > 1 ? 's' : ''}.`
     : S.axe === 'mixte' && !ok ? 'Mixte : prends des exercices d\'au moins 3 types différents.' : 'C\'est prêt !';
   return h('div', { class: 'scroll grow listpad ctstudent' }, head(3, `Choisis ${N} exercices · ${AXES.find(([k]) => k === S.axe)[1]}`),
-    h('div', { class: 'row wrap ctstsel' }, C.sel.map((id, i) => h('button', { type: 'button', class: 'ctpill', onClick: () => { C.sel.splice(i, 1); render(); } }, `${i + 1}. ${exById(id).name} ✕`)),
+    h('div', { class: 'row wrap ctstsel' }, C.sel.map((id, i) => h('button', { type: 'button', class: 'ctpill', onClick: () => { C.sel.splice(i, 1); render(); } }, `${i + 1}. ${exById(id).name}`, icon('close', 16))),
       h('span', { class: `ctstmsg ${ok ? 'ok' : ''}` }, msg),
       h('span', { class: 'grow' }),
       btn('Retour', { icon: 'back', cls: 'small', onClick: () => next('axe') }),

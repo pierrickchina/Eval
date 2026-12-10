@@ -2,7 +2,7 @@
 // Utilisable seul (onglet Outils) ou comme raccourci dans une activité : même écran dans les deux cas.
 // Préréglage (2.0) : les durées rapides proposées et le pas du bouton « + min ».
 import { registerView, render } from '../app.js';
-import { h, btn, iconBtn, openDialog } from './dom.js';
+import { h, btn, icon, iconBtn, openDialog } from './dom.js';
 import { uid } from '../util.js';
 import { buzz } from './foundations.js';
 import { floatSet, floatClear } from './floatTimer.js';
@@ -110,7 +110,7 @@ registerView('chrono', (r) => {
           P.quick.map((m) => btn(`Minuteur ${m} min`, { onClick: () => add('timer', m * 60000) })), btn('Autre…', { icon: 'plus', onClick: addDialog }))),
   });
   if (C.display) { // 2.2 : un petit bouton discret pour revenir aux boutons (l'appui long ne marchait pas sur la tablette)
-    screen.append(h('button', { type: 'button', class: 'cexitbtn', 'data-back': '1', onClick: () => { C.display = false; render(); }, 'aria-label': 'Quitter le mode affichage' }, '✕ Boutons'));
+    screen.append(h('button', { type: 'button', class: 'cexitbtn', 'data-back': '1', onClick: () => { C.display = false; render(); }, 'aria-label': 'Quitter le mode affichage' }, icon('close', 18), ' Boutons'));
   }
   return screen;
 });

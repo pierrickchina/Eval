@@ -421,8 +421,8 @@ html[data-contrast="high"] .btn, html[data-contrast="high"] .card, html[data-con
 .tooltile.big { min-height: 130px; padding: 14px; }
 .tilehead { display: flex; width: 100%; justify-content: space-between; align-items: flex-start; }
 .pinbtn { border: 0; background: transparent; width: 44px; height: 44px; margin: -8px -8px 0 0; border-radius: 50%; cursor: pointer; color: var(--muted); display: grid; place-items: center; }
-.pinbtn.on { color: #c98a00; }
-.pinbtn.on svg { fill: #f5c542; }
+.pinbtn.on { color: #d6455d; } /* 2.8 : cœur */
+.pinbtn.on svg { fill: #ef7d8f; }
 .tourdots { display: flex; gap: 6px; margin-top: 10px; }
 .tourdots span { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
 .tourdots span.on { background: var(--accent); }
@@ -1387,8 +1387,8 @@ html, body { overflow: clip; } /* 2.5 : clip plutôt que hidden (n'empêche pas 
 /* Tri des tableaux de résultats */
 th.sortable { cursor: pointer; user-select: none; }
 th.sortable::after { content: ' ⇅'; color: var(--muted); font-weight: 400; font-size: 12px; }
-th.sortable[data-sort="asc"]::after { content: ' ▲'; color: var(--ink); }
-th.sortable[data-sort="desc"]::after { content: ' ▼'; color: var(--ink); }
+th.sortable[data-sort="asc"]::after { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 0 -1px 7px; border: solid var(--ink); border-width: 2px 0 0 2px; transform: rotate(45deg); } /* 2.8 : chevrons */
+th.sortable[data-sort="desc"]::after { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 0 3px 7px; border: solid var(--ink); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 /* ==================================================================================================
    2.0 — base commune des outils
    ================================================================================================== */
@@ -2038,8 +2038,8 @@ html[data-theme="dark"] .tdmc { background: #3a3626; }
 .rqdot.on { background: var(--rs); border-color: var(--rc); color: #1d2028; font-weight: 700; }
 /* Carnet : activité en cours */
 .actstar { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; min-height: 36px; padding: 0 10px; font: inherit; font-size: 13px; font-weight: 800; color: var(--muted); cursor: pointer; flex: none; }
-.actstar.on { background: #fbefc5; border-color: #e0a100; color: #6b4e00; }
-.actstar.on svg { fill: #e0a100; }
+.actstar.on { background: #dff3e4; border-color: #3f9a5a; color: #1f5c33; } /* 2.8 : ✓ « En cours » (★ = dépassé) */
+.actstar.on svg { stroke-width: 3; }
 .actframe.current { border-width: 3px; }
 .actframe.current .acthead h2 { font-size: 22px; }
 .actframe.current .tooltiles .tooltile { min-height: 150px; }
