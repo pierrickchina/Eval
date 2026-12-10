@@ -1,6 +1,6 @@
 // Fondations 1.6 : « Reprendre où j'en étais », outils épinglés, affichage (texte / contraste),
 // visite guidée, classe de démonstration, partage d'un modèle d'évaluation par petit fichier.
-import { app, go, render  } from '../app.js';
+import { app, go, render, syncChip } from '../app.js';
 import { h, btn, icon, openDialog, toast, download } from './dom.js';
 import { uid, schoolYear } from '../util.js';
 import { newActivity, activitiesOf, TOOLS, activityEvals } from '../logic/activities.js';
@@ -283,6 +283,12 @@ export function decorateTopbar(view, route) {
   const bar = view.querySelector?.('.topbar');
   // 2.4 : bouton ☰ (menu) au début de chaque bandeau
   if (bar && !bar.querySelector('.menubtn')) bar.prepend(menuButton());
+  // 2.8 (P1) : état de la synchro d'un coup d'œil, sur chaque écran (toucher : Réglages › Sauvegarde)
+  if (bar && !bar.querySelector('.syncchip') && route.name !== 'selfEval') {
+    const chip = syncChip(); chip.dataset.mini = '1'; chip.classList.add('mini'); chip.setAttribute('aria-label', chip.title);
+    const title = bar.querySelector('.evtitle')?.closest('.grow') || bar.querySelector('.grow');
+    if (title) title.after(chip);
+  }
   if (!bar || bar.classList.contains('actbar')) return;
   // 2.3 : la page d'une classe et tous ses outils prennent la couleur de la classe
   if (route.name === 'classPage') {

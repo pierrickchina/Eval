@@ -105,9 +105,11 @@ function titleDialog() {
 
 async function deleteThis() {
   const ev = V.ev;
-  const ok = await confirmDialog(`Supprimer l'évaluation « ${evTitle(ev)} » du ${fmtDate(ev.date)} et tous ses résultats ? Cette action est définitive.`, 'Supprimer', { danger: true });
+  const ok = await confirmDialog(`Supprimer l'évaluation « ${evTitle(ev)} » du ${fmtDate(ev.date)} et tous ses résultats ?`, 'Supprimer', { danger: true });
   if (!ok) return;
   await app.repo.remove('evaluations', ev.id);
+  // 2.8 (P8) : filet de sécurité, en plus de la confirmation
+  toast(`Évaluation « ${evTitle(ev)} » supprimée.`, { action: 'Annuler', ms: 8000, onAction: async () => { await app.repo.restore('evaluations', ev.id); render(); } });
   V.sel = null;
   const r = app.route;
   if (r.from === 'classPage' && r.classId) go('classPage', { id: r.classId }); else go('home');

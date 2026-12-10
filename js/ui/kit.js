@@ -232,7 +232,16 @@ export function sessionCards(items, { empty = 'Pas encore de séance enregistré
     const d = x.date ? new Date(`${x.date}T12:00:00`) : null;
     const items = x.menu || (x.remove ? [{ label: 'Supprimer la séance', danger: true, onClick: x.remove }] : null);
     const more = items ? iconBtn('more', 'Actions', (e) => { e.stopPropagation(); popMenu(more, items); }, 'sm') : null;
-    return h('div', { class: `sescard pastel ${x.current ? 'current' : ''}`, style: pastel(hue), role: 'button', tabindex: 0, onClick: x.open, onKeydown: (e) => { if (e.key === 'Enter') x.open(); } },
+    // 2.8 (P7) : un appui long ouvre le menu de la carte (comme ⋮)
+    let timer = null, fired = false, at = null;
+    const cancel = () => { clearTimeout(timer); timer = null; };
+    const press = items ? {
+      onPointerdown: (e) => { fired = false; at = [e.clientX, e.clientY]; cancel(); timer = setTimeout(() => { fired = true; navigator.vibrate?.(15); popMenu(more, items); }, 550); },
+      onPointermove: (e) => { if (timer && at && Math.hypot(e.clientX - at[0], e.clientY - at[1]) > 10) cancel(); },
+      onPointerup: cancel, onPointercancel: cancel, onPointerleave: cancel,
+      onContextmenu: (e) => e.preventDefault(),
+    } : {};
+    return h('div', { class: `sescard pastel ${x.current ? 'current' : ''}`, style: pastel(hue), role: 'button', tabindex: 0, ...press, onClick: () => { if (fired) { fired = false; return; } x.open(); }, onKeydown: (e) => { if (e.key === 'Enter') x.open(); } },
       d ? h('div', { class: 'sesdate' }, h('small', null, JOURS[d.getDay()]), h('b', null, String(d.getDate())), h('small', null, MOIS[d.getMonth()])) : null,
       h('div', { class: 'sesbody' }, h('div', { class: 'sestitle' }, x.title || 'Séance',
         x.current ? h('span', { class: 'sesbadge cur' }, x.curLabel || 'Aujourd\'hui') : null,

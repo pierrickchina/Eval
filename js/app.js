@@ -301,7 +301,7 @@ function paintChip(chip) {
   let st = app.syncState;
   if (st === 'synced' && pending > 0) st = 'pending';
   const [label, color] = SYNC_LABELS[st] || SYNC_LABELS.local;
-  chip.className = `syncchip ${color}`;
+  chip.className = `syncchip ${color}${chip.dataset.mini ? ' mini' : ''}`; // 2.8 : « mini » = le point seul, dans la barre de chaque écran
   chip.title = label + (st === 'local' ? ' — touchez pour configurer Google Drive' : '');
   chip.replaceChildren(h('i', { class: 'dot' }), h('span', null, label));
 }

@@ -88,7 +88,9 @@ async function boot() {
 
   // Copie de sécurité interne au premier lancement d'une nouvelle version (les données sont intactes à ce stade)
   try {
-    if (repo.getMeta('appVersion') !== window.__APP_VERSION) {
+    const prevVersion = repo.getMeta('appVersion');
+    if (prevVersion !== window.__APP_VERSION) {
+      if (prevVersion) setTimeout(() => import('./ui/help.js').then((m) => m.showWhatsNew(window.__APP_VERSION)), 1200); // 2.8 (P3) : « Quoi de neuf », une seule fois
       if (repo.list('evaluations').length || repo.list('classes').length || repo.list('models').length) await makeSafetyCopy(`avant la version ${window.__APP_VERSION}`);
       await repo.setMeta('appVersion', window.__APP_VERSION);
     }
