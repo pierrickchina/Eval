@@ -2489,3 +2489,9 @@ body.essai #app { height: calc(100dvh - 22px); }
 .tdsum { margin: 0; padding: 10px 16px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .tdsumbig { font-size: var(--t-bloc); }
 .tdsumwho { flex: 1; min-width: 200px; color: var(--muted); }
+/* Appel du jour dans les outils : « ABS » / « inap » à côté du prénom, ligne grisée (rien n'est effacé) */
+.daytag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 99px; font-size: var(--t-petit); font-weight: 700; vertical-align: 1px; white-space: nowrap; }
+.daytag.absent { background: var(--absent); color: var(--absent-ink); }
+.daytag.inapte { background: var(--signal); color: var(--signal-ink); }
+tr.dayoff > td { background: repeating-linear-gradient(135deg, transparent 0 8px, rgba(0, 0, 0, .025) 8px 16px), var(--absent); }
+tr.dayoff > td:first-child { color: var(--absent-ink); }

@@ -12,6 +12,7 @@ import { printNode } from './printView.js';
 import { icTabsNode, printRundown, liveSettingsDialog } from './interclassesView.js';
 import { rundown } from '../logic/interclasses.js';
 import { buzz } from './foundations.js';
+import { statusToday } from '../logic/today.js';
 import { registerPreset, presetFor } from './presets.js';
 import { clockText, setText, heartbeat, keepAwake, toolScreen, toolMenu, stepper as kStepper, optRow, seg as kSeg, sessionCards, block, settingsDialog, newTile } from './kit.js';
 
@@ -146,7 +147,7 @@ function initSetup(ctx) {
   if (ctx.kind === 'act') {
     if (!last) S.sport = TN.sportFromActivity(ctx.act.name, ctx.cls.level);
     const set = TN.latestSet(ctx.act.equipes?.sets);
-    if (set) fillFromSet(S, set); // clubs : « 2 tournois en parallèle » est coché
+    if (set) fillFromSet(S, set, ctx.cls); // clubs : « 2 tournois en parallèle » est coché
   } else S.teamsA = defaultTeams(4);
   return S;
 }
@@ -155,12 +156,13 @@ function defaultTeams(n, from = 0) {
   return Array.from({ length: n }, (_, i) => ({ id: uid(), name: `Équipe ${from + i + 1}`, color: cols[(from + i) % cols.length].id }));
 }
 /** Équipes d'une composition de l'outil Équipes (noms et couleurs repris). Un club donne 2 tournois : équipes 1 d'un côté, équipes 2 de l'autre. */
-function fillFromSet(S, set) {
+/** 3.0 : cls = la classe ; ses absents du jour (Séance du jour) sont aussi retirés, même si l'outil Équipes n'a pas été rouvert. */
+function fillFromSet(S, set, cls = null) {
   S.setId = set.id;
   S.parallel = set.mode === 'clubs';
   S.rows = teamsOnly(set).map((t) => ({
     teamId: t.id, clubId: t.clubId || null, rank: t.rank || 0, name: teamLabel(set, t), color: teamColorId(set, t),
-    members: t.members.filter((sid) => set.status[sid] !== 'absent'), // absent : aucun résultat ; dispensé : garde le résultat de son équipe
+    members: t.members.filter((sid) => set.status[sid] !== 'absent' && !(cls && statusToday(cls, sid) === 'absent')), // absent : aucun résultat ; dispensé : garde le résultat de son équipe
     include: t.members.length > 0, side: set.mode === 'clubs' && t.rank === 2 ? 'B' : 'A',
   }));
   if (S.parallel && S.rows.length && !S.rows.some((x) => x.side === 'B')) S.rows.forEach((x, i) => { x.side = i % 2 ? 'B' : 'A'; });
@@ -219,7 +221,7 @@ function setupView(r, ctx) {
     if (!sets.length) return h('div', { class: 'panel' }, h('h3', null, 'Équipes'), h('p', { class: 'muted' }, 'Créez d\'abord une composition dans l\'outil Équipes de cette activité : le tournoi en reprend les noms et les couleurs.'),
       btn('Ouvrir l\'outil Équipes', { onClick: () => go('equipes', { from: 'classPage', classId: ctx.cls.id, scope: 'act', actId: ctx.act.id }) }));
     return h('div', { class: 'panel' }, h('h3', null, 'Équipes'),
-      field('Composition de l\'outil Équipes', h('select', { onChange: (e) => { fillFromSet(S, sets.find((x) => x.id === e.target.value)); S.plan = null; re(); } },
+      field('Composition de l\'outil Équipes', h('select', { onChange: (e) => { fillFromSet(S, sets.find((x) => x.id === e.target.value), ctx.cls); S.plan = null; re(); } },
         sets.map((x) => h('option', { value: x.id, selected: x.id === S.setId }, `${x.name}${x.date ? ' · ' + fmtDate(x.date) : ''} (${x.mode === 'clubs' ? 'clubs' : 'équipes'})`)))),
       h('div', { class: 'tn-teamgrid acts' }, S.rows.map((x) => h('div', { class: `listrow ${x.include ? '' : 'off'}` },
         h('input', { type: 'checkbox', checked: x.include, class: 'bigchk', 'aria-label': `Inclure ${x.name}`, onChange: (e) => { x.include = e.target.checked; S.plan = null; re(); } }),
