@@ -14,7 +14,7 @@ Passage du développement de claude.ai (conversation du projet « EPS ») vers *
 | **Où** | Dépôt `pierrickchina/Eval`, branche `main`, publiée par GitHub Pages : https://pierrickchina.github.io/Eval/ |
 | **Appareils** | Tablette Samsung (paysage 1280 × 800 et portrait), au doigt ; téléphone (< 600 px) ; jamais d'ordinateur devant les élèves. |
 | **Technique** | HTML / CSS / JavaScript pur (modules ES), **sans build ni dépendance** à l'exécution. IndexedDB, service worker, synchro Google Drive facultative. |
-| **Taille** | ≈ 17 500 lignes (JS + CSS), 194 tests unitaires, 25 parcours de bout en bout (Playwright). |
+| **Taille** | ≈ 17 500 lignes (JS + CSS), 201 tests unitaires, 27 parcours de bout en bout (Playwright). |
 | **Version en ligne** | 2.8 (commit `4b173df`, 10/12/2026), vérifiée en ligne. |
 
 ---
@@ -85,7 +85,7 @@ tools/harness.mjs          banc de captures d'écran (paysage, portrait, télép
 
 ---
 
-## 3. Ce qui fonctionne (état 2.4)
+## 3. Ce qui fonctionne (état 2.4 ; les ajouts suivants sont dans le README, « Nouveautés »)
 
 Tout ce qui suit est en ligne et couvert par les tests automatiques (sauf mention).
 
@@ -190,6 +190,12 @@ Tout ce qui suit est en ligne et couvert par les tests automatiques (sauf mentio
 - **À vérifier sur ses appareils** : les chasubles dans un tournoi ; l'alerte n'apparaît pas tant que Drive synchronise.
 - **Prochaine étape : la 3.0** (lots 2 à 8 du dossier : charte, Séance du jour, Évaluation, appel dans tous les outils, Fin de séance, classes, fiche élève, vue par compétence, documents dont le barème libre ramené sur 20, mode d'emploi, fiche RGPD si confirmée).
 
+### 5.0 octies Fait en 3.0 (lots 2 à 8 du dossier) — en essai, à vérifier par lui
+- Charte, Séance du jour en deux temps, appel du jour dans l'Évaluation / Tournoi / Stratégie, Évaluation lisible, Fin de séance (outils utilisés), sélection multiple dans Équipes, homonymes, changement de classe, élève arrivé, fiche de l'élève, vue par compétence, mode d'emploi `MODE-EMPLOI.md` : voir README.
+- **Publiée d'abord dans la version d'essai** (`…/Eval/essai/`) ; la 3.0 pour tous attend son feu vert (alors : `node tools/essai.mjs --retirer`, commit, publier).
+- **À vérifier avec lui** : une vraie synchro Drive avec la 3.0 (les nouveaux champs passent bien) ; la Séance du jour en cours réel.
+- **En attente de sa réponse** : la fiche RGPD (S7).
+
 ### 5.0 ter Pour la suite
 - Réglages modifiables en cours pour les outils qui ne l'ont pas encore (vérifier outil par outil).
 - Mode d'emploi court pour les collègues (une page, d'après la charte).
@@ -241,7 +247,7 @@ Tout ce qui suit est en ligne et couvert par les tests automatiques (sauf mentio
 npm install                       # une fois : eslint + playwright (dev seulement)
 npx playwright install chromium   # une fois : le navigateur des tests
 npm run serve                     # serveur local http://127.0.0.1:8765 (laisser tourner)
-npm test                          # 194 tests unitaires
+npm test                          # 201 tests unitaires
 node tests/e2e24.mjs              # un parcours (e2e, e2e2 … e2e24) ; npm run e2e = tous (≈ 5 min)
 npm run lint                      # ESLint
 node tools/harness.mjs shots both "strat|ct-"   # captures paysage + portrait des écrans filtrés

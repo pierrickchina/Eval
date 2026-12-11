@@ -38,7 +38,7 @@ registerView('classEdit', ({ id, from }) => {
   const needsInitial = (s) => counts[dupKey(s)] > 1;
 
   const firstInput = h('input', { type: 'text', 'data-fid': 'add-first', 'data-draft': '1', placeholder: 'Prénom', 'aria-label': 'Prénom du nouvel élève', style: { flex: 1, minWidth: '160px' }, autofocus: !!(CE.focusAdd) });
-  const initInput = h('input', { type: 'text', 'data-fid': 'add-init', 'data-draft': '1', placeholder: 'Initiale', 'aria-label': 'Initiale du nom', maxlength: 1, style: { width: '90px' } });
+  const initInput = h('input', { type: 'text', 'data-fid': 'add-init', 'data-draft': '1', placeholder: 'Initiale', 'aria-label': 'Initiale du nom', maxlength: 2, style: { width: '90px' } });
   const addNow = async () => {
     const first = firstInput.value.trim();
     if (!first) return firstInput.focus();

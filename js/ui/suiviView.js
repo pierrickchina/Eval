@@ -109,7 +109,7 @@ function compPanel(cls, a, ev) {
     onClick: () => openDialog({ title: `${r.comp.name} · ${l.symbol} ${l.label}`, body: h('p', null, ids.map(nameOf).sort(collator.compare).join(', ')), actions: [{ label: 'Fermer', primary: true }] }) }, `${l.symbol} ${ids.length}`) : h('span', { class: 'muted' }, '–')); };
   return h('div', { style: { padding: '0 14px 12px' } }, h('div', { class: 'panel' },
     h('h3', null, `${a.name} · par compétence`), h('div', { class: 'muted small' }, `${evTitle(ev)} (${fmtDate(ev.date)}). Toucher un nombre : les prénoms.`),
-    h('table', { class: 'edit comptab' }, h('thead', null, h('tr', null, h('th', null, 'Compétence'), LEVELS.map((l) => h('th', null, l.label)))),
+    h('table', { class: 'edit comptab' }, h('thead', null, h('tr', null, h('th', null, 'Compétence'), LEVELS.map((l) => h('th', { title: l.label }, h('span', { class: 'lgl' }, l.label), h('span', { class: 'lsy' }, l.symbol))))),
       h('tbody', null, rows.map((r) => h('tr', null, h('td', null, r.comp.name), LEVELS.map((l) => cell(r, l))))))));
 }
 

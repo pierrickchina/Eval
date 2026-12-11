@@ -85,7 +85,7 @@ await page.fill('.dlg textarea', 'Anna\nBruno\nChloé D\nChloé F');
 await page.click('.dlg-foot >> text=Ajouter');
 await page.waitForTimeout(150);
 assert.equal(await page.locator('.listrow input[aria-label="Prénom"]').count(), 4);
-assert.deepEqual(await page.$$eval('.listrow input[aria-label="Initiale du nom"]', (els) => els.map((e) => e.value)), ['', '', 'D', 'F']);
+assert.deepEqual(await page.$$eval('.listrow input[aria-label="Initiale du nom (1 ou 2 lettres)"]', (els) => els.map((e) => e.value)), ['', '', 'D', 'F']);
 log('liste collée : 4 élèves, initiales reconnues (Chloé D / Chloé F)');
 await page.click('text=Terminer');
 

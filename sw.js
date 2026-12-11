@@ -3,7 +3,7 @@
 // À CHAQUE nouvelle version de l'application : incrémenter VERSION.
 // 2.9.1 : la version d'essai (dossier « essai/ ») a ses propres caches : aucune ne vide ceux de l'autre
 const PREFIX = self.registration.scope.includes('/essai/') ? 'eps-essai-' : 'eps-eval-';
-const VERSION = PREFIX + 'v2.9.1';
+const VERSION = PREFIX + 'v3.0';
 
 const ASSETS = [
   './',

@@ -104,7 +104,7 @@ function studentDialog(cls, s, isNew = false) {
   const paint = () => box.replaceChildren(...[ // (2.7.2 : sans « null » affiché en bas)
     h('div', { class: 'row wrap' },
       h('label', { class: 'field', style: { flex: 1 } }, 'Prénom', h('input', { type: 'text', value: S.first, onChange: (e) => { S.first = e.target.value.trim() || S.first; } })),
-      h('label', { class: 'field' }, 'Initiale du nom', h('input', { type: 'text', maxlength: 1, value: S.initial || '', style: { width: '80px' }, onChange: (e) => { S.initial = e.target.value.trim().slice(0, 1).toUpperCase(); } })),
+      h('label', { class: 'field' }, 'Initiale du nom', h('input', { type: 'text', maxlength: 2, value: S.initial || '', style: { width: '80px' }, onChange: (e) => { S.initial = e.target.value.trim().slice(0, 1).toUpperCase(); } })),
       h('label', { class: 'field' }, 'Classe', h('input', { type: 'text', value: S.classe || '', placeholder: '4A', style: { width: '90px' }, onChange: (e) => { S.classe = e.target.value.trim(); paint(); } }))),
     h('div', { class: 'row wrap' },
       h('div', { class: 'field' }, 'Genre', seg([['G', GENDERS.G?.label || 'Garçon'], ['F', GENDERS.F?.label || 'Fille'], ['A', GENDERS.A?.label || 'Autre']], S.gender, (k) => { S.gender = k; paint(); }, 'sm')),

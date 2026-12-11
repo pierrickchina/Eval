@@ -117,7 +117,7 @@ await page.click('.compcard >> nth=2 >> .lvdraft.ec');
 
 // Résumé annuel
 await page.click('[aria-label="Plus d\'options"]');
-await page.click('.popmenu >> text=Résumé');
+await page.click('.popmenu >> text=Fiche de l');
 await page.waitForSelector('.sumstats');
 await page.screenshot({ path: `${SHOTS}/v11-resume.png` });
 await page.click('.dlg >> text=Fermer');

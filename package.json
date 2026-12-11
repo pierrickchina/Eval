@@ -1,6 +1,6 @@
 {
   "name": "peps",
-  "version": "2.9.1",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
   "description": "PEPS — application hors connexion (PWA) pour l'EPS au collège. Aucun build : les fichiers sont servis tels quels.",

@@ -2521,3 +2521,10 @@ table.grid tbody tr.dayoff > td { filter: saturate(.45) brightness(1.03); color:
 .lvcount { min-width: 64px; min-height: 40px; border: 0; border-radius: 10px; font: inherit; font-weight: 700; cursor: pointer; }
 .lvcount.na { background: var(--na); color: var(--na-ink); } .lvcount.ec { background: var(--ec); color: var(--ec-ink); }
 .lvcount.ac { background: var(--ac); color: var(--ac-ink); } .lvcount.de { background: var(--de); color: var(--de-ink); }
+.comptab .lsy { display: none; }
+@media (max-width: 599px) {
+  .comptab { width: 100%; }
+  .comptab .lgl { display: none; } .comptab .lsy { display: inline; }
+  .comptab td, .comptab th { padding: 4px 2px; }
+  .lvcount { min-width: 0; width: 100%; padding: 0 4px; }
+}
