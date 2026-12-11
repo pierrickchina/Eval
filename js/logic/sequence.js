@@ -66,21 +66,22 @@ export function reminderFor(cls, actId, d = todayISO()) {
  * complète sa fiche (en action, à reprendre, à ajuster) et la marque terminée.
  * statusOf(sid) → 'present' | 'absent' | 'inapte'. Retourne l'entrée du journal.
  */
-export function endSession(cls, { act, students, statusOf, notes = '', next = '', aReprendre = '', d = todayISO() }) {
+export function endSession(cls, { act, students, statusOf, notes = '', next = '', aReprendre = '', tools = [], d = todayISO() }) {
   const absent = [], inapte = [];
   for (const s of students) { const st = statusOf(s.id); if (st === 'absent') absent.push(s.id); else if (st === 'inapte') inapte.push(s.id); }
   const seq = sequenceOf(act);
   const se = seq ? currentSeance(seq, d) : null;
   const J = journalOf(cls);
   const i = J.findIndex((j) => j.date === d && j.actId === (act?.id || null));
-  const entry = { date: d, actId: act?.id || null, seanceId: se?.id || null, n: se?.n || null, notes, next, aReprendre, absent, inapte, present: students.length - absent.length - inapte.length, at: Date.now() };
+  const entry = { date: d, actId: act?.id || null, seanceId: se?.id || null, n: se?.n || null, notes, next, aReprendre, tools, absent, inapte, present: students.length - absent.length - inapte.length, at: Date.now() };
   if (i >= 0) J[i] = entry; else J.push(entry);
   if (se) {
     se.fiche ??= emptyFiche();
     se.fiche.enAction = notes; se.fiche.aReprendre = aReprendre; se.fiche.aAjuster = next;
     se.doneAt = d;
+    se.toolsUsed = tools; // 3.0 : journal simple, les outils utilisés ce jour-là
   }
-  if (cls.today) cls.today.draft = { now: '', next: '' };
+  if (cls.today) { cls.today.draft = { now: '', next: '' }; cls.today.open = []; } // 3.0 : les onglets d'outils ouverts depuis la séance sont rangés
   return entry;
 }
 

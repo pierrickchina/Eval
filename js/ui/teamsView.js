@@ -20,7 +20,7 @@ import {
 import { printNode } from './printView.js';
 import { toolScreen, toolMenu, seg as kSeg, stepper, optRow, block, sessionCards, newTile, presetSettings } from './kit.js';
 import { registerPreset, presetOrDefault } from './presets.js';
-import { attachDrag } from './drag.js';
+import { attachDrag, selCount, selectChip } from './drag.js';
 import { suiviPanel } from './suiviView.js';
 
 const T = { full: false, open: new Set() }; // open : zones « une ligne » dépliées (double-tap)
@@ -296,7 +296,7 @@ function editor(r, ctx, set) {
     else if (zoneId === 'absent') setStatus(set, sid, 'absent');
     else if (zoneId === 'dispense') { moveStudent(set, sid, null); setStatus(set, sid, 'dispense'); }
     else moveStudent(set, sid, zoneId);
-  }), (sid, anchor) => chipMenu(set, sid, anchor, nameOf, roles, apply, forbidden(ctx, set)));
+  }), (sid, anchor) => { if (selCount()) return undefined; chipMenu(set, sid, anchor, nameOf, roles, apply, forbidden(ctx, set)); return 'handled'; }, { multi: true }); // 3.0 : sélection multiple
   attachZoneToggle(root);
   return root;
 }
@@ -346,6 +346,7 @@ function chipMenu(set, sid, anchor, nameOf, roles, apply, forb) {
   const st = statusOf(set, sid), team = teamOfStudent(set, sid);
   popMenu(anchor, [
     { label: 'Placer dans…', onClick: () => placeDialog(set, sid, nameOf, apply) },
+    { label: 'Sélectionner plusieurs élèves', onClick: () => { selectChip(sid); render(); } },
     team ? { label: 'Retirer de l\'équipe', onClick: () => apply(() => moveStudent(set, sid, null)) } : null,
     '-',
     { label: 'Présent', active: st === 'present', onClick: () => apply(() => setStatus(set, sid, 'present')) },

@@ -287,6 +287,13 @@ function addTodayTool(cls, act, all = false) {
   actions: [{ label: 'Fermer' }] });
 }
 
+/** 3.0 · Outils de la classe utilisés aujourd'hui (toutes activités), pour la ligne du journal. */
+function toolsUsedToday(cls) {
+  const d = todayISO(), out = new Set();
+  for (const a of activitiesOf(cls)) for (const t of a.tools) if (t.lastUsed && todayISO(new Date(t.lastUsed)) === d && TOOLS[t.type] && t.type !== 'sequence') out.add(toolLabel(t.type));
+  return [...out];
+}
+
 /** Fin de séance : appel enregistré (taux de présence), brouillon rangé dans le bilan, « à ajuster » rappelé la prochaine fois. */
 function endDialog(cls, act, students) {
   const T = TD.todayOf(cls);
@@ -296,18 +303,20 @@ function endDialog(cls, act, students) {
   const prevJ = SQ.journalOf(cls).find((j) => j.date === todayISO() && j.actId === (act?.id || null));
   const v = { notes: T.draft?.now || prevJ?.notes || se?.fiche?.enAction || '', aReprendre: prevJ?.aReprendre || se?.fiche?.aReprendre || '', next: T.draft?.next || prevJ?.next || se?.fiche?.aAjuster || '' };
   const ta = (k, label, ph) => h('label', { class: 'field' }, label, h('textarea', { rows: 3, placeholder: ph, value: v[k], onInput: (e) => { v[k] = e.target.value; } }));
+  const tools = toolsUsedToday(cls);
   openDialog({ title: `Fin de séance${se ? ` · S${se.n}` : ''}${act ? ` · ${act.name}` : ''}`, wide: true, body: [
     h('p', { class: 'tdendsum' }, `Appel : ${c.present} présent${c.present > 1 ? 's' : ''} · ${c.absent} absent${c.absent > 1 ? 's' : ''} · ${c.inapte} inapte${c.inapte > 1 ? 's' : ''}`),
+    tools.length ? h('p', { class: 'tdendsum' }, `Outils utilisés : ${tools.join(', ')}`) : null,
     ta('notes', 'En action / changé en cours de route', 'Ce qui s\'est passé, ce qui a changé…'),
     ta('aReprendre', 'À reprendre', 'Ce qui n\'est pas acquis…'),
     ta('next', 'À ajuster pour la prochaine séance', 'S\'affichera en haut de la prochaine Séance du jour'),
     h('p', { class: 'muted small' }, se ? `La séance S${se.n} sera marquée terminée : la Séance du jour affichera ensuite la S${se.n + 1}.` : 'Le bilan est gardé dans le journal de la classe.')],
   actions: [{ label: 'Annuler' }, { label: 'Terminer la séance', primary: true, onClick: async () => {
-    const snap = JSON.stringify({ journal: cls.journal || [], seq: act?.sequence || null, draft: T.draft || null });
-    SQ.endSession(cls, { act, students, statusOf: (sid) => TD.statusToday(cls, sid), ...v });
+    const snap = JSON.stringify({ journal: cls.journal || [], seq: act?.sequence || null, draft: T.draft || null, open: T.open || [] });
+    SQ.endSession(cls, { act, students, statusOf: (sid) => TD.statusToday(cls, sid), tools, ...v });
     await app.repo.save('classes', cls); buzz('end'); render();
     toast('Séance terminée : appel et bilan enregistrés.', { action: 'Annuler', ms: 8000, onAction: async () => {
-      const o = JSON.parse(snap); cls.journal = o.journal; if (act) { if (o.seq) act.sequence = o.seq; else delete act.sequence; } T.draft = o.draft || { now: '', next: '' };
+      const o = JSON.parse(snap); cls.journal = o.journal; if (act) { if (o.seq) act.sequence = o.seq; else delete act.sequence; } T.draft = o.draft || { now: '', next: '' }; T.open = o.open;
       await app.repo.save('classes', cls); render(); } });
   } }] });
 }

@@ -136,6 +136,7 @@ function ficheEditor(r, c, seq, se) {
   return h('div', { class: 'sqfiche scroll', 'data-keep': `sq-f-${se.id}` },
     h('div', { class: 'sqfhead' }, h('h2', null, `Séance ${se.n}`),
       se.doneAt ? h('span', { class: 'sqdone big' }, icon('check', 16), `terminée le ${fmtDate(se.doneAt)}`) : null,
+      se.doneAt && se.toolsUsed?.length ? h('span', { class: 'muted small' }, `Outils utilisés : ${se.toolsUsed.join(', ')}`) : null, // 3.0 : journal simple
       h('span', { class: 'grow' }),
       btn('Reprendre une séance…', { icon: 'copy', cls: 'small', onClick: copyFrom }),
       btn(se.doneAt ? 'À refaire' : 'Marquer terminée', { icon: se.doneAt ? 'undo' : 'check', cls: 'small', onClick: () => apply(() => { se.doneAt = se.doneAt ? null : todayISO(); }) })),
