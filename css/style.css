@@ -2509,3 +2509,4 @@ table.grid tbody tr.dayoff > td { filter: saturate(.45) brightness(1.03); color:
   .sheet .lvdraft, .sheet .obsrow, .sheet .row:first-child .muted.small { display: none; }
   .sheet .lvbtns { grid-template-columns: repeat(2, 1fr); }
 }
+@media (max-width: 599px) { .topbar > span.muted.small { display: none; } } /* téléphone : le titre passe avant « Enregistré automatiquement » */

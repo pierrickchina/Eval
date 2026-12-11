@@ -106,3 +106,12 @@ test('2.9 · Sheet des appels AS : prénom + initiale, une colonne par jour, pr�
   assert.equal(R.length, 3, 'la ligne « Prénom » n\'est pas reprise');
   assert.match(appelCsv(cls), /^Élève,Classe,09\/12\/2026/);
 });
+
+test('3.0 · homonymes : 2 lettres du nom à l\'import, nom jamais gardé ; libellé « Ali Be. »', async () => {
+  const { studentLabel } = await import('../js/data/schema.js');
+  const L = parsePronote('Élèves;Sexe\n"BENALI Ali";"Masculin"\n"BOUZID Ali";"Masculin"\n"BOUZID Sami";"Masculin"\n');
+  assert.deepEqual(L.map((x) => x.initial), ['Be', 'Bo', 'B']);
+  assert.ok(!JSON.stringify(L).includes('BENALI') && !JSON.stringify(L).includes('last'));
+  assert.equal(studentLabel({ first: 'Ali', initial: 'be' }), 'Ali Be.');
+  assert.equal(studentLabel({ first: 'Ali', initial: 'b' }), 'Ali B.');
+});

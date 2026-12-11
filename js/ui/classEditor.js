@@ -6,6 +6,9 @@ import { classIconSvg, classIconOf, ICON_SHAPES } from './classIcon.js';
 import { SCHOOL_LEVELS, CLASS_COLORS, newClass, newStudent, studentLabel, GENDERS, GENDER_CYCLE, genderLabel, genderRank, parseStudentLine, PLANS } from '../data/schema.js';
 import { PROFILE_FIELDS, profileOf } from '../logic/sequence.js';
 import { parsePronote, readTextFile } from '../import/pronote.js';
+import { moveStudentToClass } from '../logic/classes.js';
+import { currentAct, activityEvals } from '../logic/activities.js';
+import { addStudentToEvaluation } from '../logic/evaluation.js';
 
 let CE = null; // { cls }
 
@@ -29,10 +32,10 @@ registerView('classEdit', ({ id, from }) => {
   const left = c.students.filter((s) => s.active === false);
 
   // prénoms identiques sans initiale : à signaler
-  const dupKey = (s) => s.first.trim().toLowerCase();
+  const dupKey = (s) => studentLabel(s).trim().toLowerCase(); // 3.0 : même prénom ET même initiale
   const counts = {};
   active.forEach((s) => { counts[dupKey(s)] = (counts[dupKey(s)] || 0) + 1; });
-  const needsInitial = (s) => counts[dupKey(s)] > 1 && !s.initial;
+  const needsInitial = (s) => counts[dupKey(s)] > 1;
 
   const firstInput = h('input', { type: 'text', 'data-fid': 'add-first', 'data-draft': '1', placeholder: 'Prénom', 'aria-label': 'Prénom du nouvel élève', style: { flex: 1, minWidth: '160px' }, autofocus: !!(CE.focusAdd) });
   const initInput = h('input', { type: 'text', 'data-fid': 'add-init', 'data-draft': '1', placeholder: 'Initiale', 'aria-label': 'Initiale du nom', maxlength: 1, style: { width: '90px' } });
@@ -40,11 +43,13 @@ registerView('classEdit', ({ id, from }) => {
     const first = firstInput.value.trim();
     if (!first) return firstInput.focus();
     if (!c.name.trim()) { toast('Donnez d\'abord un nom à la classe.'); return; }
-    c.students.push(newStudent(first, initInput.value.trim().slice(0, 1)));
+    const ns = newStudent(first, initInput.value.trim().slice(0, 2));
+    c.students.push(ns);
     for (const i of [firstInput, initInput]) { i.value = ''; delete i.dataset.dirty; } // saisie validée : ne pas la reporter
     await persist();
     CE.focusAdd = true;
     render();
+    offerRunningEvals(c, ns); // 3.0 : élève arrivé en cours d'année
     setTimeout(() => document.querySelector('[aria-label="Prénom du nouvel élève"]')?.focus(), 30);
   };
   firstInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); initInput.focus(); } });
@@ -54,8 +59,8 @@ registerView('classEdit', ({ id, from }) => {
     return h('div', { class: `listrow ${needsInitial(s) ? 'warnrow' : ''}` },
       h('span', { class: 'muted small', style: { width: '26px', textAlign: 'right' } }, active.indexOf(s) + 1),
       h('input', { type: 'text', 'data-fid': 'f-' + s.id, value: s.first, 'aria-label': 'Prénom', style: { flex: 1, minWidth: '120px' }, onChange: async (e) => { s.first = e.target.value.trim() || s.first; await persist(); render(); } }),
-      h('input', { type: 'text', 'data-fid': 'i-' + s.id, value: s.initial || '', 'aria-label': 'Initiale du nom', maxlength: 1, placeholder: needsInitial(s) ? 'requise' : '', style: { width: '90px', textAlign: 'center', textTransform: 'uppercase' },
-        onChange: async (e) => { s.initial = e.target.value.trim().slice(0, 1); await persist(); render(); } }),
+      h('input', { type: 'text', 'data-fid': 'i-' + s.id, value: s.initial || '', 'aria-label': 'Initiale du nom (1 ou 2 lettres)', maxlength: 2, placeholder: needsInitial(s) ? (s.initial ? '2 lettres' : 'requise') : '', style: { width: '90px', textAlign: 'center', textTransform: 'capitalize' },
+        onChange: async (e) => { s.initial = e.target.value.trim().slice(0, 2); await persist(); render(); } }),
       h('button', { type: 'button', class: `gbtn g-${s.gender || 'x'}`, title: `Genre : ${genderLabel(s.gender)} (toucher pour changer)`, 'aria-label': `Genre de ${s.first} : ${genderLabel(s.gender)}`,
         onClick: async () => { s.gender = GENDER_CYCLE[(GENDER_CYCLE.indexOf(s.gender || null) + 1) % GENDER_CYCLE.length]; if (!s.gender) delete s.gender; await persist(); render(); } }, GENDERS[s.gender]?.short || '–'),
       // 2.1 : repères PAP / PAI / PPS (toucher pour cocher / décocher)
@@ -63,6 +68,7 @@ registerView('classEdit', ({ id, from }) => {
         onClick: async () => { const L = new Set(s.plans || []); if (on) L.delete(p); else L.add(p); s.plans = PLANS.filter((x) => L.has(x)); if (!s.plans.length) delete s.plans; await persist(); render(); } }, p); })),
       iconBtn('up', 'Monter', () => moveStudent(s, -1), 'sm'),
       iconBtn('down', 'Descendre', () => moveStudent(s, 1), 'sm'),
+      exists ? iconBtn('share', 'Changer de classe', () => changeClass(c, s), 'sm') : null,
       iconBtn('trash', 'L\'élève quitte la classe', () => removeStudent(s), 'sm'));
   };
 
@@ -129,7 +135,7 @@ registerView('classEdit', ({ id, from }) => {
           ]) }); return b; })() : null),
         h('p', { class: 'muted small', style: { margin: '0 0 6px' } }, 'Entrée valide le prénom, puis l\'initiale ajoute l\'élève. L\'initiale n\'est utile que pour distinguer deux élèves de même prénom. La pastille G / F / A indique le genre (facultatif, « – » = non renseigné) : il sert à la mixité des équipes et aux barèmes filles / garçons. Un élève ajouté en cours d\'année est disponible dans les nouvelles évaluations seulement.'),
         active.length ? active.map(studentRow) : h('p', { class: 'muted' }, 'Aucun élève pour l\'instant.'),
-        active.some(needsInitial) ? h('p', { class: 'small', style: { color: '#8a5a00' } }, 'Plusieurs élèves ont le même prénom : renseignez l\'initiale de leur nom pour les distinguer.') : null),
+        active.some(needsInitial) ? h('p', { class: 'small', style: { color: '#8a5a00' } }, 'Deux élèves ont le même nom affiché : donnez-leur l\'initiale du nom, ou ses 2 premières lettres (« Be », « Bo »), pour les distinguer.') : null),
 
       left.length ? h('div', { class: 'panel' }, h('h3', null, 'Anciens élèves (historique conservé)'),
         left.map((s) => h('div', { class: 'listrow' }, h('span', { class: 'grow' }, studentLabel(s)),
@@ -179,4 +185,39 @@ async function pronoteImport(c, persist) {
   for (const x of upd) { const s = have.get(key(x)); if (x.gender && !s.gender) s.gender = x.gender; if (x.plans) s.plans = [...new Set([...(s.plans || []), ...x.plans])]; }
   await persist(); render();
   toast(`Import Pronote : ${add.length} ajouté(s), ${upd.length} complété(s).`);
+}
+
+/** 3.0 · Évaluations en cours d'une classe : celles de son activité du moment (comme l'onglet Évaluation). */
+function runningEvals(cls) {
+  const evals = app.repo.list('evaluations');
+  const act = currentAct(cls, evals);
+  return act ? activityEvals(evals, cls, act).filter((e) => !e.deleted) : [];
+}
+/** 3.0 · Élève arrivé (ou changé de classe) : l'ajouter aussi aux évaluations en cours ? */
+function offerRunningEvals(cls, s) {
+  const list = runningEvals(cls).filter((e) => !e.students.some((x) => x.id === s.id));
+  if (!list.length) return;
+  toast(`${studentLabel(s)} : l'ajouter aussi aux évaluations en cours (${list.length}) ?`, { ms: 12000, action: 'Ajouter', onAction: async () => {
+    for (const e of list) if (addStudentToEvaluation(e, s)) await app.repo.save('evaluations', e);
+    toast(`${studentLabel(s)} ajouté(e) à ${list.length} évaluation${list.length > 1 ? 's' : ''}.`);
+  } });
+}
+/** 3.0 · Changer un élève de classe : il garde son identifiant, donc ses notes et ses oublis. */
+function changeClass(from, s) {
+  const targets = app.repo.list('classes').filter((x) => !x.deleted && !x.as && x.id !== from.id).sort((a, b) => collator.compare(a.name, b.name));
+  if (!targets.length) return toast('Aucune autre classe.');
+  const dlg = openDialog({ title: `${studentLabel(s)} change de classe`, body: [
+    h('p', { class: 'muted small' }, 'Ses notes, ses oublis et son historique le suivent. Dans cette classe, il apparaîtra comme ancien élève.'),
+    h('div', { class: 'addgrid' }, targets.map((to) => btn(to.name, { onClick: async () => {
+      dlg.close();
+      const snap = JSON.stringify([from, to]);
+      const moved = moveStudentToClass(from, to, s.id);
+      if (!moved) return;
+      await app.repo.save('classes', from); await app.repo.save('classes', to); render();
+      toast(`${studentLabel(s)} est maintenant en ${to.name}.`, { action: 'Annuler', ms: 8000, onAction: async () => {
+        const [f0, t0] = JSON.parse(snap); Object.assign(from, f0); Object.assign(to, t0);
+        await app.repo.save('classes', from); await app.repo.save('classes', to); render(); } });
+      setTimeout(() => offerRunningEvals(to, moved), 8500);
+    } })))],
+  actions: [{ label: 'Annuler' }] });
 }

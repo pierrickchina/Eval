@@ -67,7 +67,21 @@ export function newStudent(first = '', initial = '') {
   return { id: uid(), first, initial, active: true, joinedAt: now() };
 }
 
-export const studentLabel = (s) => (s.initial ? `${s.first} ${s.initial.toUpperCase()}.` : s.first);
+// 3.0 : l'initiale peut avoir 2 lettres pour distinguer deux homonymes (« Ali Be. », « Ali Bo. »)
+export const fmtInitial = (i) => (i ? i[0].toUpperCase() + i.slice(1, 2).toLowerCase() : '');
+export const studentLabel = (s) => (s.initial ? `${s.first} ${fmtInitial(s.initial)}.` : s.first);
+/** 3.0 · Homonymes (même prénom, même initiale) : on prend les 2 premières lettres du nom quand elles les distinguent. list = [{ first, initial, last }]. */
+export function disambiguate(list) {
+  const key = (x) => `${x.first.trim().toLowerCase()}|${(x.initial || '').toLowerCase()}`;
+  const groups = {};
+  for (const x of list) (groups[key(x)] ??= []).push(x);
+  for (const g of Object.values(groups)) {
+    if (g.length < 2) continue;
+    const two = g.map((x) => fmtInitial(String(x.last || '').replace(/[^\p{L}]/gu, '').slice(0, 2)));
+    if (two.every((t) => t.length === 2) && new Set(two.map((t) => t.toLowerCase())).size === g.length) g.forEach((x, i) => { x.initial = two[i]; });
+  }
+  return list;
+}
 
 /** Genre d'un élève (2.0) : facultatif, « non renseigné » par défaut. Sert à la mixité des équipes, au tri et aux barèmes filles / garçons. */
 export const GENDERS = { G: { short: 'G', label: 'Garçon' }, F: { short: 'F', label: 'Fille' }, A: { short: 'A', label: 'Autre' } };
