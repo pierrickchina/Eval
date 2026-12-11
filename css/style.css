@@ -2493,5 +2493,19 @@ body.essai #app { height: calc(100dvh - 22px); }
 .daytag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 99px; font-size: var(--t-petit); font-weight: 700; vertical-align: 1px; white-space: nowrap; }
 .daytag.absent { background: var(--absent); color: var(--absent-ink); }
 .daytag.inapte { background: var(--signal); color: var(--signal-ink); }
-tr.dayoff > td { background: repeating-linear-gradient(135deg, transparent 0 8px, rgba(0, 0, 0, .025) 8px 16px), var(--absent); }
-tr.dayoff > td:first-child { color: var(--absent-ink); }
+.sttab tr.dayoff > td { background: repeating-linear-gradient(135deg, transparent 0 8px, rgba(0, 0, 0, .025) 8px 16px), var(--absent); }
+.sttab tr.dayoff > td:first-child { color: var(--absent-ink); }
+/* Évaluation 3.0 : lignes alternées, ligne en cours surlignée, absents / inaptes du jour grisés (saisie possible) */
+table.grid tbody tr:nth-child(even) > th.sticky, table.grid tbody tr:nth-child(even) > td.cell.empty, table.grid tbody tr:nth-child(even) > td.total { background-color: var(--zebre); }
+table.grid tbody tr.cur > th.sticky { background-color: var(--accent-soft); box-shadow: inset 4px 0 0 var(--accent); }
+table.grid tbody tr.cur > td.cell.empty, table.grid tbody tr.cur > td.total { background-color: var(--accent-soft); }
+table.grid tbody tr.dayoff > th.sticky { background: repeating-linear-gradient(135deg, transparent 0 8px, rgba(0, 0, 0, .03) 8px 16px), var(--absent); color: var(--absent-ink); }
+table.grid tbody tr.dayoff > td { filter: saturate(.45) brightness(1.03); color: var(--absent-ink); } /* pas d opacité : les colonnes collées laisseraient voir dessous */
+/* Panneau de saisie compact : la ligne « Brouillon » vide prenait le style des écrans vides (.empty, 40 px de marge) */
+.sheet .obsrow, .sheet .obsrow.empty { padding: 0; min-height: 30px; margin: 0 0 4px; text-align: left; }
+.sheet .lvdraft { min-height: 30px; }
+@media (max-width: 599px) {
+  /* Téléphone : panneau de saisie simplifié (sans brouillon, niveaux en 2 × 2, sans la description longue) */
+  .sheet .lvdraft, .sheet .obsrow, .sheet .row:first-child .muted.small { display: none; }
+  .sheet .lvbtns { grid-template-columns: repeat(2, 1fr); }
+}

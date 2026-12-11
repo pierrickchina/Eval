@@ -1,6 +1,6 @@
 // Écran d'une évaluation : tableau général, saisie rapide, fiche élève, groupes, statuts.
 import { evTitle } from '../logic/activities.js';
-import { whistleBadge } from './badges.js';
+import { whistleBadge, dayTag } from './badges.js';
 import { app, registerView, go, render, back as navBack } from '../app.js';
 import { toolMenu, seg as kseg } from './kit.js';
 import { h, btn, icon, iconBtn, openDialog, popMenu, toast, hasDialog, confirmDialog, closeTopDialog } from './dom.js';
@@ -145,7 +145,7 @@ function tableMode() {
   const head = h('tr', null,
     h('th', { class: 'sticky' }, sortMenuBtn()),
     comps.map((c) => h('th', { title: c.name + (c.afc ? ` — ${c.afc}` : ''), class: 'sorth', onClick: () => sortBy(c.id) }, h('div', { class: 'cn' }, c.name, sortMark(c.id)), h('div', { class: 'cm' }, ev.model.noScore ? '' : `/${fmt(c.max)}`))),
-    h('th', { class: 'totalh sorth', onClick: () => sortBy('total') }, h('div', { class: 'cn' }, ev.model.noScore ? 'Niveaux' : 'Note', sortMark('total')), h('div', { class: 'cm' }, ev.model.noScore ? '' : '/20')));
+    h('th', { class: 'totalh sorth', onClick: () => sortBy('total') }, h('div', { class: 'cn' }, ev.model.noScore ? 'Niveaux' : 'Note', sortMark('total')), h('div', { class: 'cm' }, ev.model.noScore ? '' : scaleNote(comps))));
 
   const foot = h('tr', null,
     h('th', { class: 'sticky' }, h('div', { style: { padding: '0 6px' } }, 'Moyenne de classe')),
@@ -159,6 +159,12 @@ function tableMode() {
       : h('div', { class: 'empty' }, ev.students.length ? 'Aucun élève dans ce filtre.' : [h('h2', null, 'Pas encore d’élève'), h('p', null, 'Ajoutez des élèves avec le bouton « Élève ».')]));
   ensureVisible();
   return h('div', { class: 'main' }, toolbar, wrap, sheet());
+}
+
+/** 3.0 : barème libre ramené sur 20 ; si le total n'est pas 20, on le dit (« /20, barème sur 15 »). */
+function scaleNote(comps) {
+  const total = comps.reduce((a, c) => a + (Number(c.max) || 0), 0);
+  return Math.abs(total - 20) < 0.01 || !total ? '/20' : `/20 (barème sur ${fmt(total)})`;
 }
 
 // ---------- 2.2 : tri par la flèche « Élève » et par les titres de colonnes ----------
@@ -190,9 +196,10 @@ function studentRow(s, comps) {
   const team = groupOf(ev, s.id, 'team'), lvl = groupOf(ev, s.id, 'level');
   const more = h('button', { type: 'button', class: 'st', title: 'Statut et options', 'aria-label': `Options pour ${s.first}`, onClick: (e) => { e.stopPropagation(); studentMenu(more, s); } }, icon('more', 20));
   const label = studentLabel(s);
-  const tr = h('tr', { class: t.usable ? '' : 'inactive' },
+  const day = dayTag(app.repo.get('classes', ev.classId), s.id); // 3.0 : absent / inapte aujourd'hui (appel de la Séance du jour) : signalé, saisie toujours possible
+  const tr = h('tr', { class: [t.usable ? '' : 'inactive', day ? 'dayoff' : '', V.sel?.sid === s.id ? 'cur' : ''].filter(Boolean).join(' ') },
     h('th', { class: 'sticky', scope: 'row' }, h('div', { class: 'namecell' },
-      h('button', { type: 'button', class: 'nm', onClick: () => openStudent(s.id), title: 'Ouvrir la fiche' }, label, whistleBadge(evAct(ev), s.id, 14),
+      h('button', { type: 'button', class: 'nm', onClick: () => openStudent(s.id), title: 'Ouvrir la fiche' }, label, day, whistleBadge(evAct(ev), s.id, 14),
         team ? h('span', { class: 'tag team' }, team.name) : null, lvl ? h('span', { class: 'tag level' }, lvl.name) : null,
         getNote(ev, s.id) ? h('span', { class: 'notemark', title: getNote(ev, s.id) }, '✎') : null),
       more)),
