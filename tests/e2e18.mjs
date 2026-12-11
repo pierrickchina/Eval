@@ -104,7 +104,7 @@ log('Terrains : séances précédentes rangées par date, reprise d\'une répart
 // 6. Mario Kart : les anciennes séances sont sur l'accueil de l'outil (2.5, voir e2e20)
 
 // 7. Séance du jour › + Outil
-await go('classPage', { id: ids.c, tab: 'today' }); await page.waitForSelector('.tdtools');
+await go('classPage', { id: ids.c, tab: 'today' }); await page.waitForSelector('.today'); if (await page.locator('.tdroll').count()) await page.click('.tdroll >> text=Appel fait'); await page.waitForSelector('.tdtools');
 await page.click('.tdtool.add'); await page.waitForSelector('.dlg .addgrid');
 await page.click('.dlg button:has-text("Voir tous les outils")'); await page.click('.dlg .addtile:has-text("Chronomètre")');
 await page.waitForSelector('.tdtool:has-text("Chronomètre")');

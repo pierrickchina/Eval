@@ -44,6 +44,11 @@ export async function showPriseEnMain() {
 }
 /** 2.8 (P3) · Quoi de neuf : 3 lignes, affichées une seule fois après la mise à jour. */
 export const WHATS_NEW = {
+  '3.0': [
+    "Séance du jour en deux temps : l'appel en grand d'abord, puis le cours ; les absents et inaptes du jour sont marqués dans l'Évaluation, le Tournoi et la Stratégie.",
+    "Fiche de l'élève (toucher son prénom) : notes, absences, oublis, rôles, tables et tournois ; onglet Résultats : la classe compétence par compétence.",
+    "Classes : homonymes « Ali Be. » / « Ali Bo. », « Changer de classe » en gardant les notes, l'élève arrivé est proposé pour les évaluations en cours.",
+  ],
   '2.9.1': [
     "Chasubles : chaque équipe a un seul chasuble, à sa couleur (fini le chasuble orange devant celui de l'équipe).",
     "Si Google Drive n'a pas pu synchroniser depuis 7 jours, l'accueil le dit clairement : toucher pour synchroniser.",

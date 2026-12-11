@@ -74,3 +74,20 @@ export function classNotes(evals, cls, { trim = null } = {}) {
   const colMeans = list.map((_, j) => mean(rows.map((r) => r.cells[j]).filter((c) => c && c.status === 'present' && c.final != null).map((c) => c.final)));
   return { evals: list, rows, colMeans, overall: mean(rows.filter((r) => r.mean != null).map((r) => r.mean)) };
 }
+
+// ---------- 3.0 · Changer un élève de classe en gardant son historique ----------
+/**
+ * L'élève garde son identifiant : ses évaluations (dans l'ancienne classe) restent à lui, ses oublis le suivent.
+ * Dans l'ancienne classe, il devient « ancien élève » (visible dans les notes s'il y a des résultats).
+ */
+export function moveStudentToClass(from, to, sid, t = Date.now()) {
+  const s = from.students.find((x) => x.id === sid);
+  if (!s || from.id === to.id) return null;
+  const copy = { ...s, active: true };
+  delete copy.leftAt; delete copy.movedTo;
+  const old = to.students.find((x) => x.id === sid);
+  if (old) Object.assign(old, copy); else to.students.push(copy);
+  s.active = false; s.leftAt = t; s.movedTo = to.id;
+  if (from.forgets?.[sid]) { to.forgets ??= {}; to.forgets[sid] = [...new Set([...(to.forgets[sid] || []), ...from.forgets[sid]])].sort(); }
+  return copy;
+}

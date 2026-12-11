@@ -10,7 +10,7 @@
   - Pour que Claude publie lui-même, l'application Claude doit être installée sur le compte GitHub avec accès au dépôt Eval ; sinon livraison par zip.
 - **Technique** : JS vanilla (modules ES), sans framework ni build. Stockage IndexedDB, service worker `sw.js`.
 - **Tests** :
-  - `node --test tests/*.test.mjs` (175 tests) ;
+  - `node --test tests/*.test.mjs` (201 tests) ;
   - e2e Playwright `node tests/e2eN.mjs` (N = vide, 2 à 19), après `npm run serve` à la racine ;
   - si Playwright est installé globalement : `NODE_PATH=<node_modules global> node tests/e2e15.mjs`.
 
@@ -184,6 +184,18 @@
 - Accueil : `syncWarn()` / `syncStaleDays()` (home.js) d'après la méta `lastSync` (posée par le moteur après une synchro réussie).
 - Compatibilité : `tools/fixture.mjs <url> <fichier>` fabrique une sauvegarde fictive (classe, appel, oublis, équipes, évaluation remplie) avec le code servi ; `tests/compat.test.mjs` relit chaque `tests/fixtures/sauvegarde-*.json` (import + réparations du démarrage) et vérifie que rien ne manque. `SCHEMA_VERSION` reste 1 : à augmenter au premier vrai changement de format de la 3.0, avec la conversion.
 - Tests : 197 unitaires ; e2e `tests/e2e291.mjs` (lancer `node tools/essai.mjs` avant, `--retirer` après).
+
+## 3 quattuordecies. Ajouts de la 3.0
+- **Charte** (style.css, bloc `/* ===== 3.0 ===== */`) : `--accent #5fa3bb`, `--ciel`, `--sable`, `--terre(-claire)`, `--zebre`, `--signal`, `--absent` ; tailles `--t-petit 13`, `--t-texte 16`, `--t-bloc 18`, `--t-ecran 22`, `--t-grand 34`, `--tap-cours 48`. Les `.insttabs` ont l'allure des onglets segmentés.
+- **Séance du jour** (todayView.js) : `rollOpen = !T.rollDone && !T.rollFolded` ; panneau `.tdroll` ou résumé `.tdsum`. `draftDialog(cls)` exporté, appelé par ⋮ › Notes de séance.
+- **Appel dans les outils** : `dayTag(cls, sid)` (badges.js) → `span.daytag.absent|inapte` ; tournoiView `fillFromSet` retire les absents ; strategieView lignes `dayoff`. Rotation, Défi, Mario Kart, Duathlon : pas de liste d'élèves, rien à relier.
+- **Évaluation** (evalView.js) : `scaleNote(comps)` ; classes de ligne `dayoff` et `cur` ; `.sheet .obsrow { padding: 0 }`.
+- **Fin de séance** : `endSession(…, tools)` → `entry.tools`, `se.toolsUsed`, `cls.today.open = []` ; `toolsUsedToday(cls)` (lastUsed du jour). drag.js `selCount`, `selectChip` ; Équipes en `multi: true`.
+- **Homonymes** (schema.js) : `fmtInitial` (« Be »), `studentLabel` ; `disambiguate(list)` donne 2 lettres du nom aux homonymes. pronote.js : `splitFull` garde `last` le temps de `disambiguate`, puis le supprime ; `splitName` (exporté) ne le renvoie jamais. classEditor : initiale jusqu'à 2 lettres, doublon = même libellé complet.
+- **Changer de classe** : `moveStudentToClass(from, to, sid)` (classes.js) : même id, `active: false` + `movedTo` dans l'ancienne, oublis copiés. Bouton `share` « Changer de classe » (classEditor), annulable 8 s. `offerRunningEvals(cls, s)` : toast « l'ajouter aussi aux évaluations en cours (N) ? » → `addStudentToEvaluation`.
+- **Fiche élève** : `studentFile(cls, sid)` (logic/fiche.js, nouveau, dans ASSETS) → appel (journal), oublis, rôles (`badgesOf`), parcours Tables / Rings (`overview`), tournois (`palmares`). Affiché en tête de `studentSummaryDialog` (« Fiche de l'élève · … »).
+- **Par compétence** : `byCompetence(ev)` (results.js) ; `compPanel` dans l'onglet Résultats (suiviView.js), sur la dernière évaluation de l'activité (`activityEvals`) ; boutons `.lvcount`.
+- Tests : 201 unitaires (`tests/v30.test.mjs`, homonymes dans v21) ; e2e `tests/e2e30.mjs`. Format des données inchangé (`SCHEMA_VERSION` 1) : seuls des champs facultatifs s'ajoutent (`movedTo`, `leftAt`, `entry.tools`, `se.toolsUsed`).
 
 ## 4. Outils (v2.0)
 - **Pour toutes les activités** : Évaluation, Chronomètre, Équipes, Tournoi, Interclasses, Rotation d'ateliers, Certificat de rôle.

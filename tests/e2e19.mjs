@@ -60,6 +60,7 @@ await page.click('.seapin'); await page.click('.dlg >> text=Aujourd\'hui'); awai
 let c = await cls(ids.c);
 assert.ok((c.today?.tools || []).some((x) => x.type === 'kabaddi' && x.iid), 'partie ajoutée à aujourd\'hui');
 await go('classPage', { id: ids.c, tab: 'today' }); await page.waitForSelector('.tdgrid, .today');
+await page.click('.tdroll >> text=Appel fait'); 
 assert.ok(await page.locator('text=Kabaddi').count());
 log('📌 « Ajouter à la séance » : la partie de Kabaddi est dans la Séance du jour');
 

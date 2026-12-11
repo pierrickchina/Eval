@@ -61,7 +61,7 @@ for (const [w, hgt, tag] of sizes) {
     // 2.9.1 : une évaluation remplie (Handball), pour capturer l'écran Évaluation
     const EV = await import('./js/logic/evaluation.js'); const SC = await import('./js/logic/scoring.js');
     const model = r.list('models').find((m) => m.levels?.['4e']);
-    const ev = EV.createEvaluation({ cls: c, model, date: '2026-12-01' }); ev.actId = hb.id;
+    const ev = EV.createEvaluation({ cls: c, model, date: '2026-12-01' }); ev.activityId = hb.id;
     ev.students.slice(0, 14).forEach((s, i) => ev.model.competences.forEach((k, j) => { SC.setScore(ev, s.id, k.id, (k.max * ((i + j) % 4)) / 3); if ((i + j) % 3) SC.validateCell(ev, s.id, k.id, true); }));
     await r.save('evaluations', ev); window.__evId = ev.id;
     const AS = await import('./js/logic/as.js');
@@ -85,7 +85,7 @@ for (const [w, hgt, tag] of sizes) {
   const A = (act, more = {}) => ({ from: 'classPage', classId: ids.c, scope: 'act', actId: ids[act], ...more });
   const routes = [
     ['home', {}], ['home-outils', {}, async () => page.click('.seg button:has-text("Outils")')],
-    ['classe', ['classPage', { id: ids.c }]], ['classe-today', ['classPage', { id: ids.c, tab: 'today' }]], ['classe-results', ['classPage', { id: ids.c, tab: 'results' }]],
+    ['classe', ['classPage', { id: ids.c }]], ['classe-today', ['classPage', { id: ids.c, tab: 'today' }]], ['classe-today-cours', ['classPage', { id: ids.c, tab: 'today' }], async () => { await page.click('.tdroll >> text=Appel fait'); }], ['classe-results', ['classPage', { id: ids.c, tab: 'results' }]],
     ['classe-forgets', ['classPage', { id: ids.c, tab: 'forgets' }]], ['classe-notes', ['classPage', { id: ids.c, tab: 'notes' }]],
     ['tournoi-liste', ['tournoi', A('hb')]], ['tournoi-jeu', ['tournoi', A('hb', { tid: ids.tn })]], ['tournoi-libre', ['tournoi', { from: 'home', scope: 'free' }]],
     ['tournoi-libre-jeu', ['tournoi', { from: 'home', scope: 'free', tid: ids.ft }]],
@@ -101,7 +101,7 @@ for (const [w, hgt, tag] of sizes) {
     ['terrains', ['terrains', A('bd')]], ['raquettes', ['raquettes', A('bd')]], ['volant', ['volant', A('bd')]], ['defi', ['defi', A('ct')]], ['defi-play', ['defi', A('ct')], async () => { await page.click('button:has-text("Nouveau défi")'); await page.locator('.dfin').first().fill('120'); await page.locator('.dfin').first().blur(); await page.locator('.dfin').nth(1).fill('80'); await page.locator('.dfin').nth(1).blur(); }], ['vma-allures', ['vma', { from: 'home', scope: 'free', tab: 'allures' }]], ['ct-seance', ['circuit', { from: 'home', scope: 'free', tab: 'seance' }]], ['ct-conseils', ['circuit', { from: 'home', scope: 'free', tab: 'conseils' }]], ['ct-circuits', ['circuit', { from: 'home', scope: 'free', tab: 'circuits' }]], ['ct-coach', ['circuit', A('ct', { tab: 'seance' })], async () => { await page.click('text=À remplir'); await page.locator('.ctfill select').first().selectOption({ index: 1 }); await page.click('button:has-text("Vérifier")'); }], ['ct-chrono-circ', ['circuit', A('ct')], async () => { await page.locator('.ctpicker').selectOption({ index: 1 }); }],
     ['as-appel', ['classPage', { id: ids.as, tab: 'appel' }]], ['dlg-as-inscrit', ['classPage', { id: ids.as, tab: 'inscrits' }], async () => { await page.click('button:has-text("Ajouter un élève")'); }], ['dlg-as-appel', ['classPage', { id: ids.as, tab: 'appel' }], async () => { await page.click('.asappelbar .btn'); }], ['as-inscrits', ['classPage', { id: ids.as, tab: 'inscrits' }]], ['as-compet', ['classPage', { id: ids.as, tab: 'competitions' }]], ['as-hub', ['classPage', { id: ids.as, tab: 'hub' }]],
     ['strategie', ['strategie', A('tt')]], ['strat-ex', ['strategie', A('tt', { tab: 'exemples' })]], ['strat-fiche', ['strategie', A('tt', { tab: 'fiche' })]], ['strat-donnees', ['strategie', A('tt', { tab: 'donnees' })], async () => { await page.locator('.stselect').first().selectOption({ index: 2 }); await page.locator('.stplus').first().click(); }], ['classedit', ['classEdit', { id: ids.c, from: 'classPage' }]], ['reglages-modeles', ['settings', { tab: 'models' }]], ['as-team', ['classPage', { id: ids.as, tab: 'competitions' }], async () => { await page.click('button:has-text("Nouvelle équipe")'); for (const n of [0, 1, 2]) await page.locator('.aspoolbtn').first().click(); }], ['quiz', ['circuit', { from: 'home', scope: 'free', tab: 'conseils' }], async () => { await page.click('button:has-text("Vote de la classe")'); await page.click('.ctqcount.v .ctqbig'); await page.click('.dlg-foot >> text=Réponse'); }],
-    ['evaluation', ['eval', { id: ids.ev }]],
+    ['evaluation', ['eval', { id: ids.ev }]], ['evaluation-saisie', ['eval', { id: ids.ev }], async () => { await page.locator('table.grid tbody tr').nth(2).locator('td.cell').nth(1).click(); }],
     ['reglages', ['settings', {}]], ['reglages-presets', ['settings', { tab: 'presets' }]], ['reglages-general', ['settings', { tab: 'general' }]], ['reglages-classes', ['settings', { tab: 'classes' }]],
   ];
   for (const [name, target, act] of routes) {

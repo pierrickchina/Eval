@@ -5,7 +5,7 @@ import { toolScreen, toolMenu, sessionCards, seg } from './kit.js';
 import { h, btn, iconBtn, toast, download, confirmDialog } from './dom.js';
 import { studentTotals } from '../logic/scoring.js';
 import { hubTab, repairActivities, newActivityDialog, addEvaluation } from './carnet.js';
-import { todayTab } from './todayView.js';
+import { todayTab, draftDialog } from './todayView.js';
 import * as TD from '../logic/today.js';
 import { classSheets, shareXlsx, asSheets } from './exports.js';
 import { asLogo, asAppelTab, asListTab, asTeamsTab } from './asView.js';
@@ -95,7 +95,7 @@ function classMenu(cls, tab) {
   const items = {
     hub: [{ label: 'Modifier la classe et ses élèves…', onClick: () => go('classEdit', { id: cls.id, from: 'classPage' }) },
       { label: 'Exporter (tableur) : notes et résultats', onClick: () => xlsx(`PEPS ${cls.name}`, classSheets(cls)) }],
-    today: [{ label: 'Tout le monde présent (refaire l\'appel)', onClick: async () => {
+    today: [{ label: 'Notes de séance…', onClick: () => draftDialog(cls) }, { label: 'Tout le monde présent (refaire l\'appel)', onClick: async () => {
       if (!(await confirmDialog('Remettre tous les élèves « présent » pour aujourd\'hui ?', 'Remettre'))) return;
       const T = TD.todayOf(cls); const keep = T.status; T.status = {}; await app.repo.save('classes', cls); render();
       toast('Appel remis à zéro.', { action: 'Annuler', ms: 8000, onAction: async () => { TD.todayOf(cls).status = keep; await app.repo.save('classes', cls); render(); } });
@@ -154,7 +154,7 @@ function notesTable(cls, forPrint = false) {
     h('th', { class: 'totalh' }, h('div', { class: 'cn' }, 'Moyenne'), h('div', { class: 'cm' }, '/20')));
   const rows = data.rows.map((r) => h('tr', { class: r.former ? 'inactive' : '' },
     h('th', { class: 'sticky l', scope: 'row' }, forPrint ? studentLabel(r.student) + (r.former ? ' (parti)' : '')
-      : h('div', { class: 'namecell' }, h('button', { type: 'button', class: 'nm', title: 'Résumé de l\'année', onClick: () => studentSummaryDialog(r.student.id, data.evals.at(-1)) },
+      : h('div', { class: 'namecell' }, h('button', { type: 'button', class: 'nm', title: 'Fiche de l\'élève', onClick: () => studentSummaryDialog(r.student.id, data.evals.at(-1)) },
         studentLabel(r.student), r.former ? h('span', { class: 'tag' }, 'parti') : null))),
     r.cells.map((c) => { const x = cellText(c); return h('td', { class: `ncell ${x.cls}` }, x.t); }),
     h('td', { class: 'total' }, r.mean != null ? h('b', null, fmt(r.mean, 2)) : '–')));

@@ -38,7 +38,7 @@ for (const f of files) {
     const oldEv = old.evaluations[0];
     assert.deepEqual(ev.results, oldEv.results, 'résultats de l\'évaluation');
     assert.deepEqual(ev.status, oldEv.status, 'statuts (absent…)');
-    assert.equal(ev.actId, cls.activities[0].id, 'évaluation rangée dans son activité');
+    assert.ok(cls.activities.some((a) => a.id === ev.activityId), 'évaluation rangée dans une activité de la classe');
     for (const s of ev.students) {
       const t = studentTotals(ev, s.id);
       if (t.filled) assert.ok(Number.isFinite(t.final ?? t.points), `note calculable pour ${s.first}`);

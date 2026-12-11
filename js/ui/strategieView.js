@@ -7,6 +7,7 @@ import { h, btn, openDialog, confirmDialog } from './dom.js';
 import { printNode } from './printView.js';
 import { collator } from '../util.js';
 import { studentLabel } from '../data/schema.js';
+import { dayTag } from './badges.js';
 import { activitiesOf, touchTool } from '../logic/activities.js';
 import { toolScreen, toolMenu } from './kit.js';
 import { shareXlsx } from './exports.js';
@@ -61,8 +62,8 @@ registerView('strategie', (r) => {
     const vals = D.v[s.id] || {};
     const forts = ST.pointsForts(vals);
     const two = D.faible2[s.id] || D.show2?.[s.id];
-    return h('tr', null,
-      h('td', null, h('span', { class: 'stnamestatic' }, studentLabel(s))),
+    return h('tr', { class: dayTag(c.cls, s.id) ? 'dayoff' : '' }, // 3.0 : absent ou inapte aujourd'hui = ligne grisée, saisie toujours possible
+      h('td', null, h('span', { class: 'stnamestatic' }, studentLabel(s)), dayTag(c.cls, s.id)),
       ST.STRAT.map((x) => h('td', { class: 'stcell' }, h('button', { type: 'button', class: `stval v${vals[x.k] || 0} ${forts.includes(x.k) ? 'top' : ''}`, 'aria-label': `${x.label} : ${vals[x.k] || 'vide'}`,
         onClick: () => apply(() => { D.v[s.id] = { ...vals, [x.k]: ST.nextValue(vals[x.k]) }; if (D.v[s.id][x.k] == null) delete D.v[s.id][x.k]; }) }, vals[x.k] ? String(vals[x.k]) : '·'))),
       h('td', { class: 'stfort' }, forts.length ? forts.map((k) => h('span', { class: 'stpic on', title: ST.stratOf(k).label }, picto(k, 26))) : h('span', { class: 'muted' }, '–')),
@@ -86,7 +87,7 @@ function classRecap(c, print = false) {
     const faibles = faiblesOf(c.D, s.id);
     const empty = !forts.length && !faibles.length;
     return h(print ? 'div' : 'button', { type: print ? null : 'button', class: `strecard ${empty ? 'empty' : ''}`, onClick: print ? null : () => studentDialog(c, s) },
-      h('b', { class: 'strname' }, studentLabel(s)),
+      h('b', { class: 'strname' }, studentLabel(s), print ? null : dayTag(c.cls, s.id)),
       h('div', { class: 'strline fort' }, h('small', null, 'Fort'), forts.length ? forts.map((k) => h('span', { class: 'strpic', title: ST.stratOf(k).label }, picto(k, 30), h('em', null, ST.stratOf(k).label))) : h('span', { class: 'muted' }, '–')),
       h('div', { class: 'strline faible' }, h('small', null, 'Faible'), faibles.length ? faibles.map((k) => h('span', { class: 'strpic', title: ST.stratOf(k).label }, picto(k, 30), h('em', null, ST.stratOf(k).label))) : h('span', { class: 'muted' }, '–')));
   };

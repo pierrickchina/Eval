@@ -66,3 +66,16 @@ export function palmares(act, sid) {
 }
 export const ordinalFr = (n) => (n === 1 ? '1er' : `${n}e`);
 export { standings };
+
+/** 3.0 · Vue par compétence d'une évaluation : pour chaque compétence, les élèves (présents) à chaque niveau. */
+export function byCompetence(ev) {
+  return (ev.model?.competences || []).map((comp) => {
+    const by = { na: [], ec: [], ac: [], de: [] };
+    for (const s of ev.students || []) {
+      if ((ev.status?.[s.id] || 'present') !== 'present') continue;
+      const cell = ev.results?.[s.id]?.[comp.id];
+      if (cell?.score != null && by[cell.level]) by[cell.level].push(s.id);
+    }
+    return { comp, by };
+  });
+}

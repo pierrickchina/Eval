@@ -25,6 +25,18 @@ L'installation en PWA, le mode hors connexion et la connexion Google exigent une
 
 Netlify, Cloudflare Pages ou tout hébergement statique HTTPS conviennent aussi.
 
+### Nouveautés de la version 3.0 (Séance du jour en deux temps, fiche de l'élève, classes)
+- **Charte** : couleurs ciel / sable / terre, 5 tailles de texte, onglets d'outil en onglets segmentés (variables `--t-*`, `--ciel`… dans `:root`).
+- **Séance du jour en deux temps** : l'appel en grand, « Appel fait » ou « Replier » le range en une ligne (« 22 présents · absents : … »), « Modifier l'appel » le rouvre. Les notes de séance passent dans le menu ⋮.
+- **L'appel du jour partout** : ABS / inap dans l'Évaluation (ligne grisée), la Stratégie ; le Tournoi retire les absents.
+- **Évaluation** : lignes alternées, ligne en cours surlignée, « /20 (barème sur 15) » quand le barème n'est pas sur 20, panneau de saisie plus compact (7 élèves visibles au lieu de 5).
+- **Fin de séance** : les outils utilisés sont notés dans le journal et la séance ; les onglets du jour sont rangés.
+- **Équipes** : « Sélectionner plusieurs élèves » (menu d'un élève) pour en déplacer plusieurs d'un coup.
+- **Classes** : homonymes « Ali Be. » / « Ali Bo. » (initiale de 2 lettres, automatique à l'import Pronote ; le nom de famille n'est jamais gardé) ; « Changer de classe » (l'élève garde ses notes et ses oublis, ancien élève dans l'autre classe) ; un élève ajouté en cours d'année est proposé pour les évaluations en cours.
+- **Fiche de l'élève** (toucher le prénom) : en plus des notes, l'appel des séances terminées, les oublis, les rôles obtenus, le parcours en Tables / Rings, les tournois. Des faits, aucun texte généré.
+- **Résultats › par compétence** : pour la dernière évaluation de l'activité, combien d'élèves en ✕ ≈ ✓ ★ par compétence ; toucher un nombre affiche les prénoms.
+- Mode d'emploi d'une page pour les collègues : `MODE-EMPLOI.md`.
+
 ### Nouveautés de la version 2.9.1 (chasubles, alerte de synchro, version d'essai)
 - **Chasubles** : un seul chasuble, à la couleur de l'équipe (tournois, cartes d'équipes) ; l'icône de l'outil Équipes est en 2 couleurs (un chasuble vide, un plein).
 - **Alerte de synchro** : Google Drive connecté mais pas de synchro réussie depuis 7 jours → bandeau sur l'accueil, toucher pour synchroniser.
@@ -314,7 +326,7 @@ Le cahier des charges demandait de ne pas trancher en silence. Voici ce qui a é
 
 | # | Sujet | Décision |
 |---|---|---|
-| 1 | **Coefficients** | Le barème *est* la pondération (somme = 20). Le champ « coef. » est conservé comme aide : le bouton *Répartir selon les coefficients* redistribue les 20 points (multiples du pas, somme exacte). |
+| 1 | **Coefficients** | Le barème *est* la pondération. Son total est libre : la note est toujours ramenée sur 20, et l'en-tête l'affiche (« /20 (barème sur 15) »). Le champ « coef. » est conservé comme aide : le bouton *Répartir selon les coefficients* redistribue les 20 points (multiples du pas, somme exacte). |
 | 2 | **Niveau → note** | (v1.1) Non acquis 0–30 % (proposé 0), En cours 30–50 % (proposé = moitié du barème, non modifiable), Acquis 55–90 % (proposé 80 %), Dépassé 90–100 % (proposé 100 %). Arrondi au pas. Une note saisie à la main recalcule le niveau. |
 | 3 | **Pas des notes** | Demi-point par défaut ; 0,25 ou 1 dans *Réglages › Notation* (s'applique aux nouvelles évaluations). |
 | 4 | **Cellules** | Couleur = niveau (avec symbole ✕ ≈ ✓ ★). Vide / grisé (non validé) / noir (validé). |
@@ -338,7 +350,7 @@ Le cahier des charges demandait de ne pas trancher en silence. Voici ce qui a é
 ## 5. Tests
 
 ```bash
-node --test tests/*.test.mjs                               # 175 tests : calculs, synchro, import, équipes (mixité), tournois, bibliothèque, tables, temps…
+node --test tests/*.test.mjs                               # 201 tests : calculs, synchro, import, équipes (mixité), tournois, bibliothèque, tables, temps…
 npm run serve &                                           # puis, avec Playwright installé :
 node tests/e2e.mjs        # parcours complet dans Chromium, y compris rechargement HORS CONNEXION
 node tests/e2e2.mjs       # import xlsx/csv, élèves arrivés/partis, conflit Drive, restauration JSON

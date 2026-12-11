@@ -54,8 +54,8 @@ assert.match(await page.textContent(`.tdst[data-sid="${ids.s[1]}"]`), /Inapte/);
 await page.click(`.tdst[data-sid="${ids.s[1]}"] .tduntil`); await page.click('.dlg >> text=2 semaines'); await page.click('.dlg >> text=Enregistrer');
 await page.waitForFunction((sid) => /jusqu'au \d/.test(document.querySelector(`.tdst[data-sid="${sid}"]`)?.textContent || ''), ids.s[1]);
 assert.ok((await cls(ids.c)).inaptes[ids.s[1]], 'inaptitude longue enregistrée');
-await page.fill('[data-fid="draft-next"]', 'Plus de passes avant de tirer');
-await page.waitForTimeout(50); await page.clock.runFor(800);
+await page.locator('.topbar > .iconbtn.boxed').last().click(); await page.click('.popmenu >> text=Notes de séance'); // 3.0 : brouillon dans ⋮
+await page.locator('.dlg textarea').nth(1).fill('Plus de passes avant de tirer'); await page.click('.dlg >> text=Enregistrer');
 await page.click('.tdend'); await page.waitForSelector('.dlg');
 assert.match(await page.textContent('.dlg'), /6 présents · 1 absent · 1 inapte/);
 await page.click('.dlg >> text=Terminer la séance');

@@ -37,7 +37,7 @@ const data = await page.evaluate(async () => {
   // Une évaluation remplie avec une grille de la bibliothèque (5e)
   const model = r.list('models').find((m) => m.levels?.['5e']);
   const ev = EV.createEvaluation({ cls, model, date: '2026-12-01' });
-  ev.actId = act.id;
+  ev.activityId = act.id;
   ev.students.forEach((s, i) => ev.model.competences.forEach((c, j) => {
     if (i === 6) return; // une ligne vide
     SC.setScore(ev, s.id, c.id, (c.max * ((i + j) % 4)) / 3, 5);

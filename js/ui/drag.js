@@ -4,6 +4,9 @@ import { h, icon } from './dom.js';
 // glisser un élève sélectionné emmène toute la sélection. La sélection survit aux re-rendus de l'écran.
 const SEL = new Set();
 let selRoute = null;
+/** 3.0 : nombre d'élèves sélectionnés, et sélection d'un élève depuis un menu (Équipes). */
+export const selCount = () => SEL.size;
+export const selectChip = (id) => SEL.add(id);
 export function attachDrag(root, onDrop, onTap, { chip = '.schip', key = 'sid', multi = false } = {}) {
   if (multi) {
     const rk = location.hash + (window.__app?.route?.name || '');
