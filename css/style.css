@@ -2482,3 +2482,10 @@ body.essai #app { height: calc(100dvh - 22px); }
 .insttabt { min-height: 38px; font-weight: 700; }
 .insttabx { height: 38px; border-radius: 0 9px 9px 0; }
 .seg > button.on { font-weight: 700; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+/* Séance du jour en deux temps : appel en grand, puis une ligne d'appel */
+.tdroll .tdphead h3 { font-size: var(--t-bloc); margin: 0; }
+.tdrollfoot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 4px; }
+.tdrollfoot .btn, .tdsum .btn { min-height: var(--tap-cours); }
+.tdsum { margin: 0; padding: 10px 16px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.tdsumbig { font-size: var(--t-bloc); }
+.tdsumwho { flex: 1; min-width: 200px; color: var(--muted); }

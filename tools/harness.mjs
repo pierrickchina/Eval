@@ -85,7 +85,7 @@ for (const [w, hgt, tag] of sizes) {
   const A = (act, more = {}) => ({ from: 'classPage', classId: ids.c, scope: 'act', actId: ids[act], ...more });
   const routes = [
     ['home', {}], ['home-outils', {}, async () => page.click('.seg button:has-text("Outils")')],
-    ['classe', ['classPage', { id: ids.c }]], ['classe-today', ['classPage', { id: ids.c, tab: 'today' }]], ['classe-results', ['classPage', { id: ids.c, tab: 'results' }]],
+    ['classe', ['classPage', { id: ids.c }]], ['classe-today', ['classPage', { id: ids.c, tab: 'today' }]], ['classe-today-cours', ['classPage', { id: ids.c, tab: 'today' }], async () => { await page.click('.tdroll >> text=Appel fait'); }], ['classe-results', ['classPage', { id: ids.c, tab: 'results' }]],
     ['classe-forgets', ['classPage', { id: ids.c, tab: 'forgets' }]], ['classe-notes', ['classPage', { id: ids.c, tab: 'notes' }]],
     ['tournoi-liste', ['tournoi', A('hb')]], ['tournoi-jeu', ['tournoi', A('hb', { tid: ids.tn })]], ['tournoi-libre', ['tournoi', { from: 'home', scope: 'free' }]],
     ['tournoi-libre-jeu', ['tournoi', { from: 'home', scope: 'free', tid: ids.ft }]],

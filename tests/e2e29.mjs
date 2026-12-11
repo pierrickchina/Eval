@@ -46,6 +46,7 @@ assert.ok(fs <= 14, `compteurs petits (${fs}px)`);
 log('Séance du jour : tirage et chrono en icônes, compteurs discrets');
 
 // 2. Dernières équipes › Refaire avec les présents
+await page.click('.tdroll >> text=Appel fait'); 
 await page.click('button:has-text("Refaire avec les présents")');
 await page.waitForFunction((old) => window.__app.route.name === 'equipes' && window.__app.route.setId && window.__app.route.setId !== old, ids.set);
 const placed = await page.evaluate(([cid, aid, sid]) => { const c = window.__app.repo.get('classes', cid); const a = c.activities.find((x) => x.id === aid); const s = a.equipes.sets.at(-1); return { n: a.equipes.sets.length, teams: s.teams.filter((t) => t.kind === 'team').length, absentPlaced: s.teams.some((t) => t.members.includes(sid)), total: s.teams.reduce((k, t) => k + t.members.length, 0) }; }, [ids.c, ids.hb, ids.absent]);

@@ -5,7 +5,7 @@ import { toolScreen, toolMenu, sessionCards, seg } from './kit.js';
 import { h, btn, iconBtn, toast, download, confirmDialog } from './dom.js';
 import { studentTotals } from '../logic/scoring.js';
 import { hubTab, repairActivities, newActivityDialog, addEvaluation } from './carnet.js';
-import { todayTab } from './todayView.js';
+import { todayTab, draftDialog } from './todayView.js';
 import * as TD from '../logic/today.js';
 import { classSheets, shareXlsx, asSheets } from './exports.js';
 import { asLogo, asAppelTab, asListTab, asTeamsTab } from './asView.js';
@@ -95,7 +95,7 @@ function classMenu(cls, tab) {
   const items = {
     hub: [{ label: 'Modifier la classe et ses élèves…', onClick: () => go('classEdit', { id: cls.id, from: 'classPage' }) },
       { label: 'Exporter (tableur) : notes et résultats', onClick: () => xlsx(`PEPS ${cls.name}`, classSheets(cls)) }],
-    today: [{ label: 'Tout le monde présent (refaire l\'appel)', onClick: async () => {
+    today: [{ label: 'Notes de séance…', onClick: () => draftDialog(cls) }, { label: 'Tout le monde présent (refaire l\'appel)', onClick: async () => {
       if (!(await confirmDialog('Remettre tous les élèves « présent » pour aujourd\'hui ?', 'Remettre'))) return;
       const T = TD.todayOf(cls); const keep = T.status; T.status = {}; await app.repo.save('classes', cls); render();
       toast('Appel remis à zéro.', { action: 'Annuler', ms: 8000, onAction: async () => { TD.todayOf(cls).status = keep; await app.repo.save('classes', cls); render(); } });

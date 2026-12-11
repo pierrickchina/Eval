@@ -4,7 +4,7 @@
 // Les caractéristiques de la classe (points d'appui, vigilances…) ne s'affichent jamais ici.
 import { app, go, render } from '../app.js';
 import { h, btn, icon, iconBtn, toast, openDialog, tintVars, popMenu } from './dom.js';
-import { collator, fmtDate, todayISO, debounce } from '../util.js';
+import { collator, fmtDate, todayISO } from '../util.js';
 import { studentLabel, genderRank } from '../data/schema.js';
 import { planBadges } from './badges.js';
 import { activitiesOf, TOOLS, toolColor, toolLabel, toolFits, hasTool, touchTool } from '../logic/activities.js';
@@ -49,6 +49,8 @@ function foldPanel(k, title, { cls = '', extra = null, body, mini = null }) {
 }
 
 export function todayTab(cls) {
+  const allPresent = () => { const T0 = TD.todayOf(cls); const snap = { ...T0.status }; T0.status = {}; app.repo.save('classes', cls); render();
+    toast('Tout le monde est présent aujourd\'hui (les inaptitudes longues restent).', { action: 'Annuler', ms: 8000, onAction: () => { T0.status = snap; app.repo.save('classes', cls); render(); } }); };
   const byName = (a, b) => collator.compare(studentLabel(a), studentLabel(b));
   const withGender = cls.students.some((s) => s.gender);
   const students = cls.students.filter((s) => s.active !== false).sort(D.sort === 'gender' && withGender ? (a, b) => genderRank(a.gender) - genderRank(b.gender) || byName(a, b) : byName);
@@ -109,20 +111,27 @@ export function todayTab(cls) {
       st === 'inapte' ? h('button', { type: 'button', class: 'tduntil', onClick: (e) => { e.stopPropagation(); untilDialog(s); } }, until ? `jusqu'au ${fmtDate(until).replace(/ \d{4}$/, '')}` : 'jusqu\'au…') : null);
   };
   const counts = h('div', { class: 'tdcounts' }, ['present', 'absent', 'inapte'].map((k) => h('span', { class: `tdc ${k}` }, h('b', null, String(c[k])), ` ${TD.TODAY_ST[k]}${c[k] > 1 ? 's' : ''}`)));
-  const list = foldPanel('list', `Élèves (${students.length})`, { cls: 'tdlist',
-    extra: [counts, withGender ? seg([['name', 'A → Z'], ['gender', 'Par genre']], D.sort, (k) => { D.sort = k; render(); }, 'sm') : null],
-    mini: counts,
-    body: [h('div', { class: 'tdhint' }, 'Toucher un prénom : présent → absent → inapte'),
-      h('div', { class: 'tdgrid' }, students.map(tile))] });
+  // 3.0 · Deux temps : d'abord l'appel en grand ; une fois fait (ou replié sans être fait, pour préparer la séance),
+  // il tient en une ligne et les outils de la séance passent en haut. Rien n'est gardé d'un jour à l'autre.
+  const rollOpen = !T.rollDone && !T.rollFolded;
+  const setRoll = (done, foldedNow) => { T.rollDone = done; T.rollFolded = foldedNow; save(); render(); };
+  const list = h('section', { class: 'panel tdpanel tdlist tdroll' },
+    h('div', { class: 'tdphead' }, h('h3', { class: 'grow' }, 'Appel'), counts,
+      withGender ? seg([['name', 'A → Z'], ['gender', 'Par genre']], D.sort, (k) => { D.sort = k; render(); }, 'sm') : null),
+    h('div', { class: 'tdhint' }, 'Appel rapide pour les outils (le vrai appel reste dans Pronote). Toucher un prénom : présent → absent → inapte.'),
+    h('div', { class: 'tdgrid' }, students.map(tile)),
+    h('div', { class: 'tdrollfoot' },
+      c.absent + c.inapte ? btn('Tout le monde présent', { cls: 'soft', onClick: () => allPresent() }) : null,
+      h('span', { class: 'grow' }),
+      btn('Replier', { icon: 'up', onClick: () => setRoll(false, true) }),
+      btn('Appel fait', { icon: 'check', cls: 'primary tdcours', onClick: () => setRoll(true, false) })));
+  const who = (st) => students.filter((s) => TD.statusToday(cls, s.id) === st).map(studentLabel).join(', ');
+  const whoLine = [c.absent ? `Absent${c.absent > 1 ? 's' : ''} : ${who('absent')}` : null, c.inapte ? `Inapte${c.inapte > 1 ? 's' : ''} : ${who('inapte')}` : null].filter(Boolean).join('. ');
+  const summary = h('section', { class: 'panel tdsum' },
+    h('b', { class: 'tdsumbig' }, T.rollDone ? `${c.present} présent${c.present > 1 ? 's' : ''}` : 'Appel pas encore fait'),
+    h('span', { class: 'tdsumwho' }, whoLine || (T.rollDone ? 'Tout le monde est là.' : `${students.length} élèves, tous comptés présents dans les outils.`)),
+    btn(T.rollDone ? 'Modifier l\'appel' : 'Ouvrir l\'appel', { icon: T.rollDone ? 'edit' : 'down', onClick: () => setRoll(false, false) }));
 
-  // ---------- Brouillon ----------
-  T.draft ??= { now: '', next: '' };
-  const saveDraft = debounce(() => save(), 600);
-  const area = (k, ph) => h('textarea', { class: 'tddraft', rows: 3, placeholder: ph, 'data-fid': `draft-${k}`, value: T.draft[k] || '', onInput: (e) => { T.draft[k] = e.target.value; saveDraft(); } });
-  const draftFilled = SQ.isFilled(T.draft.now) || SQ.isFilled(T.draft.next);
-  const draft = foldPanel('draft', 'Brouillon', { cls: 'tddraftp',
-    mini: draftFilled ? h('span', { class: 'tddot', title: 'Le brouillon contient des notes' }) : null,
-    body: [area('now', 'Pendant la séance : ce qui marche, ce qui change…'), area('next', 'Pour la prochaine fois…')] });
 
   // ---------- Tirage ----------
   const pick = () => { const s = TD.draw(cls, students, D.last); if (!s) return toast('Aucun élève présent.'); D.last = s.id; D.shown = s.id; buzz('change'); render(); };
@@ -176,15 +185,25 @@ export function todayTab(cls) {
             h('small', null, [x.label ? toolLabel(x.type) : null, toolStatus(cls, a, x.type), x.fromSeance ? `prévu S${x.fromSeance}` : null].filter(Boolean).join(' · ') || a.name))); }),
       act ? h('button', { type: 'button', class: 'tdtool add', onClick: () => addTodayTool(cls, act) }, icon('plus', 22), h('b', null, 'Outil')) : null) });
   const done = SQ.journalOf(cls).some((j) => j.date === todayISO() && j.actId === (act?.id || null));
-  const allHere = c.absent + c.inapte ? btn('Tout le monde présent', { cls: 'small soft', onClick: () => { const snap = { ...T.status }; T.status = {}; save(); render(); toast('Tout le monde est présent aujourd\'hui (les inaptitudes longues restent).', { action: 'Annuler', ms: 8000, onAction: () => { T.status = snap; save(); render(); } }); } }) : null;
-  // 2.7.1 : élèves en haut ; au centre, outils de la séance et dernières équipes ; à côté, la fiche et le brouillon (en bas) ;
-  // en bas à gauche : Fin de séance, tirage au sort, chrono
+  // 3.0 : appel en grand au début ; ensuite une ligne d'appel, puis outils de la séance et dernières équipes ; à côté, la fiche ;
+  // en bas : Fin de séance (bouton principal une fois l'appel replié), tirage au sort, chrono
   return h('div', { class: 'today td2 grow' },
-    h('div', { class: 'tdmain scroll', 'data-keep': 'td-main' }, list, allHere, h('div', { class: 'tdcenter' }, toolsPanel, teams)),
-    h('aside', { class: 'tdside scroll', 'data-keep': 'td-side' }, fiche, draft),
+    h('div', { class: 'tdmain scroll', 'data-keep': 'td-main' }, rollOpen ? list : [summary, h('div', { class: 'tdcenter' }, toolsPanel, teams)]),
+    h('aside', { class: 'tdside scroll', 'data-keep': 'td-side' }, fiche),
     h('div', { class: 'tdbar' },
-      btn(done ? 'Séance terminée · modifier le bilan' : 'Fin de séance', { icon: 'check', cls: `${done ? '' : 'primary'} tdend`, onClick: () => endDialog(cls, act, students) }),
+      btn(done ? 'Séance terminée · modifier le bilan' : 'Fin de séance', { icon: 'check', cls: `${done || rollOpen ? '' : 'primary'} tdend`, onClick: () => endDialog(cls, act, students) }),
       draw, mini));
+}
+
+/** 3.0 · Notes de séance (l'ancien brouillon) : ouvertes depuis le menu ⋮ de l'onglet ; reprises dans le bilan de Fin de séance. */
+export function draftDialog(cls) {
+  const T = TD.todayOf(cls);
+  T.draft ??= { now: '', next: '' };
+  const v = { ...T.draft };
+  const area = (k, label, ph) => h('label', { class: 'field' }, label, h('textarea', { rows: 4, placeholder: ph, value: v[k] || '', onInput: (e) => { v[k] = e.target.value; } }));
+  openDialog({ title: 'Notes de séance', body: [area('now', 'Pendant la séance', 'Ce qui marche, ce qui change…'), area('next', 'Pour la prochaine fois', '…'),
+    h('p', { class: 'muted small' }, 'Elles sont reprises dans le bilan de « Fin de séance ».')],
+  actions: [{ label: 'Annuler' }, { label: 'Enregistrer', primary: true, onClick: async () => { T.draft = v; await app.repo.save('classes', cls); render(); } }] });
 }
 
 /** 2.9 : nouvelle composition pour aujourd'hui, même nombre d'équipes, avec les seuls élèves présents ; puis l'outil Équipes s'ouvre. */

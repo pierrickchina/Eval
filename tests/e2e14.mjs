@@ -56,7 +56,7 @@ assert.match(await page.textContent(`.tdst[data-sid="${ids.s[0]}"]`), /Absent/);
 assert.match(await page.textContent(`.tdst[data-sid="${ids.s[1]}"]`), /Inapte/);
 assert.match(await page.textContent('.tdcounts'), /6 Présents.*1 Absent.*1 Inapte/);
 for (let i = 0; i < 6; i++) { await page.click('.tdb-draw .iconbtn'); const nm = await page.textContent('.tdb-name'); assert.ok(!/^(Ali|Bea)$/.test(nm.trim()), 'jamais un absent ou un dispensé'); }
-assert.match(await page.textContent('.tdteams'), /Équipe 1/);
+await page.click('.tdroll >> text=Appel fait'); assert.match(await page.textContent('.tdteams'), /Équipe 1/);
 log('séance du jour : présent → absent → dispensé, compteurs, tirage parmi ceux qui pratiquent, dernières équipes');
 
 // 4. Kabaddi : équipes reprises de la séquence, prénoms sur les boutons, absents exclus
