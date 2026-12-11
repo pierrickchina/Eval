@@ -119,7 +119,7 @@ for (let i = 0; i < 3; i++) { const c = page.locator('.ldcard').nth(i); await c.
 // (1er touché = 1er ; le 2e touché parmi les restants = 2e ; le dernier se range seul)
 const ranking = await page.evaluate((ids) => window.__app.repo.get('classes', ids.c3).activities[0].ladders.rings.sessions[0].ranking, ids);
 assert.ok(Object.values(ranking).length === 3 && Object.values(ranking).every((x) => x.length === 3));
-await page.click('.topbar >> text=Terminé');
+await page.click('.topbar >> text=Terminer');
 // inapte : un élève du ring 2 sort, le ring reste à 2
 await page.locator('.ldcard').nth(1).locator('.ldchip').first().click();
 assert.equal(await page.locator('.popmenu').count(), 0, '2.2 : toucher un élève ne fait rien');
