@@ -38,7 +38,7 @@ import { makeSafetyCopy } from './ui/backup.js';
 import { ensureActivities } from './logic/activities.js';
 import { installLibrary, upgradeLibrary, originalOf } from './data/library.js';
 import { defaultLevels } from './data/schema.js';
-import { uid } from './util.js';
+import { uid, ESSAI } from './util.js';
 import { initZoom } from './ui/zoom.js';
 
 // 2.8 · Filet de sécurité : une erreur imprévue est notée et signalée (une fois par minute au plus), l'appli continue
@@ -52,14 +52,16 @@ function oops(e) {
 window.addEventListener('error', (ev) => { if (ev.error) oops(ev.error); }); // les images manquantes n'ont pas d'« error »
 window.addEventListener('unhandledrejection', (ev) => oops(ev.reason));
 
-window.__APP_VERSION = '2.9';
+window.__APP_VERSION = '2.9.1';
 applyDisplay(); // taille du texte / contraste choisis dans les réglages
 const rootEl = document.getElementById('app');
 mount(rootEl);
 initZoom(rootEl); // 2.1 : pincement à deux doigts = taille du contenu de l'écran
 
 async function boot() {
-  const repo = new Repo(createStore('eps-eval'));
+  // 2.9.1 : la version d'essai a sa propre base dans la tablette (même adresse que la vraie, donc nom différent)
+  if (ESSAI) { document.body.classList.add('essai'); rootEl.before(h('div', { class: 'essai-band' }, 'Version d\'essai : données à part, pas de synchro Drive')); }
+  const repo = new Repo(createStore(ESSAI ? 'eps-eval-essai' : 'eps-eval'));
   let lastWriteErr = 0; // 2.8 : enregistrement raté → prévenir (une fois par minute au plus)
   repo.onWriteError = () => { if (Date.now() - lastWriteErr > 60000) { lastWriteErr = Date.now(); toast('Attention : la dernière modification n’a pas pu être enregistrée dans la tablette (mémoire pleine ?). Faites une sauvegarde (Réglages › Sauvegarde).', { ms: 12000 }); } };
   try {

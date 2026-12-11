@@ -79,7 +79,7 @@ registerView('equipes', (r) => {
   const shirts = (set) => {
     const items = set.mode === 'clubs' ? set.clubs.map((c) => c.color) : teamsOnly(set).map((t) => teamColorId(set, t));
     const shown = items.slice(0, 10);
-    return h('span', { class: 'shirts' }, shown.map((id) => { const v = vestOf(id); const sv = icon('teams', 22); sv.setAttribute('fill', v.hex); sv.setAttribute('stroke', v.id === 'sans' ? '#8b90a6' : 'rgba(0,0,0,.45)'); return sv; }),
+    return h('span', { class: 'shirts' }, shown.map((id) => { const v = vestOf(id); const sv = icon('vest', 22); sv.setAttribute('fill', v.hex); sv.setAttribute('stroke', v.id === 'sans' ? '#8b90a6' : 'rgba(0,0,0,.45)'); return sv; }),
       items.length > shown.length ? h('span', { class: 'muted small' }, `+${items.length - shown.length}`) : null);
   };
   // 2.4 : accueil des groupements en cartes (onglets temporaires pour ceux qu'on ouvre)

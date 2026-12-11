@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PEPS 3.0 · Séance du jour (maquette)</title>
+<link rel="stylesheet" href="maquette.css">
+<style>
+  /* Séance du jour : une chose à la fois. Début de cours = l'appel ; ensuite = les outils. */
+  .body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--e3); padding: 0 var(--e3) var(--e3); overflow: auto; align-content: start; }
+  .left { display: grid; gap: var(--e3); align-content: start; }
+  .cardhead { display: flex; align-items: center; gap: var(--e2); margin-bottom: var(--e2); }
+  .cardhead h2 { margin-right: auto; }
+  .hint { font-size: var(--t-petit); color: var(--muted); margin: 0 0 var(--e2); }
+
+  /* Appel en grand */
+  .kids { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--e2); }
+  .kid { min-height: 56px; border: 1px solid #b9dcc0; background: #eef7f0; border-radius: var(--r-bouton); text-align: left; padding: var(--e2) 12px; display: flex; flex-direction: column; justify-content: center; }
+  .kid b { font-size: var(--t-texte); }
+  .kid span { font-size: var(--t-petit); color: var(--ac-ink); font-weight: 600; }
+  .kid.absent { background: var(--absent); border-color: #d9d3c8; }
+  .kid.absent b { color: var(--absent-ink); }
+  .kid.absent span { color: var(--absent-ink); }
+  .kid.inapte { background: #fbeae2; border-color: var(--terre-claire); }
+  .kid.inapte span { color: var(--signal-ink); }
+  .pl { font-style: normal; font-size: 11px; font-weight: 700; border-radius: 6px; padding: 0 5px; margin-left: 4px; background: #e2e6fb; color: #34408f; }
+  .done { margin-top: var(--e3); display: flex; justify-content: flex-end; }
+
+  /* Appel replié */
+  .summary { display: flex; align-items: center; gap: var(--e3); }
+  .summary .big { font-size: var(--t-bloc); font-weight: 650; }
+  .summary .who { color: var(--muted); }
+  .summary .btn { margin-left: auto; }
+
+  /* Outils de la séance en premier */
+  .tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--e2); }
+  .tool { min-height: 112px; border: 1px solid var(--line); background: var(--panel); border-radius: var(--r-carte); text-align: left; padding: var(--e3); display: flex; flex-direction: column; gap: var(--e1); }
+  .tool .ico { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; margin-bottom: var(--e1); }
+  .tool .ico svg { width: 22px; height: 22px; stroke: var(--ink); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .tool b { font-size: var(--t-texte); }
+  .tool span { font-size: var(--t-petit); color: var(--muted); }
+  .tool.add { border-style: dashed; align-items: center; justify-content: center; color: var(--muted); font-weight: 600; }
+  .teams { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e2); }
+  .team { border-radius: var(--r-bouton); padding: var(--e2) 12px; background: var(--soft); border-left: 6px solid; font-size: 15px; }
+  .team b { display: block; margin-bottom: 2px; }
+
+  /* Fiche séance (à droite) */
+  .fiche dl { margin: 0; display: grid; gap: var(--e2); font-size: 15px; }
+  .fiche dt { font-size: var(--t-petit); color: var(--muted); font-weight: 600; }
+  .fiche dd { margin: 0; }
+  .fiche ol { margin: 0; padding-left: 18px; display: grid; gap: var(--e1); font-size: 15px; }
+
+  /* Barre du bas : un seul bouton principal */
+  .bottom { display: flex; align-items: center; gap: var(--e2); padding: var(--e2) var(--e3); background: var(--panel); border-top: 1px solid var(--line); }
+  .bottom .push { margin-left: auto; }
+
+  .etat-cours .only-appel, .etat-appel .only-cours { display: none; }
+
+  @media (max-width: 599px) {
+    .body { grid-template-columns: minmax(0, 1fr); padding: 0 var(--e2) var(--e2); }
+    .kids { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .teams { grid-template-columns: minmax(0, 1fr); }
+    .bar { overflow-x: auto; padding: var(--e2); }
+    .summary { flex-wrap: wrap; }
+    .summary .who { width: 100%; order: 3; }
+    .fiche { display: none; }
+    .bottom .lbl { display: none; }
+    .ficheBtn { display: inline-flex !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <button class="ib" data-i="menu" aria-label="Menu"></button>
+    <button class="ib" data-i="back" aria-label="Retour"></button>
+    <svg class="clsicon" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#e2ecfb"/><path d="M15 12L27 34H3z" fill="#9fb2ef"/><path d="M25 17l12 17H16z" fill="#4f86d6"/></svg>
+    <div class="ttl"><h1>4e A</h1><div class="sub">Handball, séance 1 sur 6</div></div>
+    <span class="dot" title="Synchronisé"></span>
+    <button class="btn ficheBtn" style="display:none">Fiche</button>
+    <button class="ib boxed" data-i="more" aria-label="Plus d'actions"></button>
+  </header>
+
+  <div class="bar">
+    <div class="tabs"><button>Carnet de bord</button><button class="on">Séance du jour</button><button>Évaluation</button><button>Notes</button><button>Résultats</button><button>Oublis</button></div>
+  </div>
+
+  <main class="body">
+    <div class="left">
+      <!-- Début de cours : l'appel en grand -->
+      <section class="card only-appel">
+        <div class="cardhead">
+          <h2>Appel</h2>
+          <span class="tag ok" id="nP"></span><span class="tag absent" id="nA"></span><span class="tag inapte" id="nI"></span>
+          <button class="btn"><span data-i="up"></span>Replier</button>
+        </div>
+        <p class="hint">Appel rapide pour les outils (le vrai appel reste dans Pronote). Toucher un prénom : présent, absent, inapte.</p>
+        <div class="kids" id="kids"></div>
+        <div class="done"><button class="btn primary cours"><span data-i="check"></span>Appel fait</button></div>
+      </section>
+
+      <!-- En cours : l'appel tient en une ligne, les outils passent en haut -->
+      <section class="card only-cours summary">
+        <span class="big" id="sum"></span>
+        <span class="who" id="who"></span>
+        <button class="btn" id="sumBtn"><span data-i="edit"></span>Modifier l'appel</button>
+      </section>
+
+      <section class="card only-cours">
+        <div class="cardhead"><h2>Outils de la séance</h2></div>
+        <div class="tools">
+          <button class="tool"><span class="ico" style="background:#d6ead8" data-i="table"></span><b>Tables</b><span>Séance du 11 déc., 22 joueurs</span></button>
+          <button class="tool"><span class="ico" style="background:#f7d9c6" data-i="vest"></span><b>Équipes</b><span>Leçon 1, 6 équipes</span></button>
+          <button class="tool"><span class="ico" style="background:#f6e8b8" data-i="timer"></span><b>Chronomètre</b><span>2 panneaux</span></button>
+          <button class="tool add"><span data-i="plus" class="ib"></span>Ajouter un outil</button>
+        </div>
+      </section>
+
+      <section class="card only-cours">
+        <div class="cardhead"><h2>Dernières équipes</h2><button class="btn">Refaire avec les présents</button></div>
+        <div class="teams">
+          <div class="team" style="border-color:#e05a4f"><b>Rouges</b>Bea B., Cam B., Dan B., Eli B.</div>
+          <div class="team" style="border-color:#3d8fd6"><b>Bleus</b>Fay B., Gus B., Hoa B., Ines B.</div>
+          <div class="team" style="border-color:#2e9e5b"><b>Verts</b>Jul B., Kim B., Leo B., Mia B.</div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="card fiche">
+      <div class="cardhead"><h2>Séance 1</h2><button class="ib" data-i="edit" aria-label="Préparer"></button></div>
+      <dl>
+        <div><dt>Objectif</dt><dd>Conserver le ballon en progressant</dd></div>
+        <div><dt>Situation clé</dt><dd>Match 4 contre 4 et 2 jokers</dd></div>
+        <div><dt>Critère de réussite</dt><dd>3 buts sur 5 possessions</dd></div>
+        <div><dt>Déroulé</dt><dd><ol><li>5 min : accueil, sécurité</li><li>10 min : passes par 3</li><li>20 min : match 4 c 4</li></ol></dd></div>
+      </dl>
+    </aside>
+  </main>
+
+  <footer class="bottom">
+    <button class="btn cours"><span data-i="shuffle"></span><span class="lbl">Tirer au sort</span></button>
+    <button class="btn cours"><span data-i="timer"></span><span class="lbl">Chrono</span></button>
+    <button class="btn cours push" id="fin"><span data-i="flag"></span>Fin de séance</button>
+  </footer>
+</div>
+
+<script>
+  // Données fictives : prénom + initiale seulement
+  const N = ['Ali', 'Bea', 'Cam', 'Dan', 'Eli', 'Fay', 'Gus', 'Hoa', 'Ines', 'Jul', 'Kim', 'Leo', 'Mia', 'Noa', 'Oscar', 'Paz', 'Quentin', 'Rose', 'Sami', 'Tess', 'Ugo', 'Vera', 'Wael', 'Yasmine', 'Zoe', 'Adam', 'Lina', 'Nils'];
+  const ST = { 0: 'absent', 13: 'absent', 5: 'inapte' };
+  const PL = { 2: 'PAP', 5: 'PAI' };
+  document.getElementById('kids').innerHTML = N.map((f, i) => {
+    const s = ST[i] || 'present';
+    return `<button class="kid ${s}"><b>${f} B.${PL[i] ? `<i class="pl">${PL[i]}</i>` : ''}</b><span>${{ present: 'Présent', absent: 'Absent', inapte: 'Inapte' }[s]}</span></button>`;
+  }).join('');
+  const a = Object.values(ST).filter((s) => s === 'absent').length, ina = Object.values(ST).filter((s) => s === 'inapte').length;
+  document.getElementById('nP').textContent = `${N.length - a - ina} présents`;
+  document.getElementById('nA').textContent = `${a} absents`;
+  document.getElementById('nI').textContent = `${ina} inapte`;
+  document.getElementById('sum').textContent = `${N.length - a - ina} présents`;
+  document.getElementById('who').textContent = 'Absents : Ali B., Noa B. Inapte : Fay B.';
+  // 3 états : appel (début de cours), cours (appel fait), prepa (appel replié sans être fait)
+  const etat = new URLSearchParams(location.search).get('etat') || 'appel';
+  const cours = etat !== 'appel';
+  if (etat === 'prepa') {
+    document.getElementById('sum').textContent = 'Appel pas encore fait';
+    document.getElementById('who').textContent = '28 élèves, tous comptés présents dans les outils';
+    document.getElementById('sumBtn').innerHTML = '<span data-i="up"></span>Ouvrir l\'appel';
+  }
+  document.body.classList.add(cours ? 'etat-cours' : 'etat-appel');
+  if (cours) document.getElementById('fin').classList.add('primary');
+
+</script>
+<script src="icones.js"></script>
+</body>
+</html>

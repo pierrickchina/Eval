@@ -1,4 +1,4 @@
-# PEPS — document de passation (version 2.8, 10 décembre 2026)
+# PEPS — document de passation (version 2.9.1, 11 décembre 2026)
 
 Passage du développement de claude.ai (conversation du projet « EPS ») vers **Claude Code**.
 À lire avec `CLAUDE.md` (consignes courtes, lues automatiquement) et `FICHE-REPRISE.md` (détail technique par version).
@@ -183,6 +183,12 @@ Tout ce qui suit est en ligne et couvert par les tests automatiques (sauf mentio
 - **Espace commun de l'équipe EPS** (`js/sync/team.js`) : **à régler par lui** dans Google Cloud (projet PEPS) : activer l'**API Google Picker**, créer une **clé d'API** limitée au site `https://pierrickchina.github.io/*` et à l'API Picker, clé intégrée dans `DEFAULT_PICKER_KEY` le 10/12 (remplaçable dans Réglages › Sauvegarde). Il crée l'espace, invite ses collègues ; eux font « Rejoindre » et choisissent les 2 fichiers.
 - **À vérifier sur ses appareils** : le Sheet « PEPS Appels AS » refait après une synchro (mise à jour d'un Google Sheet par un CSV : non testable hors de son compte) ; l'ancre sous le doigt sur la tablette.
 - **Laissé pour plus tard** : la refonte complète de la Séance du jour (maquette refusée pour l'instant).
+
+### 5.0 septies Fait en 2.9.1 (préparation de la 3.0) — à vérifier par lui
+- Démarche 3.0 : `AUDIT-2.9.md`, `BENCHMARK-3.0.md`, `maquettes-3.0/` (validées), `PROPOSITIONS-3.0.md`, `DOSSIER-3.0.md` (feuille de route). **Sa décision (11/12)** : deux livraisons, 2.9.1 puis la 3.0 d'un coup, essayée d'abord dans la version d'essai.
+- Chasubles, alerte de synchro à 7 jours, version d'essai, sauvegardes figées : voir README.
+- **À vérifier sur ses appareils** : les chasubles dans un tournoi ; l'alerte n'apparaît pas tant que Drive synchronise.
+- **Prochaine étape : la 3.0** (lots 2 à 8 du dossier : charte, Séance du jour, Évaluation, appel dans tous les outils, Fin de séance, classes, fiche élève, vue par compétence, documents dont le barème libre ramené sur 20, mode d'emploi, fiche RGPD si confirmée).
 
 ### 5.0 ter Pour la suite
 - Réglages modifiables en cours pour les outils qui ne l'ont pas encore (vérifier outil par outil).

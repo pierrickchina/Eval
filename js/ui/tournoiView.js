@@ -76,7 +76,7 @@ const tinyName = (t, id) => nameOf(t, id).replace(/ · Équipe (\d+)$/, ' · É$
 const dot = (hex) => h('i', { class: 'tdot', style: { background: hex } });
 /** Arbitre bien visible : sifflet, maillot à sa couleur, nom de l'équipe. */
 const refPill = (t, id, cls = '') => { const v = vest(t, id); return h('span', { class: `refpill ${cls}`, style: { '--ref': v.hex }, title: `Arbitre : ${nameOf(t, id)}` }, icon('whistle', 16), shirtIcon(v.id), h('b', null, tinyName(t, id))); };
-const shirtIcon = (id) => { const v = vestOf(id); const sv = icon('teams', 20); sv.setAttribute('fill', v.hex); sv.setAttribute('stroke', v.id === 'sans' ? '#8b90a6' : 'rgba(0,0,0,.45)'); return sv; };
+const shirtIcon = (id) => { const v = vestOf(id); const sv = icon('vest', 20); sv.setAttribute('fill', v.hex); sv.setAttribute('stroke', v.id === 'sans' ? '#8b90a6' : 'rgba(0,0,0,.45)'); return sv; };
 const STATE = { setup: 'à lancer', running: 'en cours', done: 'terminé' };
 const statusOf = (t) => (t.matches.length && t.matches.every((m) => m.done) ? 'done' : t.matches.some((m) => m.done || t.live?.[m.court]?.matchId === m.id) ? 'running' : 'setup');
 const ordinal = (n) => (n === 1 ? '1er' : `${n}e`);

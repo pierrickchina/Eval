@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PEPS 3.0 · Évaluation (maquette)</title>
+<link rel="stylesheet" href="maquette.css">
+<style>
+  /* Grille d'évaluation : une seule rangée d'onglets, lignes alternées, ligne en cours, absents du jour signalés */
+  .wrap { flex: 1; min-height: 0; overflow: auto; margin: 0 var(--e3); background: var(--panel); border-radius: var(--r-carte) var(--r-carte) 0 0; box-shadow: var(--ombre); }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+  th, td { height: 46px; border-bottom: 1px solid var(--line); text-align: center; padding: 0 var(--e2); }
+  thead th { position: sticky; top: 0; z-index: 2; background: var(--soft); font-size: 15px; font-weight: 650; height: 50px; }
+  thead th small { display: block; font-size: var(--t-petit); color: var(--muted); font-weight: 600; }
+  th.name, td.name { position: sticky; left: 0; z-index: 1; text-align: left; width: 230px; background: inherit; }
+  thead th.name { z-index: 3; }
+  td.name { font-weight: 600; }
+  tbody tr { background: var(--panel); }
+  tbody tr:nth-child(even) { background: var(--zebre); }
+  tbody tr.cur { background: var(--accent-soft); }
+  tbody tr.cur td.name { box-shadow: inset 4px 0 0 var(--accent); }
+  td.sel { outline: 3px solid var(--accent); outline-offset: -3px; }
+  td .c { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 64px; padding: 4px 10px; border-radius: var(--r-petit); font-weight: 650; }
+  .na { background: var(--na); color: var(--na-ink); } .ec { background: var(--ec); color: var(--ec-ink); }
+  .ac { background: var(--ac); color: var(--ac-ink); } .de { background: var(--de); color: var(--de-ink); }
+  .draft { font-size: var(--t-petit); color: var(--muted); }
+  td.note { font-weight: 700; }
+  /* Absent ou inapte aujourd'hui : grisé, mais on peut toujours saisir */
+  tr.absent td { color: var(--absent-ink); }
+  tr.absent td:not(.name) { background-image: repeating-linear-gradient(135deg, transparent 0 9px, rgba(138, 132, 120, .08) 9px 11px); }
+  tr.absent .tag { margin-left: var(--e2); }
+  thead th.name, tfoot td.name { background: var(--soft); }
+  tfoot td { position: sticky; bottom: 0; background: var(--soft); font-size: 15px; font-weight: 650; height: 40px; }
+
+  /* Saisie rapide : compacte, pour garder 9 élèves visibles */
+  .panel { background: var(--panel); border-top: 1px solid var(--line); padding: 12px var(--e3); display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: var(--e2) var(--e3); margin: 0 var(--e3); box-shadow: 0 -4px 14px rgba(80, 70, 50, .07); }
+  .panel .who { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--e2); }
+  .panel .who b { font-size: var(--t-bloc); }
+  .panel .who .crit { color: var(--muted); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .drafts, .levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--e2); }
+  .drafts button { min-height: 40px; border: 1px dashed var(--line); background: var(--soft); border-radius: var(--r-petit); font-size: 15px; color: var(--muted); }
+  .levels button { min-height: var(--tap-cours); border: 0; border-radius: var(--r-bouton); font-weight: 650; font-size: var(--t-texte); }
+  .levels small { display: block; font-size: var(--t-petit); font-weight: 600; opacity: .8; }
+  .step { display: flex; align-items: center; gap: var(--e1); background: var(--soft); border-radius: var(--r-bouton); padding: 0 var(--e1); }
+  .step button { width: 40px; height: 40px; border: 0; background: var(--panel); border-radius: var(--r-petit); font-size: 20px; }
+  .step span { flex: 1; text-align: center; font-weight: 700; }
+  .panel .go { min-height: var(--tap-cours); }
+
+  @media (max-width: 599px) {
+    .wrap, .panel { margin: 0; border-radius: 0; }
+    th.name, td.name { width: 104px; padding: 0 6px; font-size: 15px; }
+    th, td { padding: 0 2px; }
+    thead th { font-size: 13px; }
+    td .c { min-width: 0; padding: 4px 6px; }
+    tr.absent .tag { margin-left: var(--e1); padding: 1px 6px; }
+    .panel { grid-template-columns: minmax(0, 1fr); padding: var(--e2); }
+    .drafts { display: none; }
+    .levels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bar { overflow-x: auto; padding: var(--e2); }
+    .hide-tel { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <button class="ib" data-i="menu" aria-label="Menu"></button>
+    <button class="ib" data-i="back" aria-label="Retour"></button>
+    <svg class="clsicon" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#e2ecfb"/><path d="M15 12L27 34H3z" fill="#9fb2ef"/><path d="M25 17l12 17H16z" fill="#4f86d6"/></svg>
+    <div class="ttl"><h1>Duathlon, 4e A</h1><div class="sub">Projet EPS, 10 déc. 2026, 28 élèves</div></div>
+    <span class="dot" title="Synchronisé"></span>
+    <button class="ib boxed" data-i="undo" aria-label="Annuler"></button>
+    <button class="ib boxed" data-i="more" aria-label="Plus d'actions"></button>
+  </header>
+
+  <!-- Une seule rangée : onglets de la classe à gauche, mode de la grille à droite -->
+  <div class="bar">
+    <div class="tabs hide-tel"><button>Carnet de bord</button><button>Séance du jour</button><button class="on">Évaluation</button><button>Notes</button><button>Résultats</button><button>Oublis</button></div>
+    <div class="tabs push"><button class="on">Saisie</button><button>Auto-évaluation</button></div>
+  </div>
+
+  <div class="wrap">
+    <table>
+      <thead><tr><th class="name">Élève</th><th>Course<small>/8</small></th><th>Lancer<small>/4</small></th><th>Invest.<small>/4</small></th><th>Coach<small>/4</small></th><th>Note<small>/20</small></th></tr></thead>
+      <tbody id="rows"></tbody>
+      <tfoot><tr><td class="name">Moyenne de classe</td><td>5,1</td><td>2,6</td><td>3,0</td><td>2,8</td><td>13,5</td></tr></tfoot>
+    </table>
+  </div>
+
+  <section class="panel" id="panel">
+    <div class="who"><b>Bea B.</b><span class="crit">Lancer /4 : réaliser une performance optimale en lancer</span><button class="ib" data-i="more" aria-label="Remarque, effacer"></button><button class="ib" data-i="close" aria-label="Fermer"></button></div>
+    <div class="drafts"><button>+ ✕</button><button>+ ≈</button><button>+ ✓</button><button>+ ★</button></div>
+    <div class="step"><button aria-label="Moins">−</button><span>3 / 4</span><button aria-label="Plus">+</button></div>
+    <div class="levels">
+      <button class="na">✕ Non acquis<small>0 / 4</small></button>
+      <button class="ec">≈ En cours<small>2 / 4</small></button>
+      <button class="ac">✓ Acquis<small>3 / 4</small></button>
+      <button class="de">★ Dépassé<small>4 / 4</small></button>
+    </div>
+    <button class="btn primary go"><span data-i="check"></span>Valider et suivant</button>
+  </section>
+</div>
+
+<script>
+  // Données fictives : prénom + initiale seulement
+  const N = ['Ali', 'Bea', 'Cam', 'Dan', 'Eli', 'Fay', 'Gus', 'Hoa', 'Ines', 'Jul', 'Kim', 'Leo', 'Mia', 'Noa', 'Oscar', 'Paz', 'Quentin', 'Rose', 'Sami', 'Tess', 'Ugo', 'Vera', 'Wael', 'Yasmine', 'Zoe', 'Adam', 'Lina', 'Nils'];
+  const LV = [['na', '✕', 0], ['ec', '≈', .5], ['ac', '✓', .8], ['de', '★', 1]];
+  const MAX = [8, 4, 4, 4];
+  const cell = (i, j) => {
+    if (i > 9 || (i === 1 && j > 0)) return i === 3 && j === 2 ? '<span class="draft">brouillon ✓ ≈</span>' : '';
+    const [k, s, f] = LV[(i * 3 + j * 2) % 4 === 0 ? 1 : (i + j) % 4];
+    return `<span class="c ${k}">${s} ${String(Math.round(MAX[j] * f * 2) / 2).replace('.', ',')}</span>`;
+  };
+  const AB = { 0: 'ABS', 5: 'inap' };
+  document.getElementById('rows').innerHTML = N.map((f, i) => {
+    const cells = MAX.map((_, j) => `<td${i === 1 && j === 1 ? ' class="sel"' : ''}>${cell(i, j)}</td>`).join('');
+    const note = i < 10 && i !== 1 ? `${11 + (i % 7)},5` : '';
+    return `<tr class="${AB[i] ? 'absent' : ''} ${i === 1 ? 'cur' : ''}"><td class="name">${f} B.${AB[i] ? `<span class="tag ${i === 5 ? 'inapte' : 'absent'}">${AB[i]}</span>` : ''}</td>${cells}<td class="note">${note}</td></tr>`;
+  }).join('');
+</script>
+<script src="icones.js"></script>
+</body>
+</html>

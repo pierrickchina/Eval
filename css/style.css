@@ -2456,3 +2456,11 @@ html[data-gym="1"] .dlg .seg button.on, html[data-gym="1"] .field .seg button.on
 .pemstep.done .pemn { background: #2e9b4f; color: #fff; }
 .pemt { display: grid; gap: 2px; }
 @media (max-width: 599px) { .pemstep { grid-template-columns: 30px minmax(0, 1fr); } .pemstep > .btn, .pemstep > span:last-child { grid-column: 2; justify-self: start; } }
+
+/* ===== 2.9.1 ===== */
+/* Version d'essai : un bandeau sable en haut, pour ne jamais la confondre avec la vraie */
+.essai-band { height: 22px; line-height: 22px; background: #f6e3a0; color: #5c4a12; text-align: center; font-weight: 700; font-size: 13px; overflow: hidden; }
+body.essai #app { height: calc(100dvh - 22px); }
+/* Alerte « pas synchronisé depuis 7 jours » (accueil) */
+.syncwarn { display: flex; align-items: center; gap: 10px; margin: 8px 16px 0; padding: 10px 14px; min-height: 48px; border: 0; border-radius: 12px; background: #f4d2c1; color: #7a3b22; font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.syncwarn:focus-visible { outline: 3px solid #5fa3bb; outline-offset: 2px; }

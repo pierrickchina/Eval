@@ -84,6 +84,7 @@ const ICONS = {
   help: 'M12 21a9 9 0 100-18 9 9 0 000 18z M9.6 9.4a2.5 2.5 0 114.2 1.8c-.9.8-1.8 1.2-1.8 2.6 M12 17h.01',
   chrono: 'M12 21a8 8 0 100-16 8 8 0 000 16z M12 9v4.2l2.6 1.6 M9.5 2.5h5 M12 2.5V5',
   teams: 'M11.5 2h2.2c.4 1.2 1.2 1.8 2.3 1.8s1.9-.6 2.3-1.8h2.2l1.5 3.5-1.5 1V17h-9V6.5l-1.5-1z',
+  vest: 'M7.5 3h2.6c.4 1.3 1.1 2 1.9 2s1.5-.7 1.9-2h2.6l2.5 4.5-2 1.3V21H7V8.8l-2-1.3z', // 2.9.1 : un seul chasuble, rempli à la couleur de l'équipe
   club: 'M12 3l7.5 3v5.5c0 4.7-3.1 8.2-7.5 9.5-4.4-1.3-7.5-4.8-7.5-9.5V6z M9 11l2.2 2.2L15 9.5',
   trophy: 'M8 4h8v5a4 4 0 01-8 0z M8 6H5a3 3 0 003.2 4.2 M16 6h3a3 3 0 01-3.2 4.2 M12 13v4 M9 20h6 M10 17h4',
   racket: 'M12 2a5 6 0 110 12 5 6 0 010-12z M12 14v7.5', // 2.5 : raquette (tamis cordé + manche), plus une loupe
@@ -113,7 +114,7 @@ const ICON_TEXT = { lvlup: ['UP', 17.4, 20.6, 7.2] };
 /** 2.9 : parties remplies d'une icône, dessinées après le trait : [tracé, couleur]. */
 const ICON_PAINT = {
   shuttlecock: [['M7.5 16a4.5 4.5 0 009 0z', '#ffffff']],                       // embout du volant, bien visible
-  teams: [['M3 6h2.2c.4 1.2 1.2 1.8 2.3 1.8S9.4 7.2 9.8 6H12l1.5 3.5-1.5 1V21H3V10.5l-1.5-1z', '#f08a5d']], // chasuble de devant, colorée
+  teams: [['M3 6h2.2c.4 1.2 1.2 1.8 2.3 1.8S9.4 7.2 9.8 6H12l1.5 3.5-1.5 1V21H3V10.5l-1.5-1z', 'currentColor']], // 2.9.1 : chasuble de devant plein, de la couleur du trait (2 couleurs seulement)
   wand: [['M17 2.5l1.2 3.3 3.3 1.2-3.3 1.2-1.2 3.3-1.2-3.3L12.5 7l3.3-1.2z', '#ffffff']], // étoile de la baguette
 };
 export function icon(name, size = 22) {

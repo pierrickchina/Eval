@@ -44,6 +44,11 @@ export async function showPriseEnMain() {
 }
 /** 2.8 (P3) · Quoi de neuf : 3 lignes, affichées une seule fois après la mise à jour. */
 export const WHATS_NEW = {
+  '2.9.1': [
+    "Chasubles : chaque équipe a un seul chasuble, à sa couleur (fini le chasuble orange devant celui de l'équipe).",
+    "Si Google Drive n'a pas pu synchroniser depuis 7 jours, l'accueil le dit clairement : toucher pour synchroniser.",
+    "Préparation de la 3.0 : une « version d'essai » séparée permettra d'essayer les nouveautés sans toucher à vos vraies données.",
+  ],
   '2.9': [
     'L\'écran ne bouge plus sous le doigt ; le menu ⋮ d\'une classe change selon l\'onglet ; on fait défiler vers le bas, jamais de côté.',
     'AS : compétitions en cartes (« Handball minimes G »…) ; Interclasses : matchs numérotés 1, 2, 3… ; Séance du jour : tirage et chrono en petites icônes, « Refaire avec les présents ».',

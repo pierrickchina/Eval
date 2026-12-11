@@ -1,7 +1,9 @@
 // Service worker : l'application fonctionne entièrement hors connexion après le 1er chargement.
 // Les données (IndexedDB) ne sont jamais touchées par une mise à jour.
 // À CHAQUE nouvelle version de l'application : incrémenter VERSION.
-const VERSION = 'eps-eval-v2.9';
+// 2.9.1 : la version d'essai (dossier « essai/ ») a ses propres caches : aucune ne vide ceux de l'autre
+const PREFIX = self.registration.scope.includes('/essai/') ? 'eps-essai-' : 'eps-eval-';
+const VERSION = PREFIX + 'v2.9.1';
 
 const ASSETS = [
   './',
@@ -248,7 +250,7 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k.startsWith('eps-eval-')).map((k) => caches.delete(k))))
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k.startsWith(PREFIX)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });

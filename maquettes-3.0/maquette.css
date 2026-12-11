@@ -1,0 +1,106 @@
+/* PEPS 3.0 · maquettes (phase 3). Rien ici n'est branché à l'application : ce sont des images de travail.
+   Proposition de charte : toutes les couleurs, tailles et espacements passent par ces variables. */
+:root {
+  /* Couleurs du logo (relevées dans icons/logo.svg et le logo de l'AS) */
+  --ciel: #d4ebf2;
+  --sable: #f6e3a0;
+  --terre-claire: #edaa88;
+  --terre: #de8e6c;
+
+  /* Fonds et texte (papier chaud, inchangés) */
+  --bg: #f7f5f1;
+  --panel: #ffffff;
+  --zebre: #f5f2ec;          /* une ligne sur deux */
+  --soft: #f3f0ea;
+  --line: #e7e1d7;
+  --ink: #2f3440;
+  --muted: #5f6472;
+
+  /* Rôles, tous dérivés du logo */
+  --primary: #bfe1ec;        /* ciel un cran plus soutenu : bouton principal */
+  --primary-ink: #1e4e5f;
+  --accent: #5fa3bb;         /* contour, focus, élément touché */
+  --accent-soft: #e6f3f7;    /* ligne en cours */
+  --signal: #f4d2c1;         /* terre cuite pâle : « à suivre », rappel doux */
+  --signal-ink: #7a3b22;
+  --absent: #efece7;
+  --absent-ink: #8a8478;
+
+  /* Vos 4 niveaux (inchangés) */
+  --na: #f6c4c4; --na-ink: #7a2630;
+  --ec: #f6e6a8; --ec-ink: #6b5410;
+  --ac: #c6e6cb; --ac-ink: #1f5a2c;
+  --de: #c3dcf4; --de-ink: #1b4a7d;
+
+  /* Typographie : 5 tailles seulement */
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --t-petit: 13px;
+  --t-texte: 16px;
+  --t-bloc: 18px;
+  --t-ecran: 22px;
+  --t-grand: 34px;
+
+  /* Espacements : 4 pas, arrondis : 3 niveaux */
+  --e1: 4px; --e2: 8px; --e3: 16px; --e4: 24px;
+  --r-petit: 8px; --r-bouton: 12px; --r-carte: 16px;
+
+  /* Zones à toucher : 48 px pour les gestes de cours, 44 px ailleurs */
+  --tap-cours: 48px;
+  --tap: 44px;
+  --ombre: 0 2px 10px rgba(80, 70, 50, .07);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; overflow-x: clip; }
+body { font-family: var(--font); font-size: var(--t-texte); color: var(--ink); background: var(--bg); }
+h1, h2, h3 { margin: 0; font-weight: 650; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+.app { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+
+/* Barre du haut : ☰ · ← · titre · point de synchro · un bouton principal · ⋮ */
+.top { display: flex; align-items: center; gap: var(--e2); padding: var(--e2) var(--e3); min-height: 60px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.top .ttl { flex: 1; min-width: 0; }
+.top h1 { font-size: var(--t-ecran); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top .sub { font-size: var(--t-petit); color: var(--muted); }
+.ib { width: var(--tap); height: var(--tap); display: inline-grid; place-items: center; border: 0; background: transparent; border-radius: var(--r-bouton); }
+.ib.boxed { background: var(--panel); border: 1px solid var(--line); }
+.ib svg { width: 22px; height: 22px; stroke: var(--ink); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ac-ink); opacity: .55; }
+.clsicon { width: 40px; height: 40px; border-radius: 10px; }
+
+/* Un seul style d'onglets */
+.tabs { display: inline-flex; gap: 2px; background: var(--soft); border-radius: var(--r-bouton); padding: 3px; }
+.tabs button { border: 0; background: transparent; min-height: 40px; padding: 0 14px; border-radius: 9px; font-size: 15px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.tabs button.on { background: var(--panel); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.bar { display: flex; align-items: center; gap: var(--e3); padding: var(--e2) var(--e3); }
+.bar .push { margin-left: auto; }
+
+/* Boutons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--e2); min-height: var(--tap); padding: 0 18px; border: 1px solid var(--line); background: var(--panel); border-radius: var(--r-bouton); font-weight: 600; white-space: nowrap; }
+.btn.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+.btn.cours { min-height: var(--tap-cours); }
+.btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Cartes et blocs */
+.card { background: var(--panel); border-radius: var(--r-carte); box-shadow: var(--ombre); padding: var(--e3); }
+.card h2 { font-size: var(--t-bloc); }
+.tag { display: inline-flex; align-items: center; gap: var(--e1); border-radius: 99px; padding: 2px 10px; font-size: var(--t-petit); font-weight: 600; }
+.tag.absent { background: var(--absent); color: var(--absent-ink); }
+.tag.inapte { background: var(--signal); color: var(--signal-ink); }
+.tag.ok { background: var(--ac); color: var(--ac-ink); }
+.muted { color: var(--muted); }
+.small { font-size: var(--t-petit); }
+.note-maquette { position: fixed; right: 10px; bottom: 10px; background: var(--ink); color: #fff; font-size: var(--t-petit); padding: 6px 10px; border-radius: var(--r-petit); opacity: .85; z-index: 9; }
+
+/* Téléphone : la barre du haut garde le titre lisible */
+@media (max-width: 599px) {
+  .top { padding: var(--e1) var(--e2); gap: var(--e1); }
+  .clsicon { display: none; }
+  .top .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* Tablette en portrait : les onglets passent à la ligne plutôt que de glisser de côté */
+@media (max-width: 1000px) { .bar { flex-wrap: wrap; row-gap: var(--e2); } }

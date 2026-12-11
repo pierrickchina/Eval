@@ -1,7 +1,7 @@
 // Contrôleur de synchronisation : état affiché, déclenchement automatique, conflits.
 import { app, render, updateSyncChips } from '../app.js';
 import { toast } from '../ui/dom.js';
-import { debounce } from '../util.js';
+import { debounce, ESSAI } from '../util.js';
 import { SyncEngine } from './engine.js';
 import { GoogleAuth, DriveApi, AuthError } from './drive.js';
 import { makeSafetyCopy } from '../ui/backup.js';
@@ -45,7 +45,7 @@ export class SyncController {
     render();
   }
 
-  get connected() { return !!this.repo.getMeta('driveConnected'); }
+  get connected() { return !ESSAI && !!this.repo.getMeta('driveConnected'); } // 2.9.1 : jamais de synchro dans la version d'essai
 
   setState(s) {
     app.syncState = s;
@@ -57,6 +57,7 @@ export class SyncController {
   }
 
   async connect() {
+    if (ESSAI) { toast('Version d\'essai : pas de connexion à Google Drive, pour ne jamais mélanger avec vos vraies données.', { ms: 8000 }); return; }
     try {
       await this.auth.token({ interactive: true });
       await this.repo.setMeta('driveConnected', true);

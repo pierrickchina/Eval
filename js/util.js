@@ -5,6 +5,8 @@ export const uid = () =>
     ? crypto.randomUUID()
     : 'id-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
 
+// 2.9.1 : version d'essai = la même appli publiée dans le dossier « essai/ » ; données à part, jamais synchronisée
+export const ESSAI = typeof location !== 'undefined' && /\/essai\//.test(location.pathname);
 export const now = () => Date.now();
 export const clone = (o) => structuredClone(o);
 export const r4 = (n) => Math.round(n * 10000) / 10000;

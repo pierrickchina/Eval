@@ -43,6 +43,7 @@ registerView('home', (r) => {
       h('button', { type: 'button', class: 'btn fichebtn', 'aria-label': 'Fiches Disciplinaire et Blessures EPS', 'aria-haspopup': 'menu', onClick: (e) => popMenu(e.currentTarget, [
         { label: 'Disciplinaire EPS', onClick: () => showFiche('Disciplinaire EPS', 'img/fiches/disciplinaire.jpg') },
         { label: 'Blessures EPS', onClick: () => showFiche('Blessures EPS', 'img/fiches/blessures.jpg') }]) }, icon('aid', 18), h('span', null, 'Fiches'), icon('down', 16))),
+    syncWarn(),
     tab === 'classes' ? classesTab(list, classes, evals) : toolsTab());
 });
 
@@ -108,6 +109,20 @@ function toolsTab() {
     onlyCls.length ? h('details', { class: 'clstools' }, h('summary', null, h('b', null, `Outils du carnet de classe (${onlyCls.length})`), h('span', { class: 'muted small' }, ' · à ajouter dans le carnet de bord d\'une classe')),
       h('div', { class: 'tooltiles big compact' }, onlyCls.map(tile))) : null,
     h('p', { class: 'muted small' }, 'Les outils libres s\'utilisent sans classe. L\'évaluation, elle, se trouve dans le carnet de bord de chaque classe.'));
+}
+
+/** 2.9.1 : Google Drive connecté mais aucune synchro réussie depuis 7 jours ou plus : on le dit clairement (le point gris ne suffit pas). */
+export function syncStaleDays(lastSync, t = Date.now()) {
+  if (!lastSync) return null; // jamais synchronisé : la première synchro est en route
+  const days = Math.floor((t - lastSync) / 86400000);
+  return days >= 7 ? days : null;
+}
+function syncWarn() {
+  const s = app.sync;
+  const days = s?.connected ? syncStaleDays(app.repo.getMeta('lastSync', 0)) : null;
+  if (days == null) return null;
+  return h('button', { type: 'button', class: 'syncwarn', onClick: () => (app.syncState === 'reconnect' ? s.connect() : s.syncNow({ manual: true })) },
+    icon('cloud', 20), h('span', null, h('b', null, `Pas synchronisé avec Google Drive depuis ${days} jours.`), ' Vos données ne sont que dans cet appareil. Toucher pour synchroniser.'));
 }
 
 /** Sauvegarde : une petite pastille dans la barre principale, juste avant « Réglages » (orange si une sauvegarde est conseillée). */

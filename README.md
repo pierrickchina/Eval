@@ -25,6 +25,13 @@ L'installation en PWA, le mode hors connexion et la connexion Google exigent une
 
 Netlify, Cloudflare Pages ou tout hébergement statique HTTPS conviennent aussi.
 
+### Nouveautés de la version 2.9.1 (chasubles, alerte de synchro, version d'essai)
+- **Chasubles** : un seul chasuble, à la couleur de l'équipe (tournois, cartes d'équipes) ; l'icône de l'outil Équipes est en 2 couleurs (un chasuble vide, un plein).
+- **Alerte de synchro** : Google Drive connecté mais pas de synchro réussie depuis 7 jours → bandeau sur l'accueil, toucher pour synchroniser.
+- **Version d'essai** : `node tools/essai.mjs` copie l'appli dans `essai/` ; publiée, elle s'ouvre sur `…/Eval/essai/` avec ses propres données (base « eps-eval-essai »), son propre cache hors connexion, sans Drive, avec un bandeau sable. `node tools/essai.mjs --retirer` l'enlève.
+- **Compatibilité des données** : sauvegardes fictives figées des formats 2.8 et 2.9 (`tests/fixtures/sauvegarde-*.json`, fabriquées par `tools/fixture.mjs`) relues à chaque `npm test` (`tests/compat.test.mjs`). À chaque changement de format : ajouter la conversion et une nouvelle sauvegarde figée.
+- Banc de captures : l'écran Évaluation y est ajouté (`evaluation`).
+
 ### Nouveautés de la version 2.9 (écran stable, menus par onglet, espace commun de l'équipe EPS)
 - **Écran stable sous le doigt** : ce qu'on touche ne bouge plus (compteurs à place fixe, liste « À surveiller » des raquettes repliée, textes des cases qui rétrécissent au lieu de déborder) ; on fait défiler vers le bas, jamais de côté.
 - **Icônes retouchées** (accueil, raquette, montée de niveau, zones de chute, circuit = haltère, terrain, sifflet, équipes, baguette).

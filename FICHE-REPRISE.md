@@ -1,4 +1,4 @@
-# PEPS — fiche de reprise (état : version 2.8, 10/12/2026)
+# PEPS — fiche de reprise (état : version 2.9.1, 11/12/2026)
 
 À lire en premier dans une nouvelle conversation. Elle remplace l'historique.
 
@@ -177,6 +177,13 @@
 - `todayView.js` : `redoTeams` (« Refaire avec les présents »).
 - **Espace commun** : `js/sync/team.js` (fichier partagé synchronisé par `SyncEngine` avec `select` + `baseKey: 'teamSyncBase'` ; Sheet refait en CSV par l'API Drive ; sélecteur Google pour rejoindre : clé `DEFAULT_PICKER_KEY` ou Réglages ; `adoptTeamAS`), `js/ui/teamSpace.js` (bloc Réglages). Meta `team` synchronisée (suit sur le téléphone), `teamSyncBase` / `teamSheetSig` locales.
 - `help.js` : `showPriseEnMain()` (premier lancement et Réglages › Général › Découvrir) ; charte « nouvel outil » dans CLAUDE.md.
+
+## 3 terdecies. Ajouts de la 2.9.1 (préparation de la 3.0 : `DOSSIER-3.0.md`)
+- `ICONS.vest` (dom.js) : un chasuble seul, rempli avec la couleur de l'équipe (`shirtIcon` de tournoiView, `shirts` de teamsView). L'icône `teams` garde ses 2 chasubles, celui de devant rempli en `currentColor`.
+- `ESSAI` (util.js) = chemin contenant `/essai/`. Alors : base IndexedDB `eps-eval-essai` (main.js), `SyncController.connected` toujours faux et `connect()` refusé, bandeau `.essai-band` (22 px, `#app` raccourci d'autant). sw.js : préfixe de cache `eps-essai-` ou `eps-eval-` selon la portée ; chaque version ne vide que ses propres caches. Le localStorage reste commun (route, préférences d'affichage : sans risque). `tools/essai.mjs` fabrique le dossier (manifest « PEPS essai », id propre).
+- Accueil : `syncWarn()` / `syncStaleDays()` (home.js) d'après la méta `lastSync` (posée par le moteur après une synchro réussie).
+- Compatibilité : `tools/fixture.mjs <url> <fichier>` fabrique une sauvegarde fictive (classe, appel, oublis, équipes, évaluation remplie) avec le code servi ; `tests/compat.test.mjs` relit chaque `tests/fixtures/sauvegarde-*.json` (import + réparations du démarrage) et vérifie que rien ne manque. `SCHEMA_VERSION` reste 1 : à augmenter au premier vrai changement de format de la 3.0, avec la conversion.
+- Tests : 197 unitaires ; e2e `tests/e2e291.mjs` (lancer `node tools/essai.mjs` avant, `--retirer` après).
 
 ## 4. Outils (v2.0)
 - **Pour toutes les activités** : Évaluation, Chronomètre, Équipes, Tournoi, Interclasses, Rotation d'ateliers, Certificat de rôle.

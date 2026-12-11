@@ -1,0 +1,3741 @@
+{
+ "app": "eps-eval",
+ "schema": 1,
+ "exportedAt": "2026-12-11T17:25:59.735Z",
+ "deviceId": "6050af45-8650-4eb3-bf66-83f3bd5d426b",
+ "deviceName": null,
+ "models": [
+  {
+   "id": "lib-mario-kart",
+   "name": "Projet EPS",
+   "activity": "Mario Kart",
+   "levels": {
+    "5e": {
+     "competences": [
+      {
+       "id": "lib-mario-kart-5e-1",
+       "name": "L'observateur attentif et bienveillant",
+       "afc": "Savoir tenir un rôle pour favoriser la performance de mes camarades. AFC 4 : Assumer les rôles de chronométreur et d'observateur.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Je ne suis pas au bon endroit, je discute avec mes amis. J'insulte, crie ou déconcentre les athlètes. Je n'investis pas le rôle attribué.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Je suis au bon endroit, mais je n'ai pas totalement compris mon rôle. J'investis le rôle, mais je ne me mets pas au service des athlètes.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "J'ai compris tous les rôles, je suis attentif et pertinent sur le rôle attribué. Je suis neutre et au service des athlètes. Je fluidifie l'organisation de la course et du cours.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Idem A. J'encourage les athlètes sans rancune, pour les aider et les motiver.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      },
+      {
+       "id": "lib-mario-kart-5e-2",
+       "name": "L'athlète discipliné",
+       "afc": "Savoir respecter les règles dans un jeu, une course. D3 : Comprendre, respecter et faire respecter règles et règlements.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Je ne suis pas le parcours, je coupe. Je n'écoute pas mon équipe, je reste au stand quand je veux. Je ne suis pas les règles établies.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Je cours autour du terrain sans couper. Je cours seul sans attendre mon groupe ou sans faire d'effort. Je ne sais pas comment utiliser un bonus.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "Je suis le parcours. Je cours avec mon groupe. Je vais au bon endroit pour utiliser mon bonus.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Idem A. J'encourage, motive et soutiens mes camarades.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      },
+      {
+       "id": "lib-mario-kart-5e-3",
+       "name": "Le groupe performant",
+       "afc": "Faire la meilleure performance possible. AFC 1 : Réaliser des efforts pour aller plus vite, plus longtemps.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Moins de 6 tours.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "6 ou 7 tours.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "8 ou 9 tours.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Plus de 9 tours.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ],
+       "perf": {
+        "type": "mklaps"
+       }
+      },
+      {
+       "id": "lib-mario-kart-5e-4",
+       "name": "Le groupe organisé et solidaire",
+       "afc": "Savoir communiquer et s'organiser avec et pour ses camarades. AFC 3 : Mesurer, enregistrer, comparer, classer les performances.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Les élèves du groupe se crient dessus, ne s'écoutent pas. Aucun consensus. Chacun en fait qu'à sa tête. Le groupe enfonce les athlètes en difficulté.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Les élèves s'écoutent mais sont négatifs, la performance prend le dessus sur la solidarité. Pas de stratégie. Les règles sont parfois enfreintes.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "Les élèves s'écoutent et parlent calmement. Les règles du jeu sont toujours respectées. Le groupe soutient et aide toutes les personnes du groupe.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Idem. Les rôles sont répartis selon les forces et faiblesses de chacun·e (repos, courses, bonus…) : stratégie d'équipe.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      },
+      {
+       "id": "lib-mario-kart-5e-5",
+       "name": "L'élève investi et persévérant",
+       "afc": "Utiliser pleinement ses capacités en fournissant un effort soutenu. AFC 1.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Je ne fais rien, aucun effort, je marche et ne suis pas fatigué.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "J'alterne entre la marche et la course, je ne suis pas persévérant, je m'arrête quand je me crois fatigué.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "Je cours tout le long, je fournis des efforts soutenus, je sais que transpirer, respirer fort et avoir la gorge qui brûle est normal.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Idem. Je connais mon corps et je gère mon allure pour accélérer et ralentir aux bons moments.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "library": "projet-eps-jjr",
+   "libraryVersion": 2,
+   "createdAt": 1797009959727,
+   "updatedAt": 1797009959728,
+   "deviceId": "6050af45-8650-4eb3-bf66-83f3bd5d426b"
+  },
+  {
+   "id": "lib-duathlon",
+   "name": "Projet EPS",
+   "activity": "Duathlon",
+   "levels": {
+    "4e": {
+     "competences": [
+      {
+       "id": "lib-duathlon-4e-1",
+       "name": "Course",
+       "afc": "Athlète compétent : réaliser une performance optimale en course (4 tours, lancer, 2 tours, lancer, 1 tour : 1400 m et 2 lancers).",
+       "max": 8,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Garçons : plus de 11 min. Filles : plus de 12 min.",
+         "min": 0,
+         "max": 2,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Garçons : entre 8 et 11 min. Filles : entre 8'30 et 12 min.",
+         "min": 2.5,
+         "max": 4,
+         "value": 4
+        },
+        {
+         "key": "ac",
+         "text": "Garçons : entre 6 et 8 min. Filles : entre 6'30 et 8'30.",
+         "min": 4.5,
+         "max": 6.5,
+         "value": 6.5
+        },
+        {
+         "key": "de",
+         "text": "Garçons : moins de 6 min. Filles : moins de 6'30.",
+         "min": 7,
+         "max": 8,
+         "value": 8
+        }
+       ],
+       "perf": {
+        "type": "time"
+       }
+      },
+      {
+       "id": "lib-duathlon-4e-2",
+       "name": "Lancer",
+       "afc": "Athlète compétent : réaliser une performance optimale en lancer.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Zone 1.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Zone 2.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "Zone 3 ou 4.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Zone 5.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ],
+       "perf": {
+        "type": "zone",
+        "single": true
+       }
+      },
+      {
+       "id": "lib-duathlon-4e-3",
+       "name": "Investissement",
+       "afc": "S'investir dans un effort physique, se dépasser.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Aucun investissement physique, l'élève se préserve en marchant.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Faible investissement physique, alternance entre course et marche, dominance de marche.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "Investissement physique satisfaisant : court la plupart du temps, accélère dans le dernier tour.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "La course est continue, tu gères ton effort afin de sprinter au dernier tour. Tu es épuisé·e à l'arrivée.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      },
+      {
+       "id": "lib-duathlon-4e-4",
+       "name": "Coach",
+       "afc": "Observer et accompagner l'athlète pendant son épreuve.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Élève désinvesti, ne regarde pas le coureur, ne remplit pas la fiche, ne va pas chercher les vortex.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Élève qui remplit la fiche avec l'aide du coureur. En retard pour aller chercher les vortex.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "L'élève remplit la fiche d'observation, récupère le vortex après le lancer.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Tu remplis la fiche d'observation correctement, tu récupères le vortex après le lancer. Tu donnes des indications orales pertinentes aux passages de l'athlète.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      }
+     ]
+    },
+    "3e": {
+     "competences": [
+      {
+       "id": "lib-duathlon-3e-1",
+       "name": "Course",
+       "afc": "Athlète compétent : réaliser une performance optimale en course (1400 m et 2 lancers).",
+       "max": 6,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Garçons : plus de 11 min. Filles : plus de 12 min.",
+         "min": 0,
+         "max": 1.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Garçons : entre 8 et 11 min. Filles : entre 8'30 et 12 min.",
+         "min": 2,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "ac",
+         "text": "Garçons : entre 6 et 8 min. Filles : entre 6'30 et 8'30.",
+         "min": 3.5,
+         "max": 5,
+         "value": 5
+        },
+        {
+         "key": "de",
+         "text": "Garçons : moins de 6 min. Filles : moins de 6'30.",
+         "min": 5.5,
+         "max": 6,
+         "value": 6
+        }
+       ],
+       "perf": {
+        "type": "time"
+       }
+      },
+      {
+       "id": "lib-duathlon-3e-2",
+       "name": "Lancer",
+       "afc": "Athlète compétent : réaliser une performance optimale en lancer.",
+       "max": 2,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Zone 1.",
+         "min": 0,
+         "max": 0,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Zone 2.",
+         "min": 0.5,
+         "max": 1,
+         "value": 1
+        },
+        {
+         "key": "ac",
+         "text": "Zone 3 ou 4.",
+         "min": 1.5,
+         "max": 1.5,
+         "value": 1.5
+        },
+        {
+         "key": "de",
+         "text": "Zone 5.",
+         "min": 2,
+         "max": 2,
+         "value": 2
+        }
+       ],
+       "perf": {
+        "type": "zone",
+        "single": true
+       }
+      },
+      {
+       "id": "lib-duathlon-3e-3",
+       "name": "Projet",
+       "afc": "Athlète lucide : mettre en place et respecter un projet de performance pertinent.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Plus d'une minute d'écart au projet et/ou zones de lancer prévues non respectées (plus d'une zone d'écart).",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Entre 30 s et 1 min d'écart au projet, une des deux zones de lancer respectée.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "Entre 10 s et 30 s d'écart au projet, les deux zones de lancer sont respectées.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Moins de 10 s d'écart avec le projet, les zones de lancer sont respectées.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ],
+       "perf": {
+        "type": "gap"
+       }
+      },
+      {
+       "id": "lib-duathlon-3e-4",
+       "name": "Observation",
+       "afc": "Participer à la mise en œuvre et au bon déroulement d'une épreuve pour un élève donné.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Élève désinvesti, ne regarde pas le coureur, ne remplit pas la fiche, ne va pas chercher les vortex.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Élève qui remplit la fiche avec l'aide du coureur. En retard pour aller chercher les vortex.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "L'élève remplit la fiche d'observation avec quelques oublis, récupère le vortex après le lancer.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Tu remplis la fiche d'observation correctement, tu récupères le vortex après le lancer.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      },
+      {
+       "id": "lib-duathlon-3e-5",
+       "name": "Coach",
+       "afc": "Conseiller et assister de manière pertinente un élève avant, pendant et après sa course.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Élève désinvesti, aucune interaction avec le coureur concernant son épreuve.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Quelques interactions sur le nombre de tours à effectuer et la zone du lancer.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "Des interactions à chaque tour : le coach donne le temps de passage, la zone de lancer, et encourage.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Tu donnes des indications orales pertinentes aux passages de l'athlète, sur son nombre de tours, ses temps de passage, tu l'encourages. Tu connais l'athlète et sais lui donner des conseils adaptés.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "library": "projet-eps-jjr",
+   "libraryVersion": 2,
+   "createdAt": 1797009959727,
+   "updatedAt": 1797009959728,
+   "deviceId": "6050af45-8650-4eb3-bf66-83f3bd5d426b"
+  },
+  {
+   "id": "lib-circuit-training",
+   "name": "Projet EPS",
+   "activity": "Circuit training",
+   "levels": {
+    "3e": {
+     "competences": [
+      {
+       "id": "lib-circuit-training-3e-1",
+       "name": "Élève sportif et lucide",
+       "afc": "Être capable de s'entraîner en autonomie et en sécurité. AFC 1 : Gérer son effort, faire des choix pour réaliser la meilleure performance.",
+       "max": 5,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "L'élève ne va pas au bout des exercices. Le mouvement pourrait être précisé pour répondre aux problématiques sécuritaires.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "L'élève peine à alterner repos et pratique, raccourcit les temps de pratique. Le mouvement respecte la sécurité mais pas tous les critères de la fiche.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "L'élève respecte le rythme de l'entraînement. Le mouvement respecte la fiche outils travaillée au niveau 1.",
+         "min": 2.5,
+         "max": 3.5,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "L'élève optimise sa pratique suivant l'entraînement proposé. Le mouvement respecte la fiche outils au niveau 2 (ou 1 s'il n'a pas de niveau 2).",
+         "min": 4,
+         "max": 5,
+         "value": 5
+        }
+       ]
+      },
+      {
+       "id": "lib-circuit-training-3e-2",
+       "name": "Élève érudit",
+       "afc": "Conception et réalisation d'un programme cohérent et adapté. AFC 2 : S'engager dans un programme de préparation. AFC 3 : Planifier et réaliser une épreuve.",
+       "max": 5,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Sportif : séance générique, sans axe de travail, qui ne respecte pas les règles de conception. Coach : exercices non liés à l'axe retenu.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Sportif : la séance ne cible pas, ou mal, un projet. Coach : exercices pas tous liés à l'axe retenu.",
+         "min": 1,
+         "max": 2.5,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "Sportif : la séance cible un projet et un axe de travail. Coach : exercices liés à l'axe retenu.",
+         "min": 3,
+         "max": 4,
+         "value": 4
+        },
+        {
+         "key": "de",
+         "text": "Idem A, et l'élève justifie ses choix. Coach : exercices issus de l'expérience personnelle possibles.",
+         "min": 4.5,
+         "max": 5,
+         "value": 5
+        }
+       ]
+      },
+      {
+       "id": "lib-circuit-training-3e-3",
+       "name": "Coach",
+       "afc": "Responsabilisation et observation pour ses pairs. AFC 5 : Aider ses camarades et assumer différents rôles sociaux.",
+       "max": 5,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Élève qui regarde son sportif sans savoir quoi lui dire ou corriger. Coach peu concentré, voire qui le dérange.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Élève capable d'encourager son camarade sans le corriger, ou partiellement attentif.",
+         "min": 1,
+         "max": 2.5,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "Élève capable de corriger son sportif selon les fiches fournies, pleinement concentré sur son sportif.",
+         "min": 3,
+         "max": 4,
+         "value": 4
+        },
+        {
+         "key": "de",
+         "text": "Élève capable de corriger pertinemment son sportif, l'encourage à aller au bout de son effort : une réelle ressource.",
+         "min": 4.5,
+         "max": 5,
+         "value": 5
+        }
+       ]
+      },
+      {
+       "id": "lib-circuit-training-3e-4",
+       "name": "Élève organisé et impliqué",
+       "afc": "Connaissances théoriques et pratiques sur le corps et l'entraînement. AFC 4 : S'échauffer avant un effort.",
+       "max": 5,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Investi partiellement, de façon irrégulière. Carnet insuffisamment rempli ou mal tenu. Échauffement réalisé sans être pris au sérieux.",
+         "min": 0,
+         "max": 1,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Investi partiellement. Carnet tenu avec des ressentis peu détaillés. Échauffement à préciser (temps, diversité, intensité).",
+         "min": 1.5,
+         "max": 3,
+         "value": 2.5
+        },
+        {
+         "key": "ac",
+         "text": "Bon investissement dans la majorité des séances. Carnet tenu à chaque séance. Échauffement pertinent.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        },
+        {
+         "key": "de",
+         "text": "Investi à toutes les séances. Carnet étayé et tenu au propre. Échauffement pertinent et diversifié.",
+         "min": 4.5,
+         "max": 5,
+         "value": 5
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "library": "projet-eps-jjr",
+   "libraryVersion": 2,
+   "createdAt": 1797009959727,
+   "updatedAt": 1797009959729,
+   "deviceId": "6050af45-8650-4eb3-bf66-83f3bd5d426b"
+  },
+  {
+   "id": "lib-acrosport",
+   "name": "Projet EPS",
+   "activity": "Acrosport",
+   "levels": {
+    "5e": {
+     "competences": [
+      {
+       "id": "lib-acrosport-5e-1",
+       "name": "Gymnaste / Acrobate",
+       "afc": "Interpréter une séquence artistique et acrobatique équilibrée entre maîtrise et performance ; adapter sa motricité au travail de représentation en groupe.",
+       "max": 8,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Niveau de difficulté surestimé. Niveau de maîtrise faible (chutes, déséquilibres). Temps d'arrêt individuels ou collectifs.",
+         "min": 0,
+         "max": 2,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Difficulté moyenne, le groupe ne cherche pas à se dépasser. Maîtrise moyenne : déséquilibres, hésitations. Enchaînement peu fluide.",
+         "min": 2.5,
+         "max": 4,
+         "value": 4
+        },
+        {
+         "key": "ac",
+         "text": "Difficulté cohérente avec le potentiel de chacun. Bonne maîtrise des figures, rares manquements au FIT. Enchaînement fluide.",
+         "min": 4.5,
+         "max": 6.5,
+         "value": 6.5
+        },
+        {
+         "key": "de",
+         "text": "Difficulté élevée, effet « waouh ». Très bonne maîtrise, FIT / ART respectés du début à la fin. Enchaînement fluide et dynamique.",
+         "min": 7,
+         "max": 8,
+         "value": 8
+        }
+       ]
+      },
+      {
+       "id": "lib-acrosport-5e-2",
+       "name": "Chorégraphe",
+       "afc": "Participer activement au sein d'un groupe à l'élaboration d'un projet artistique. Travailler en groupe de façon sereine.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Non-respect des contraintes de création. Travail de groupe compliqué, conflits.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Respect d'environ la moitié des règles de création. Le groupe travaille sous l'impulsion d'un élève.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "Respect des règles de création. Le groupe travaille ensemble, certains élèves en retrait.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Respect des règles de création. Tous les élèves sont force de proposition et à l'écoute.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      },
+      {
+       "id": "lib-acrosport-5e-3",
+       "name": "Gymnaste en groupe",
+       "afc": "Prendre des risques raisonnés en maintenant son intégrité physique et celle de ses camarades.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Non-respect des règles de sécurité. Aucune connaissance des zones à saisir, aucune parade.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Connaissance des principales règles de sécurité, quelques manquements. Parade hésitante.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "Connaissance des principales règles de sécurité. Pare les élèves de son groupe.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Se porte volontaire pour aider les autres groupes. Corrige les postures, veille à la sécurité des autres.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      },
+      {
+       "id": "lib-acrosport-5e-4",
+       "name": "Spectateur",
+       "afc": "Savoir apprécier, observer et respecter une prestation artistique.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Discussion, inattention pendant toute la représentation. Jugement par affinité.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Des moments de déconcentration. Applaudit à la fin. Donne un avis superficiel.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "Concentré du début à la fin. Donne son avis en se basant sur le FIT / ART.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Concentré du début à la fin. Donne son avis sur le FIT / ART et suggère des pistes d'amélioration avec bienveillance.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "library": "projet-eps-jjr",
+   "libraryVersion": 2,
+   "createdAt": 1797009959727,
+   "updatedAt": 1797009959730,
+   "deviceId": "6050af45-8650-4eb3-bf66-83f3bd5d426b"
+  },
+  {
+   "id": "lib-danse",
+   "name": "Projet EPS",
+   "activity": "Danse",
+   "levels": {
+    "5e": {
+     "competences": [
+      {
+       "id": "lib-danse-5e-1",
+       "name": "Danseur en projet",
+       "afc": "Avoir une attitude et une motricité de danseur. AFC 1 : Mobiliser les capacités expressives du corps pour imaginer, composer et interpréter une séquence artistique.",
+       "max": 6,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "L'élève n'est pas en attitude de danseur / état de danse lors de la prestation.",
+         "min": 0,
+         "max": 1,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Mouvements partiels, incomplets. La mémoire est un élément limitant. Concentré, mais des gestes parasites et/ou des erreurs visibles le déstabilisent.",
+         "min": 1.5,
+         "max": 3.5,
+         "value": 2.5
+        },
+        {
+         "key": "ac",
+         "text": "L'élève propose des mouvements fluides et artistiques. Concentré, il ne se laisse pas déstabiliser par des erreurs (ou elles sont invisibles).",
+         "min": 4,
+         "max": 5,
+         "value": 5
+        },
+        {
+         "key": "de",
+         "text": "L'élève va au bout de ses mouvements, dans un souci d'esthétique. Indépendant et concentré. Le regard est réfléchi et investi.",
+         "min": 5.5,
+         "max": 6,
+         "value": 6
+        }
+       ]
+      },
+      {
+       "id": "lib-danse-5e-2",
+       "name": "Danseur membre d'un groupe",
+       "afc": "Travailler en groupe de façon sereine. AFC 2 : Participer activement au sein d'un groupe à l'élaboration et à la formalisation d'un projet artistique.",
+       "max": 5,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Le groupe n'est pas au point lors de l'évaluation (discussions, incompréhensions, longueurs). L'élève est un élément limitant pour son groupe.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Le groupe se met au travail dans des conditions strictes et contrôlées. L'élève s'adapte aux décisions de son groupe et assure son rôle sur scène.",
+         "min": 1,
+         "max": 2.5,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "Le groupe est autonome et s'adapte aux consignes de l'enseignant. L'élève est un membre actif du groupe.",
+         "min": 3,
+         "max": 4,
+         "value": 4
+        },
+        {
+         "key": "de",
+         "text": "Le groupe est autonome, s'imprègne des consignes, répète dès que possible. L'élève propose des idées adaptées au cadre et à son groupe.",
+         "min": 4.5,
+         "max": 5,
+         "value": 5
+        }
+       ]
+      },
+      {
+       "id": "lib-danse-5e-3",
+       "name": "Spectateur respectueux",
+       "afc": "Savoir apprécier et respecter une prestation dansée. AFC 3 : Apprécier des prestations en utilisant différents supports d'observation et d'analyse.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Je parle et fais du bruit quand je suis spectateur, je ne regarde pas la chorégraphie de mes camarades. Je ne peux faire aucun retour.",
+         "min": 0,
+         "max": 0,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Je ne discute pas, je respecte le travail des autres. Je ne peux pas exprimer d'avis sur ce que je viens de voir, même si je suis outillé pour.",
+         "min": 0.5,
+         "max": 1.5,
+         "value": 1
+        },
+        {
+         "key": "ac",
+         "text": "Je suis concentré sur ce que je dois regarder, j'arrive à faire des retours constructifs en me basant sur les outils donnés.",
+         "min": 2,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Idem + je donne un retour bienveillant et pertinent en me basant sur mes impressions, mon expérience et en allant plus loin que les limites des outils à ma disposition.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      },
+      {
+       "id": "lib-danse-5e-4",
+       "name": "Chorégraphe en continuité",
+       "afc": "S'inspirer du travail de classe et se l'approprier pour créer. AFC 2 et AFC 1.",
+       "max": 5,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "La chorégraphie ne respecte pas la consigne de temps. C'est une liste de mouvements juxtaposés, sans rapport avec le thème ni apports personnels.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "La chorégraphie peine à être liée au thème imposé. Elle présente partiellement les axes de travail retenus (unisson, cascade, contrepoint… ; espace, temps, relation, énergie).",
+         "min": 1,
+         "max": 2.5,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "La chorégraphie est visiblement liée au thème imposé et a évolué de séance en séance selon les axes de travail retenus.",
+         "min": 3,
+         "max": 4,
+         "value": 4
+        },
+        {
+         "key": "de",
+         "text": "La chorégraphie est ancrée dans le thème imposé et prend un parti engagé. Elle résulte d'un travail inspiré par la classe, le thème et l'expérience personnelle.",
+         "min": 4.5,
+         "max": 5,
+         "value": 5
+        }
+       ]
+      }
+     ]
+    },
+    "4e": {
+     "competences": [
+      {
+       "id": "lib-danse-4e-1",
+       "name": "Danseur créatif",
+       "afc": "Avoir une attitude et une motricité incarnée au regard du thème. AFC 1.",
+       "max": 6,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "L'élève n'est pas en attitude de danseur / état de danse lors de la prestation.",
+         "min": 0,
+         "max": 1,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Mouvements partiels, incomplets et/ou qui ne reflètent pas le thème choisi. La mémoire est limitante. Gestes parasites ou erreurs visibles.",
+         "min": 1.5,
+         "max": 3.5,
+         "value": 2.5
+        },
+        {
+         "key": "ac",
+         "text": "Mouvements fluides, artistiques et originaux pour répondre au thème choisi. Concentré, il ne se laisse pas déstabiliser.",
+         "min": 4,
+         "max": 5,
+         "value": 5
+        },
+        {
+         "key": "de",
+         "text": "L'élève va au bout de ses mouvements, propose une esthétique incarnant le thème. Indépendant, regard réfléchi et investi.",
+         "min": 5.5,
+         "max": 6,
+         "value": 6
+        }
+       ]
+      },
+      {
+       "id": "lib-danse-4e-2",
+       "name": "Danseur membre d'une troupe",
+       "afc": "S'organiser en groupe en profitant des qualités individuelles. AFC 2.",
+       "max": 5,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Le groupe n'est pas au point lors de l'évaluation. L'élève est un élément limitant pour son groupe.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Le groupe se met au travail dans des conditions strictes et contrôlées. L'élève s'adapte aux décisions de son groupe.",
+         "min": 1,
+         "max": 2.5,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "Le groupe est autonome et répète en autonomie pour stabiliser. L'élève propose des idées adaptées au cadre et à son groupe.",
+         "min": 3,
+         "max": 4,
+         "value": 4
+        },
+        {
+         "key": "de",
+         "text": "Le groupe est autonome, s'imprègne des consignes comme vectrices de travail, répète dès que possible pour stabiliser la représentation.",
+         "min": 4.5,
+         "max": 5,
+         "value": 5
+        }
+       ]
+      },
+      {
+       "id": "lib-danse-4e-3",
+       "name": "Spectateur critique",
+       "afc": "Savoir analyser et argumenter une prestation dansée, en toute bienveillance. AFC 3.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "L'élève parle et fait du bruit en tant que spectateur, il ne regarde pas la chorégraphie de ses camarades. Il ne peut faire aucun retour.",
+         "min": 0,
+         "max": 0,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Il ne discute pas, il respecte le travail des autres mais il ne peut pas exprimer d'avis sur ce qu'il vient de voir, même s'il est outillé pour.",
+         "min": 0.5,
+         "max": 1.5,
+         "value": 1
+        },
+        {
+         "key": "ac",
+         "text": "Il est concentré sur ce qu'il doit regarder, il arrive à faire des retours constructifs et bienveillants en se basant sur les outils donnés et ses ressentis.",
+         "min": 2,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Les outils mis à disposition sont dépassés et les retours, bienveillants et pertinents, sont personnels.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      },
+      {
+       "id": "lib-danse-4e-4",
+       "name": "Chorégraphe créatif",
+       "afc": "Trouver des inspirations pour incarner un thème. AFC 2 et AFC 1.",
+       "max": 5,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "La chorégraphie ne respecte pas la consigne de temps. Liste de mouvements juxtaposés sans rapport avec le thème ni apports personnels.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "La chorégraphie peine à être liée au thème choisi et présente partiellement les axes de travail retenus.",
+         "min": 1,
+         "max": 2.5,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "La chorégraphie est visiblement liée au thème choisi et a évolué de séance en séance selon les axes retenus.",
+         "min": 3,
+         "max": 4,
+         "value": 4
+        },
+        {
+         "key": "de",
+         "text": "La chorégraphie est ancrée dans le thème, prend un parti engagé et prend appui sur différents supports / arts.",
+         "min": 4.5,
+         "max": 5,
+         "value": 5
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "library": "projet-eps-jjr",
+   "libraryVersion": 2,
+   "createdAt": 1797009959727,
+   "updatedAt": 1797009959730,
+   "deviceId": "6050af45-8650-4eb3-bf66-83f3bd5d426b"
+  },
+  {
+   "id": "lib-gymnastique",
+   "name": "Projet EPS",
+   "activity": "Gymnastique",
+   "levels": {
+    "6e": {
+     "noScore": true,
+     "competences": [
+      {
+       "id": "lib-gymnastique-6e-1",
+       "name": "Gymnaste lucide : tourner en avant",
+       "afc": "Savoir tourner en avant.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Aucune rotation, l'élève ne s'engage pas.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Roulade avant avec plan incliné ; tourner en avant sur la petite barre.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "Roulade avant maîtrisée. Rotation avant sur grande barre.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Roulade avant sautée, dans un enchaînement. Rotation avant sur grande barre dans un enchaînement.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      },
+      {
+       "id": "lib-gymnastique-6e-2",
+       "name": "Gymnaste lucide : tourner en arrière",
+       "afc": "Savoir tourner en arrière.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Aucune rotation, l'élève ne s'engage pas.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Roulade arrière avec plan incliné.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "Roulade arrière maîtrisée. Rotation arrière sur barres asymétriques.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Roulade arrière élevée, dans un enchaînement. Rotation arrière aux barres asymétriques dans un enchaînement.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      },
+      {
+       "id": "lib-gymnastique-6e-3",
+       "name": "Gymnaste lucide : appui tendu renversé",
+       "afc": "Utiliser l'appui tendu renversé.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Aucun renversement.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "L'élève se renverse avec une ou plusieurs étapes intermédiaires (mur, élève qui monte les jambes).",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "L'élève se renverse contre un support (mur ou pareur).",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "L'élève tient en ATR sans support.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      },
+      {
+       "id": "lib-gymnastique-6e-4",
+       "name": "Gymnaste qui répète",
+       "afc": "Répéter pour maîtriser un élément gymnique.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Aucune répétition, l'élève fait autre chose.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Quelques répétitions, puis l'élève se disperse ou se décourage.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "L'élève répète de manière continue au cours des séances. Quelques interruptions.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "L'élève répète de manière continue et aide son groupe à aller vers plus de répétition.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      },
+      {
+       "id": "lib-gymnastique-6e-5",
+       "name": "Élève sécuritaire",
+       "afc": "Assurer sa sécurité et celle de ses camarades.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Non-respect des règles de sécurité.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Respect des règles de sécurité. Pare de manière peu efficace sur demande du professeur.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "Respect des règles. Pare de manière efficace sur demande du professeur.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Respect des règles de sécurité + parade instinctive et sécuritaire.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "library": "projet-eps-jjr",
+   "libraryVersion": 2,
+   "createdAt": 1797009959727,
+   "updatedAt": 1797009959731,
+   "deviceId": "6050af45-8650-4eb3-bf66-83f3bd5d426b"
+  },
+  {
+   "id": "lib-basket",
+   "name": "Projet EPS",
+   "activity": "Basket",
+   "levels": {
+    "5e": {
+     "competences": [
+      {
+       "id": "lib-basket-5e-1",
+       "name": "Le joueur tactique",
+       "afc": "Faire les bons choix au bon moment pour créer une situation favorable de marque. AFC 1.",
+       "max": 2,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Je joue à l'envers : mauvais choix (dribbles, passes, shoot). Je ne sais pas ce qu'est une situation favorable de marque. Je joue en grappe proche du ballon.",
+         "min": 0,
+         "max": 0,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Choix hésitants et quelques erreurs. Je prends très peu ou beaucoup trop de shoots. J'ai du mal à identifier la situation favorable de marque. Je reste attiré par le ballon.",
+         "min": 0.5,
+         "max": 1,
+         "value": 1
+        },
+        {
+         "key": "ac",
+         "text": "La plupart du temps, je fais le bon choix entre passer, dribbler, shooter. J'utilise la situation favorable de marque à bon escient. Je m'écarte quand il le faut, j'utilise la profondeur.",
+         "min": 1.5,
+         "max": 1.5,
+         "value": 1.5
+        },
+        {
+         "key": "de",
+         "text": "Idem A. Je suis capable de faire des différences (dribble, passe de déséquilibre). Je suis moteur dans les attaques placées et je me déplace dans les espaces libres.",
+         "min": 2,
+         "max": 2,
+         "value": 2
+        }
+       ]
+      },
+      {
+       "id": "lib-basket-5e-2",
+       "name": "Le joueur technique et réglementaire",
+       "afc": "Maîtriser les techniques (passes, dribble, shoot), connaître et respecter les règles. D1.",
+       "max": 8,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Beaucoup de fautes et de violations. Je dribble trop haut, je frappe le ballon. Mes passes sont imprécises et irrattrapables. Mon shoot est rectiligne et à deux mains, je n'ai pas la motricité du double pas.",
+         "min": 0,
+         "max": 2,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Des fautes et violations encore régulières. Je dribble avec du rythme sans protéger mon ballon. Plus de passes directes, encore des pertes de balle. J'ai la motricité du double pas, mais peu de réussite, mon shoot reste rectiligne.",
+         "min": 2.5,
+         "max": 4,
+         "value": 4
+        },
+        {
+         "key": "ac",
+         "text": "Quelques fautes et violations ponctuelles. Je dribble avec du rythme, loin de mon défenseur. Passes efficaces, directes ou à rebond. Je réussis très souvent mon double pas et mes shoots sont en cloche.",
+         "min": 4.5,
+         "max": 6.5,
+         "value": 6.5
+        },
+        {
+         "key": "de",
+         "text": "De rares fautes et violations. Dribbles variés et quelques skills. Très peu de pertes de balle sur des passes variées. Double pas très efficace, shoot en cloche et une réussite correcte.",
+         "min": 7,
+         "max": 8,
+         "value": 8
+        }
+       ]
+      },
+      {
+       "id": "lib-basket-5e-3",
+       "name": "L'arbitre spécialisé",
+       "afc": "Identifier, reconnaître et siffler quelques règles simples et isolées. AFC 4.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Je suis assis·e, ne regarde pas le jeu, je n'investis pas le rôle. Je m'amuse avec le sifflet.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Je suis présent·e, immobile, et j'ai du mal à identifier la règle confiée. Je ne siffle jamais, ou je siffle pour tout et rien.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "Je suis présent·e et actif, j'identifie bien la règle confiée. Je siffle avec assurance et je viens expliquer.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Idem A. Je suis l'action, j'identifie et je siffle 2 ou 3 règles en même temps.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      },
+      {
+       "id": "lib-basket-5e-4",
+       "name": "L'élève fair-play",
+       "afc": "Respecter adversaires, partenaires et arbitre ; savoir gagner et perdre. AFC 5.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "J'insulte et crie sur mes coéquipiers, mes adversaires, l'arbitre. Je nargue quand je gagne ; quand je perds, je pleure, crie et je suis agressif. Je ne serre pas la main en fin de confrontation.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Je râle pour mon équipe mais je joue correctement, je fais des réflexions négatives. Je remets en cause l'arbitre sans l'insulter. Je nargue parfois mes adversaires. Je serre la main à une partie des adversaires.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "Je ne râle pas, je ne fais pas de réflexion négative. Je ne dis rien sur l'arbitre ni à l'adversaire quand je gagne ou que je perds. Je serre la main de tout le monde et tout le temps.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Idem A. J'ai des réflexions positives, encourageantes et motivantes pour mes coéquipiers.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      },
+      {
+       "id": "lib-basket-5e-5",
+       "name": "L'élève autonome",
+       "afc": "Connaître les étapes d'un échauffement et le réaliser seul ou en groupe. D4.",
+       "max": 2,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Je ne m'échauffe pas, j'attends que l'enseignant me reprenne. Je ne suis ni essoufflé, ni rouge.",
+         "min": 0,
+         "max": 0,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Je mets du temps à commencer (quand l'enseignant me regarde). Je ne fais pas les étapes qui me déplaisent. À peine essoufflé.",
+         "min": 0.5,
+         "max": 1,
+         "value": 1
+        },
+        {
+         "key": "ac",
+         "text": "Je vais rapidement à l'échauffement en autonomie. Je fais toutes les étapes. Je suis essoufflé, je transpire.",
+         "min": 1.5,
+         "max": 1.5,
+         "value": 1.5
+        },
+        {
+         "key": "de",
+         "text": "Idem A. Je prends un ballon à la fin pour travailler ma technique. Je suis moteur pour mes camarades.",
+         "min": 2,
+         "max": 2,
+         "value": 2
+        }
+       ]
+      }
+     ]
+    },
+    "3e": {
+     "competences": [
+      {
+       "id": "lib-basket-3e-1",
+       "name": "Le joueur tactique",
+       "afc": "Faire les bons choix ; prendre des informations sur son équipe et l'adversaire pour s'adapter. AFC 1.",
+       "max": 8,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Je joue à l'envers : mauvais choix (dribbles, passes, shoot). Je ne sais pas ce qu'est une situation favorable de marque. Je joue en grappe proche du ballon.",
+         "min": 0,
+         "max": 2,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Choix hésitants et quelques erreurs. Je prends très peu ou beaucoup trop de shoots. J'ai du mal à identifier la situation favorable de marque. Je reste attiré par le ballon.",
+         "min": 2.5,
+         "max": 4,
+         "value": 4
+        },
+        {
+         "key": "ac",
+         "text": "La plupart du temps, je fais le bon choix entre passer, dribbler, shooter. J'utilise la situation favorable de marque à bon escient. Je m'écarte quand il le faut, j'utilise la profondeur.",
+         "min": 4.5,
+         "max": 6.5,
+         "value": 6.5
+        },
+        {
+         "key": "de",
+         "text": "Idem A. Je suis capable de faire des différences (dribble, passe de déséquilibre). Je suis moteur dans les attaques placées et je me déplace dans les espaces libres.",
+         "min": 7,
+         "max": 8,
+         "value": 8
+        }
+       ]
+      },
+      {
+       "id": "lib-basket-3e-2",
+       "name": "Le joueur technique et réglementaire",
+       "afc": "Maîtriser les techniques (passes, dribble, shoot), connaître et respecter les règles. D1.",
+       "max": 2,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Beaucoup de fautes et de violations. Je dribble trop haut, je frappe le ballon. Mes passes sont imprécises et irrattrapables. Mon shoot est rectiligne et à deux mains, je n'ai pas la motricité du double pas.",
+         "min": 0,
+         "max": 0,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Des fautes et violations encore régulières. Je dribble avec du rythme sans protéger mon ballon. Plus de passes directes, encore des pertes de balle. J'ai la motricité du double pas, mais peu de réussite, mon shoot reste rectiligne.",
+         "min": 0.5,
+         "max": 1,
+         "value": 1
+        },
+        {
+         "key": "ac",
+         "text": "Quelques fautes et violations ponctuelles. Je dribble avec du rythme, loin de mon défenseur. Passes efficaces, directes ou à rebond. Je réussis très souvent mon double pas et mes shoots sont en cloche.",
+         "min": 1.5,
+         "max": 1.5,
+         "value": 1.5
+        },
+        {
+         "key": "de",
+         "text": "De rares fautes et violations. Dribbles variés et quelques skills. Très peu de pertes de balle sur des passes variées. Double pas très efficace, shoot en cloche et une réussite correcte.",
+         "min": 2,
+         "max": 2,
+         "value": 2
+        }
+       ]
+      },
+      {
+       "id": "lib-basket-3e-3",
+       "name": "Co-arbitre polyvalent",
+       "afc": "Observer et co-arbitrer. AFC 4.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Je suis assis·e, ne regarde pas le jeu, je n'investis pas le rôle. Je m'amuse avec le sifflet.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Je suis présent·e, peu mobile. Je siffle peu ou pour tout et rien. Très peu de communication avec mon coéquipier arbitre.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "Je suis présent·e et actif, j'identifie bien la règle confiée et siffle avec assurance. Je me mets d'accord avec mes coéquipiers arbitres.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Idem A. J'identifie et siffle 2 ou 3 règles en même temps. Je peux arbitrer un match à 2.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      },
+      {
+       "id": "lib-basket-3e-4",
+       "name": "L'élève fair-play",
+       "afc": "Accepter le résultat de la rencontre et savoir l'analyser avec objectivité. AFC 5.",
+       "max": 2,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "J'insulte et crie sur mes coéquipiers, mes adversaires, l'arbitre. Je nargue quand je gagne ; quand je perds, je pleure, crie et je suis agressif. Je ne serre pas la main en fin de confrontation.",
+         "min": 0,
+         "max": 0,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Je râle pour mon équipe mais je joue correctement, je fais des réflexions négatives. Je remets en cause l'arbitre sans l'insulter. Je nargue parfois mes adversaires. Je serre la main à une partie des adversaires.",
+         "min": 0.5,
+         "max": 1,
+         "value": 1
+        },
+        {
+         "key": "ac",
+         "text": "Je ne râle pas, je ne fais pas de réflexion négative. Je ne dis rien sur l'arbitre ni à l'adversaire quand je gagne ou que je perds. Je serre la main de tout le monde et tout le temps.",
+         "min": 1.5,
+         "max": 1.5,
+         "value": 1.5
+        },
+        {
+         "key": "de",
+         "text": "Idem A. J'ai des réflexions positives, encourageantes et motivantes pour mes coéquipiers.",
+         "min": 2,
+         "max": 2,
+         "value": 2
+        }
+       ]
+      },
+      {
+       "id": "lib-basket-3e-5",
+       "name": "Le club organisé et performant",
+       "afc": "S'engager dans un collectif pour progresser et gagner. AFC 3.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Pas d'investissement. Directif, je n'écoute pas. Je m'énerve contre mon club. Je n'investis pas le rôle de coach.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Investi dans le club. J'écoute sans prendre en compte les points de vue. Réflexions parfois négatives. Exercices réalisés sans leur donner de sens.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "Investi et actif. J'écoute et prends en compte les points de vue. Positif. Choix cohérents d'exercices. Retours calmes à la mi-temps.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Idem A. Moteur dans le club, je désamorce les conflits. Retours motivants et pertinents à la mi-temps.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "library": "projet-eps-jjr",
+   "libraryVersion": 2,
+   "createdAt": 1797009959727,
+   "updatedAt": 1797009959731,
+   "deviceId": "6050af45-8650-4eb3-bf66-83f3bd5d426b"
+  },
+  {
+   "id": "lib-ultimate",
+   "name": "Projet EPS",
+   "activity": "Ultimate",
+   "levels": {
+    "6e": {
+     "noScore": true,
+     "competences": [
+      {
+       "id": "lib-ultimate-6e-1",
+       "name": "Joueur technique",
+       "afc": "Acquérir des techniques et une motricité propres à l'ultimate. AFC 1 et AFC 2.",
+       "max": 7,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Sur le terrain l'élève ne fait rien, est passif, ne se rend pas disponible ou ne défend pas.",
+         "min": 0,
+         "max": 1.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Maîtrise partielle de la passe, du démarquage, de la réception, du changement de statut, de la défense ; et/ou ne maintient pas l'effort sur la durée du match.",
+         "min": 2,
+         "max": 3.5,
+         "value": 3.5
+        },
+        {
+         "key": "ac",
+         "text": "Maîtrise ces techniques et sait les réinvestir en match.",
+         "min": 4,
+         "max": 6,
+         "value": 5.5
+        },
+        {
+         "key": "de",
+         "text": "Idem, avec un impact positif sur l'équipe : passe au mieux placé, démarquage vers l'avant, réaction rapide, défense qui intercepte.",
+         "min": 6.5,
+         "max": 7,
+         "value": 7
+        }
+       ]
+      },
+      {
+       "id": "lib-ultimate-6e-2",
+       "name": "Joueur conciliant",
+       "afc": "Savoir gagner et perdre en contrôlant ses émotions. AFC 5 et AFC 3.",
+       "max": 7,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "En jeu : ne reconnaît pas ses fautes, appelle souvent l'enseignant. Hors jeu : ne se remet pas en question, impose ses émotions.",
+         "min": 0,
+         "max": 1.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "En jeu : saccade le jeu en discutant des fautes. Hors jeu : peine à accepter certains résultats mais gère ses émotions.",
+         "min": 2,
+         "max": 3.5,
+         "value": 3.5
+        },
+        {
+         "key": "ac",
+         "text": "En jeu : connaît les règles et les applique. Hors jeu : accepte le résultat et gère ses émotions dans le respect.",
+         "min": 4,
+         "max": 6,
+         "value": 5.5
+        },
+        {
+         "key": "de",
+         "text": "Idem, avec un impact positif sur la réaction de ses camarades ; tire un bilan positif de la rencontre.",
+         "min": 6.5,
+         "max": 7,
+         "value": 7
+        }
+       ]
+      },
+      {
+       "id": "lib-ultimate-6e-3",
+       "name": "Joueur impliqué et modéré",
+       "afc": "Comprendre et appliquer les règles fondamentales. AFC 4 : Assurer différents rôles sociaux.",
+       "max": 6,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "L'élève n'est pas à son poste, se déconcentre, profite des responsabilités pour dévier de l'activité.",
+         "min": 0,
+         "max": 1.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "L'élève investit un rôle simple de manière partielle : déconcentration, favoritisme, se fait influencer.",
+         "min": 2,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "ac",
+         "text": "L'élève investit un rôle (observateur, juge) et répond aux consignes : impact positif sur la situation.",
+         "min": 3.5,
+         "max": 5,
+         "value": 5
+        },
+        {
+         "key": "de",
+         "text": "L'élève investit et personnalise tous les rôles confiés, avec aplomb, prend des initiatives : moteur pour la situation.",
+         "min": 5.5,
+         "max": 6,
+         "value": 6
+        }
+       ]
+      }
+     ]
+    },
+    "4e": {
+     "competences": [
+      {
+       "id": "lib-ultimate-4e-1",
+       "name": "Joueur technique et tactique",
+       "afc": "Approfondir et réinvestir les techniques dans une réflexion tactique. AFC 1 et AFC 2.",
+       "max": 8,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Passif, ne se rend pas disponible ou ne défend pas. Maîtrise partielle des techniques (passe, démarquage, réception, changement de statut, défense).",
+         "min": 0,
+         "max": 1.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Maîtrise ces techniques mais peine à les réinvestir pertinemment en match ; et/ou peine à maintenir l'effort.",
+         "min": 2,
+         "max": 4.5,
+         "value": 4
+        },
+        {
+         "key": "ac",
+         "text": "Maîtrise et réinvestit en match avec des décisions rapides : passe à un élève bien placé, démarquage vers l'avant, défense qui gêne.",
+         "min": 5,
+         "max": 6.5,
+         "value": 6
+        },
+        {
+         "key": "de",
+         "text": "Idem avec un impact positif sur l'équipe ; investit des notions avancées (pied de pivot, compté…).",
+         "min": 7,
+         "max": 8,
+         "value": 8
+        }
+       ]
+      },
+      {
+       "id": "lib-ultimate-4e-2",
+       "name": "Joueur-arbitre-juge",
+       "afc": "Comprendre, appliquer et veiller à l'application des règles fondamentales. AFC 4 : Observer et co-arbitrer.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Ne reconnaît pas ses fautes, appelle souvent l'enseignant. Ne maîtrise pas les règles.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Saccade le jeu en discutant des fautes. Peine à avoir un regard pertinent sur les actions.",
+         "min": 1,
+         "max": 2,
+         "value": 1.5
+        },
+        {
+         "key": "ac",
+         "text": "Connaît les règles et les applique. En cas de désaccord, discute calmement et trouve un compromis.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Idem. Reconnaît seul sa faute et relance le jeu rapidement. Impact positif sur la gestion des fautes.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      },
+      {
+       "id": "lib-ultimate-4e-3",
+       "name": "Joueur fair-play",
+       "afc": "Savoir gagner et perdre avec fair-play. AFC 3 et AFC 5.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Ne se remet pas en question, impose ses émotions dans la victoire et la défaite. Rapport conflictuel selon les résultats.",
+         "min": 0,
+         "max": 0,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Peine à accepter certains résultats mais gère ses émotions de manière personnelle ; rapport parfois conflictuel.",
+         "min": 0.5,
+         "max": 1.5,
+         "value": 1
+        },
+        {
+         "key": "ac",
+         "text": "Accepte sans mal le résultat et gère ses émotions dans le respect. Compréhensif avec ses camarades.",
+         "min": 2,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Idem. Impact positif sur la gestion des émotions de ses camarades, bilan positif dans la victoire et la défaite.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      },
+      {
+       "id": "lib-ultimate-4e-4",
+       "name": "Coach",
+       "afc": "Participer à l'organisation basique d'un club sur la séquence. AFC 3 et AFC 5.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Le club a du mal à fonctionner, les consignes ne sont pas appliquées ; impact négatif sur le club.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Pas de conflits, mais des interactions limitées, rôles et situations peinent à être mis en place ; impact neutre.",
+         "min": 1,
+         "max": 2,
+         "value": 1.5
+        },
+        {
+         "key": "ac",
+         "text": "Pas de conflits, les joueurs interagissent et mettent en place les situations et rôles ; impact positif.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Idem. Moteur dans le club, prend des initiatives, adopte avec aplomb les rôles confiés.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "library": "projet-eps-jjr",
+   "libraryVersion": 2,
+   "createdAt": 1797009959727,
+   "updatedAt": 1797009959731,
+   "deviceId": "6050af45-8650-4eb3-bf66-83f3bd5d426b"
+  },
+  {
+   "id": "lib-tennis-de-table",
+   "name": "Projet EPS",
+   "activity": "Tennis de table",
+   "levels": {
+    "6e": {
+     "noScore": true,
+     "competences": [
+      {
+       "id": "lib-tennis-de-table-6e-1",
+       "name": "Joueur technique",
+       "afc": "D1.4 - Acquérir des techniques spécifiques pour améliorer son efficience.",
+       "max": 7,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "L'élève ne maîtrise pas les techniques de service, d'accélération ou d'orientation de la balle.",
+         "min": 0,
+         "max": 1.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Un seul coup utilisé (CD ou RV). Maîtrise 1 technique, ou partiellement : renvoyer dans la direction souhaitée, varier les services.",
+         "min": 2,
+         "max": 3.5,
+         "value": 3.5
+        },
+        {
+         "key": "ac",
+         "text": "Maîtrise 2 techniques : renvoyer dans la direction souhaitée, accélérer en situation favorable, varier les services.",
+         "min": 4,
+         "max": 6,
+         "value": 5.5
+        },
+        {
+         "key": "de",
+         "text": "Maîtrise 3 techniques parmi celles-ci et sait donner des effets à la balle.",
+         "min": 6.5,
+         "max": 7,
+         "value": 7
+        }
+       ]
+      },
+      {
+       "id": "lib-tennis-de-table-6e-2",
+       "name": "Arbitre compteur et concentré",
+       "afc": "D3 - Assumer les rôles sociaux spécifiques aux APSA et à la classe.",
+       "max": 7,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Élève qui n'assume pas son rôle d'arbitre, ne reste pas auprès de ses sportif·ves, ne tient pas à jour la fiche de tournoi.",
+         "min": 0,
+         "max": 1.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Les règles sont partiellement maîtrisées. L'arbitre est influençable. L'élève peut gêner le match en posant la fiche tournoi sur la table.",
+         "min": 2,
+         "max": 3.5,
+         "value": 3.5
+        },
+        {
+         "key": "ac",
+         "text": "Les règles sont maîtrisées. L'élève peine à trancher lorsqu'une décision de jeu est à prendre.",
+         "min": 4,
+         "max": 6,
+         "value": 5.5
+        },
+        {
+         "key": "de",
+         "text": "La fiche de tournoi est rendue lisible et juste. Les points sont comptés à voix haute. Les règles sont maîtrisées. Chaque décision est prise avec assurance, et expliquée si besoin aux joueurs.",
+         "min": 6.5,
+         "max": 7,
+         "value": 7
+        }
+       ]
+      },
+      {
+       "id": "lib-tennis-de-table-6e-3",
+       "name": "Joueur impliqué et modéré",
+       "afc": "D3 - Proposer une implication physique régulière et durable pour l'APSA étudiée.",
+       "max": 6,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "L'élève n'est investi que partiellement, de façon irrégulière. Cherche à éviter la pratique de l'activité. S'énerve ou boude en cas de défaite, chambre en cas de victoire.",
+         "min": 0,
+         "max": 1.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "L'élève n'est investi que partiellement, de façon irrégulière. Cherche à éviter de se mettre en question sur sa pratique, ne propose que des matchs. Perd en râlant ou chambre en cas de victoire.",
+         "min": 2,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "ac",
+         "text": "L'élève s'implique dans la majorité des séances avec un bon investissement. Maîtrise ses émotions dans la victoire et la défaite.",
+         "min": 3.5,
+         "max": 5,
+         "value": 5
+        },
+        {
+         "key": "de",
+         "text": "Investi à toutes les séances. Capable de s'adapter à chacune des situations retenues. Maîtrise ses émotions, bienveillant avec ses camarades.",
+         "min": 5.5,
+         "max": 6,
+         "value": 6
+        }
+       ]
+      }
+     ]
+    },
+    "5e": {
+     "competences": [
+      {
+       "id": "lib-tennis-de-table-5e-1",
+       "name": "Joueur spécialiste (technique)",
+       "afc": "Maîtrise technique du coup droit.",
+       "max": 6,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Peu voire aucune maîtrise du coup droit. Coups non contrôlés en force, direction et trajectoire.",
+         "min": 0,
+         "max": 1.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Coup droit maîtrisé sur des balles faciles. L'élève joue longtemps en continuité sur des balles simples.",
+         "min": 2,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "ac",
+         "text": "Coup droit maîtrisé sur différentes trajectoires. Fait varier force, direction et trajectoire.",
+         "min": 3.5,
+         "max": 5,
+         "value": 5
+        },
+        {
+         "key": "de",
+         "text": "Idem A, et l'élève sait utiliser des effets.",
+         "min": 5.5,
+         "max": 6,
+         "value": 6
+        }
+       ]
+      },
+      {
+       "id": "lib-tennis-de-table-5e-2",
+       "name": "Joueur spécialiste (tactique)",
+       "afc": "Utilisation tactique adaptée à la forme de pratique (coup droit sur coup droit).",
+       "max": 6,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Aucun sens associé à l'échange, à sa rupture ou à l'activité.",
+         "min": 0,
+         "max": 1.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Attend la faute adverse en renvoyant toutes les balles. Pas de smash, peu de balles placées. Sait identifier sa stratégie de continuité.",
+         "min": 2,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "ac",
+         "text": "Vraie stratégie liée à la forme de pratique, en faisant varier un paramètre : placement, accélération (smash) ou effets.",
+         "min": 3.5,
+         "max": 5,
+         "value": 5
+        },
+        {
+         "key": "de",
+         "text": "Vraie stratégie en faisant varier chacun des paramètres : placement, accélération (smash), effets.",
+         "min": 5.5,
+         "max": 6,
+         "value": 6
+        }
+       ]
+      },
+      {
+       "id": "lib-tennis-de-table-5e-3",
+       "name": "Arbitre polyvalent et concentré",
+       "afc": "D3 - Assumer les rôles sociaux spécifiques aux APSA et à la classe.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Élève qui n'assume pas son rôle d'arbitre, ne reste pas auprès de ses sportif·ves, ne tient pas à jour la fiche de tournoi.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Les règles sont partiellement maîtrisées. L'arbitre est influençable. L'élève peut gêner le match en posant la fiche tournoi sur la table.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "Les règles sont maîtrisées. L'élève peine à trancher lorsqu'une décision de jeu est à prendre.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "La fiche de tournoi est rendue lisible et juste. Les points sont comptés à voix haute. Les règles sont maîtrisées. Chaque décision est prise avec assurance, et expliquée si besoin aux joueurs.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      },
+      {
+       "id": "lib-tennis-de-table-5e-4",
+       "name": "Joueur impliqué et modéré",
+       "afc": "D3 - Proposer une implication physique régulière et durable pour l'APSA étudiée.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "L'élève n'est investi que partiellement, de façon irrégulière. Cherche à éviter la pratique de l'activité. S'énerve ou boude en cas de défaite, chambre en cas de victoire.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "L'élève n'est investi que partiellement, de façon irrégulière. Cherche à éviter de se mettre en question sur sa pratique, ne propose que des matchs. Perd en râlant ou chambre en cas de victoire.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "L'élève s'implique dans la majorité des séances avec un bon investissement. Maîtrise ses émotions dans la victoire et la défaite.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Investi à toutes les séances. Capable de s'adapter à chacune des situations retenues. Maîtrise ses émotions, bienveillant avec ses camarades.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      }
+     ]
+    },
+    "4e": {
+     "competences": [
+      {
+       "id": "lib-tennis-de-table-4e-1",
+       "name": "Joueur complet",
+       "afc": "Savoir utiliser des techniques variées au service de la tactique.",
+       "max": 8,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "L'élève montre des techniques restreintes, maîtrisant peu de coups, ce qui ne lui permet pas de mettre en place une réelle tactique. Joue sur la continuité.",
+         "min": 0,
+         "max": 2,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "L'élève maîtrise un ou deux coups spécifiques, et base sa tactique autour de ceux-ci. La technique ne varie pas, mais peut être efficace dans certaines rencontres.",
+         "min": 2.5,
+         "max": 4,
+         "value": 4
+        },
+        {
+         "key": "ac",
+         "text": "L'élève maîtrise un panel de techniques variées, est capable de les utiliser en match et d'utiliser des tactiques différentes (placé / accéléré / effet), mais ne s'adapte pas en match au jeu de son adversaire.",
+         "min": 4.5,
+         "max": 6.5,
+         "value": 6.5
+        },
+        {
+         "key": "de",
+         "text": "L'élève maîtrise un panel de techniques variées, utilise des tactiques différentes (placé / accéléré / effet) et les adapte en match en fonction du jeu de son adversaire.",
+         "min": 7,
+         "max": 8,
+         "value": 8
+        }
+       ]
+      },
+      {
+       "id": "lib-tennis-de-table-4e-2",
+       "name": "Joueur-coach",
+       "afc": "Entraîner, aider et encourager son partenaire, en séance comme en rencontre.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Coéquipier peu concerné, données parcellaires voire erronées. Concertation sans conseil adapté. Aucun temps mort utilisé.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Concertation davantage utilisée par le joueur que par le coach. De rares temps morts utilisés.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "Le coach apporte des conseils génériques, pas toujours évidents à appliquer. Temps morts utilisés à bon escient.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Les conseils confortent ou régulent efficacement le projet de jeu du partenaire. Temps morts pertinents et efficaces.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      },
+      {
+       "id": "lib-tennis-de-table-4e-3",
+       "name": "Arbitre organisateur et concentré",
+       "afc": "Connaître le règlement et savoir justifier ses choix pour arbitrer avec fermeté et diplomatie.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Les règles du jeu sont partiellement connues. L'arbitre a quelques difficultés à identifier les vainqueurs des points, se réfère aux joueurs, ou les laisse s'auto-arbitrer.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "L'élève reconnaît et annonce les fautes principales. Il sait également identifier les vainqueurs des points. En cas de litige, il change parfois d'avis ou fait appel à l'enseignant.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "L'élève dirige pleinement le match et sait justifier ses choix en cas de litige. Il annonce le score à voix haute en permanence.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "L'élève assure la gestion optimale des matchs en utilisant la gestuelle et le vocabulaire spécifique.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      },
+      {
+       "id": "lib-tennis-de-table-4e-4",
+       "name": "Joueur fair-play",
+       "afc": "D2 - Être solidaire de ses partenaires et respectueux de son (ses) adversaire(s) et de l'arbitre.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "L'élève a un comportement déplacé vis-à-vis de son adversaire et conteste très souvent les décisions de l'arbitre.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "L'élève montre des signes d'agacement, de frustration ou manifeste sa supériorité. Les décisions de l'arbitre sont globalement acceptées.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "L'élève reste respectueux de son adversaire et de son coéquipier durant la rencontre mais a parfois des difficultés à canaliser ses émotions à l'issue du match. Les décisions de l'arbitre sont respectées.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "L'élève est humble et accepte le résultat de la rencontre quel qu'il soit. Il encourage et conseille son coéquipier quel que soit le résultat de la rencontre. Les décisions de l'arbitre ne sont jamais contestées.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      }
+     ]
+    },
+    "3e": {
+     "competences": [
+      {
+       "id": "lib-tennis-de-table-3e-1",
+       "name": "Joueur réflexif",
+       "afc": "D3 - Exploiter au mieux les caractéristiques de chacun pour élaborer un projet tactique.",
+       "max": 8,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Peu de recul sur sa pratique, difficultés à faire émerger points forts et faibles. Stratégie basique, qui ne s'adapte pas à l'adversaire.",
+         "min": 0,
+         "max": 2,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Fait émerger ses points forts et faibles et élabore une stratégie, mais peine à l'adapter à son adversaire.",
+         "min": 2.5,
+         "max": 4,
+         "value": 4
+        },
+        {
+         "key": "ac",
+         "text": "Élabore une stratégie pertinente et l'adapte en amont du match aux points forts et faibles de l'adversaire.",
+         "min": 4.5,
+         "max": 6.5,
+         "value": 6.5
+        },
+        {
+         "key": "de",
+         "text": "Idem A, et s'adapte aussi en cours de match selon son déroulé.",
+         "min": 7,
+         "max": 8,
+         "value": 8
+        }
+       ]
+      },
+      {
+       "id": "lib-tennis-de-table-3e-2",
+       "name": "Joueur complet",
+       "afc": "Exploiter une situation favorable de marque pour rompre l'échange (vitesse ou direction) et gagner le point.",
+       "max": 6,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "L'élève montre des techniques restreintes, maîtrisant peu de coups, ce qui ne lui permet pas de mettre en place une réelle tactique. Joue sur la continuité.",
+         "min": 0,
+         "max": 1.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "L'élève maîtrise un ou deux coups spécifiques, et base sa tactique autour de ceux-ci. La technique ne varie pas, mais peut être efficace dans certaines rencontres.",
+         "min": 2,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "ac",
+         "text": "L'élève maîtrise un panel de techniques variées, est capable de les utiliser en match et d'utiliser des tactiques différentes (placé / accéléré / effet), mais ne s'adapte pas en match au jeu de son adversaire.",
+         "min": 3.5,
+         "max": 5,
+         "value": 5
+        },
+        {
+         "key": "de",
+         "text": "L'élève maîtrise un panel de techniques variées, utilise des tactiques différentes (placé / accéléré / effet) et les adapte en match en fonction du jeu de son adversaire.",
+         "min": 5.5,
+         "max": 6,
+         "value": 6
+        }
+       ]
+      },
+      {
+       "id": "lib-tennis-de-table-3e-3",
+       "name": "Arbitre organisateur et concentré",
+       "afc": "Connaître le règlement et savoir justifier ses choix pour arbitrer avec fermeté et diplomatie.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Les règles du jeu sont partiellement connues. L'arbitre a quelques difficultés à identifier les vainqueurs des points, se réfère aux joueurs, ou les laisse s'auto-arbitrer.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "L'élève reconnaît et annonce les fautes principales. Il sait également identifier les vainqueurs des points. En cas de litige, il change parfois d'avis ou fait appel à l'enseignant.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "L'élève dirige pleinement le match et sait justifier ses choix en cas de litige. Il annonce le score à voix haute en permanence.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "L'élève assure la gestion optimale des matchs en utilisant la gestuelle et le vocabulaire spécifique.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      },
+      {
+       "id": "lib-tennis-de-table-3e-4",
+       "name": "Joueur fair-play",
+       "afc": "D2 - Être solidaire de ses partenaires et respectueux de son (ses) adversaire(s) et de l'arbitre.",
+       "max": 2,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "L'élève a un comportement déplacé vis-à-vis de son adversaire et conteste très souvent les décisions de l'arbitre.",
+         "min": 0,
+         "max": 0,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "L'élève montre des signes d'agacement, de frustration ou manifeste sa supériorité. Les décisions de l'arbitre sont globalement acceptées.",
+         "min": 0.5,
+         "max": 1,
+         "value": 1
+        },
+        {
+         "key": "ac",
+         "text": "L'élève reste respectueux de son adversaire et de son coéquipier durant la rencontre mais a parfois des difficultés à canaliser ses émotions à l'issue du match. Les décisions de l'arbitre sont respectées.",
+         "min": 1.5,
+         "max": 1.5,
+         "value": 1.5
+        },
+        {
+         "key": "de",
+         "text": "L'élève est humble et accepte le résultat de la rencontre quel qu'il soit. Il encourage et conseille son coéquipier quel que soit le résultat de la rencontre. Les décisions de l'arbitre ne sont jamais contestées.",
+         "min": 2,
+         "max": 2,
+         "value": 2
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "library": "projet-eps-jjr",
+   "libraryVersion": 2,
+   "createdAt": 1797009959727,
+   "updatedAt": 1797009959732,
+   "deviceId": "6050af45-8650-4eb3-bf66-83f3bd5d426b"
+  },
+  {
+   "id": "lib-boxe-francaise",
+   "name": "Projet EPS",
+   "activity": "Boxe française",
+   "levels": {
+    "3e": {
+     "competences": [
+      {
+       "id": "lib-boxe-francaise-3e-1",
+       "name": "Technique et tactique de boxeur·euse",
+       "afc": "D1.4 - Acquérir des techniques spécifiques pour améliorer son efficience.",
+       "max": 5,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Ne maîtrise pas le fouetté ni le direct, utilise des techniques non réglementaires, met du poids (« taper »). Fuit l'affrontement.",
+         "min": 0,
+         "max": 1,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Maîtrise 2 de ces techniques, ou partiellement : direct réglementaire, fouetté réglementaire, garde efficace, distance adaptée.",
+         "min": 1.5,
+         "max": 2.5,
+         "value": 2.5
+        },
+        {
+         "key": "ac",
+         "text": "Maîtrise ces techniques : direct et fouetté réglementaires, garde efficace, distance de combat adaptée.",
+         "min": 3,
+         "max": 4,
+         "value": 4
+        },
+        {
+         "key": "de",
+         "text": "Maîtrise ces techniques et les enchaîne selon les enchaînements travaillés en amont.",
+         "min": 4.5,
+         "max": 5,
+         "value": 5
+        }
+       ]
+      },
+      {
+       "id": "lib-boxe-francaise-3e-2",
+       "name": "Rôle de sparring",
+       "afc": "D2 - Répéter un geste sportif pour le stabiliser et le rendre plus efficace.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Les règles du sparring ne sont pas maîtrisées, l'entraînement proposé n'est pas pertinent.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Sparring avec déplacement, mais cibles pas toujours pertinentes ou claires ; rythme trop lent ou trop rapide.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "Sparring adapté au boxeur, en mouvement, avec riposte si le niveau le permet.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Prend en compte les spécificités du boxeur : déplacements variés, bon rythme, ripostes pertinentes incluant ses enchaînements.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      },
+      {
+       "id": "lib-boxe-francaise-3e-3",
+       "name": "Rôle d'arbitre et de juge",
+       "afc": "D3 - Respecter, construire et faire respecter règles et règlements.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "N'assume pas son rôle, ne reste pas auprès des tireurs ou n'est pas concentré, ne tient pas la fiche de tournoi.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Règles partiellement maîtrisées. Arbitre influençable. Placement problématique (gêne ou immobile).",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "Règles maîtrisées. Arbitre bien placé et en mouvement. Le juge compte les points correctement.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Chaque décision est prise avec assurance. Salut demandé, signes d'arbitrage effectués, placement pertinent et dynamique. Le juge compte à voix haute.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      },
+      {
+       "id": "lib-boxe-francaise-3e-4",
+       "name": "Engagement",
+       "afc": "D3 - Proposer une implication physique régulière et durable pour l'APSA étudiée.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Investi partiellement, de façon irrégulière. Cherche à éviter la pratique. Circule dans la salle sans se soucier des autres.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Investi partiellement. Ne se remet pas en question, ne propose que des assauts. Règles de sécurité partiellement appliquées.",
+         "min": 1,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "ac",
+         "text": "Bon investissement dans la majorité des séances.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Investi à toutes les séances, s'adapte à chacune des situations. Échauffement fait en autonomie.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      },
+      {
+       "id": "lib-boxe-francaise-3e-5",
+       "name": "Performance",
+       "afc": "D3 - Accepter la défaite et gagner avec modestie. D1.4 - Acquérir des techniques spécifiques.",
+       "max": 3,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Séquence : derniers rings. Évaluation : défaites ou abandons. Mauvais·e joueur·euse.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Séquence : rings intermédiaires. Évaluation : défaites majoritaires. Difficulté à accepter le résultat.",
+         "min": 1,
+         "max": 1.5,
+         "value": 1.5
+        },
+        {
+         "key": "ac",
+         "text": "Séquence : rings hauts. Évaluation : victoires majoritaires (et/ou défaites serrées).",
+         "min": 2,
+         "max": 2,
+         "value": 2
+        },
+        {
+         "key": "de",
+         "text": "Séquence : rings hauts. Évaluation : victoires.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        }
+       ],
+       "perf": {
+        "type": "ladder"
+       }
+      }
+     ]
+    }
+   },
+   "library": "projet-eps-jjr",
+   "libraryVersion": 2,
+   "createdAt": 1797009959727,
+   "updatedAt": 1797009959734,
+   "deviceId": "6050af45-8650-4eb3-bf66-83f3bd5d426b"
+  },
+  {
+   "id": "lib-lutte",
+   "name": "Projet EPS",
+   "activity": "Lutte",
+   "levels": {
+    "6e": {
+     "competences": [
+      {
+       "id": "lib-lutte-6e-1",
+       "name": "Lutteur technique",
+       "afc": "Découvrir et stabiliser des techniques spécifiques à la lutte. AFC 1.",
+       "max": 8,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "L'élève se préserve en s'éloignant de l'adversaire ou agit en force dans un seul sens, sans peser ; met peu en danger son adversaire.",
+         "min": 0,
+         "max": 1,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Actions offensives opportunes sans varier contrôles ou formes de corps. Marque une majorité de 1 point (sortie ou mise en danger).",
+         "min": 1.5,
+         "max": 4,
+         "value": 3
+        },
+        {
+         "key": "ac",
+         "text": "Exploite au moins 2 contrôles et/ou formes de corps, tente d'enchaîner avec des finales. Marque une majorité de 3 points.",
+         "min": 4.5,
+         "max": 6.5,
+         "value": 6
+        },
+        {
+         "key": "de",
+         "text": "Exploite au moins 2 contrôles et formes de corps, enchaîne avec des finales. Gagne une majorité de combats par tombé.",
+         "min": 7,
+         "max": 8,
+         "value": 8
+        }
+       ]
+      },
+      {
+       "id": "lib-lutte-6e-2",
+       "name": "Lutteur sécuritaire",
+       "afc": "Appréhender le contact en assurant sa sécurité et celle des autres. AFC 2 et AFC 3.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Veut ne pas faire mal mais ne s'en donne pas les moyens : techniques non réglementaires, engagement inadapté et/ou plus d'une faute par combat.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "S'implique sans faire mal mais respecte partiellement les consignes (signifier qu'il a mal, s'engager suffisamment) ; fautes fréquentes.",
+         "min": 1,
+         "max": 2,
+         "value": 1.5
+        },
+        {
+         "key": "ac",
+         "text": "Respecte les consignes de sécurité : combat sans faire mal, signifie quand il a mal, s'engage suffisamment.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Idem, et veille à ce qu'elles soient respectées dans ses groupes.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      },
+      {
+       "id": "lib-lutte-6e-3",
+       "name": "Arbitre / Juge",
+       "afc": "Arbitrer et juger un combat, en binôme, en veillant à son bon déroulement. AFC 4.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Assis en tant qu'arbitre, observe passivement, juge selon son affect ou n'est pas concentré.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Décisions peu pertinentes : arrête trop ou trop peu, influençable.",
+         "min": 1,
+         "max": 2,
+         "value": 1.5
+        },
+        {
+         "key": "ac",
+         "text": "Arrête le combat pour la sécurité et la logistique (fin, tombé, points). Co-assure le décompte et tient la fiche de match en tant que juge.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Idem, maîtrise les commandements, objectif et assuré. Participe activement au bon déroulement du tournoi.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      },
+      {
+       "id": "lib-lutte-6e-4",
+       "name": "Lutteur impliqué et modéré",
+       "afc": "Savoir gagner et perdre en contrôlant ses émotions. AFC 3 et AFC 5.",
+       "max": 4,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Négocie auprès de l'arbitre, utilise sa victoire pour dévaloriser ses adversaires ou se laisse emporter en cas de défaite.",
+         "min": 0,
+         "max": 0.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Discute certaines décisions de l'arbitre. S'implique de façon variable dans les situations de répétition.",
+         "min": 1,
+         "max": 2,
+         "value": 1.5
+        },
+        {
+         "key": "ac",
+         "text": "Accepte le résultat des combats quels qu'ils soient et ne discute jamais les décisions de l'arbitre.",
+         "min": 2.5,
+         "max": 3,
+         "value": 3
+        },
+        {
+         "key": "de",
+         "text": "Idem, respecte et optimise les consignes et réalise les exercices avec répétition.",
+         "min": 3.5,
+         "max": 4,
+         "value": 4
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "library": "projet-eps-jjr",
+   "libraryVersion": 2,
+   "createdAt": 1797009959727,
+   "updatedAt": 1797009959734,
+   "deviceId": "6050af45-8650-4eb3-bf66-83f3bd5d426b"
+  },
+  {
+   "id": "lib-velo",
+   "name": "Projet EPS",
+   "activity": "Vélo",
+   "levels": {
+    "5e": {
+     "competences": [
+      {
+       "id": "lib-velo-5e-1",
+       "name": "Le cycliste responsable",
+       "afc": "Respecter les règles de sécurité du déplacement à vélo en groupe et participer à leur transmission. AFC 4 et AFC 3.",
+       "max": 10,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "L'élève met sa sécurité et celle des autres au second plan, suit ses envies. Rentre dans d'autres vélos et/ou peine à contrôler sa vitesse et ses freinages.",
+         "min": 0,
+         "max": 1.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Respecte les règles de sécurité en imitant l'enseignant ou le groupe. Ne respecte pas toujours le dispositif annoncé et/ou peine à plusieurs reprises.",
+         "min": 2,
+         "max": 5.5,
+         "value": 4
+        },
+        {
+         "key": "ac",
+         "text": "Respecte les règles de sécurité et le code de la route, toujours le dispositif annoncé. Contrôle sa vitesse, sa position et son freinage.",
+         "min": 6,
+         "max": 8.5,
+         "value": 8
+        },
+        {
+         "key": "de",
+         "text": "Idem, et signale une mise en danger potentielle autour de lui. Relaie les informations clés.",
+         "min": 9,
+         "max": 10,
+         "value": 10
+        }
+       ]
+      },
+      {
+       "id": "lib-velo-5e-2",
+       "name": "Le rouleur assuré",
+       "afc": "Assurer un effort continu en s'adaptant au profil de la sortie et du terrain. AFC 1.",
+       "max": 10,
+       "coef": 1,
+       "levels": [
+        {
+         "key": "na",
+         "text": "Peine à s'adapter à son environnement (anticipation, observation, maîtrise de l'engin). Ne gère pas ses vitesses, une pente est une difficulté.",
+         "min": 0,
+         "max": 1.5,
+         "value": 0
+        },
+        {
+         "key": "ec",
+         "text": "Observation limitée à l'espace proche. Ne gère pas ses vitesses ; est en réaction.",
+         "min": 2,
+         "max": 5.5,
+         "value": 4
+        },
+        {
+         "key": "ac",
+         "text": "Observe son environnement et essaie de s'y adapter. Gère son effort et sa vitesse selon la pente. Maîtrise sa trajectoire.",
+         "min": 6,
+         "max": 8.5,
+         "value": 8
+        },
+        {
+         "key": "de",
+         "text": "Observe et parvient à s'adapter à son environnement. Gère vitesses et effort, trajectoire et vitesse maîtrisées.",
+         "min": 9,
+         "max": 10,
+         "value": 10
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "library": "projet-eps-jjr",
+   "libraryVersion": 2,
+   "createdAt": 1797009959727,
+   "updatedAt": 1797009959735,
+   "deviceId": "6050af45-8650-4eb3-bf66-83f3bd5d426b"
+  }
+ ],
+ "classes": [
+  {
+   "id": "fx-classe",
+   "name": "5e Test",
+   "level": "5e",
+   "color": "#cfe3ff",
+   "year": "2026-2027",
+   "createdAt": 1,
+   "students": [
+    {
+     "id": "fx-0",
+     "first": "Ali",
+     "initial": "B",
+     "active": true
+    },
+    {
+     "id": "fx-1",
+     "first": "Bea",
+     "initial": "B",
+     "active": true
+    },
+    {
+     "id": "fx-2",
+     "first": "Cam",
+     "initial": "B",
+     "active": true
+    },
+    {
+     "id": "fx-3",
+     "first": "Dan",
+     "initial": "B",
+     "active": true
+    },
+    {
+     "id": "fx-4",
+     "first": "Eli",
+     "initial": "B",
+     "active": true
+    },
+    {
+     "id": "fx-5",
+     "first": "Fay",
+     "initial": "B",
+     "active": true
+    },
+    {
+     "id": "fx-6",
+     "first": "Gus",
+     "initial": "B",
+     "active": true
+    },
+    {
+     "id": "fx-7",
+     "first": "Hoa",
+     "initial": "B",
+     "active": false
+    }
+   ],
+   "activities": [
+    {
+     "id": "f2e1d179-bf53-4a44-ae9a-7097a2849b53",
+     "name": "Handball",
+     "color": "#9dcfe0",
+     "tools": [
+      {
+       "type": "evaluation",
+       "addedAt": 1000,
+       "lastUsed": 1000
+      },
+      {
+       "type": "equipes",
+       "addedAt": 1000,
+       "lastUsed": 1000
+      }
+     ],
+     "createdAt": 1000,
+     "equipes": {
+      "sets": [
+       {
+        "id": "5405ddd7-6733-4562-8198-7b279cbc2bc7",
+        "name": "Leçon 1",
+        "date": "2026-12-01",
+        "mode": "teams",
+        "students": null,
+        "teams": [
+         {
+          "id": "7454da8e-214f-4f10-b188-eec477f4eaee",
+          "name": "Équipe 1",
+          "color": "rouge",
+          "kind": "team",
+          "clubId": null,
+          "rank": 0,
+          "members": [
+           "fx-0",
+           "fx-1",
+           "fx-2"
+          ]
+         },
+         {
+          "id": "377026df-bc2c-4ad7-be52-7b1a9607e427",
+          "name": "Équipe 2",
+          "color": "bleu-fonce",
+          "kind": "team",
+          "clubId": null,
+          "rank": 0,
+          "members": [
+           "fx-3",
+           "fx-4",
+           "fx-5"
+          ]
+         }
+        ],
+        "clubs": [],
+        "status": {},
+        "roles": {},
+        "locked": {},
+        "constraints": [],
+        "createdAt": 1797009959732,
+        "parentId": null
+       }
+      ]
+     }
+    }
+   ],
+   "forgets": {
+    "fx-2": [
+     "2026-12-01"
+    ]
+   },
+   "today": {
+    "date": "2026-12-11",
+    "status": {
+     "fx-0": "absent",
+     "fx-5": "inapte"
+    }
+   },
+   "updatedAt": 1797009959733,
+   "deviceId": "6050af45-8650-4eb3-bf66-83f3bd5d426b"
+  }
+ ],
+ "evaluations": [
+  {
+   "id": "22e94661-b2de-49b4-b1a8-e8437241dae1",
+   "schema": 1,
+   "classId": "fx-classe",
+   "modelId": "lib-mario-kart",
+   "date": "2026-12-01",
+   "step": 0.5,
+   "classInfo": {
+    "name": "5e Test",
+    "level": "5e",
+    "color": "#cfe3ff"
+   },
+   "model": {
+    "name": "Projet EPS",
+    "activity": "Mario Kart",
+    "level": "5e",
+    "competences": [
+     {
+      "id": "lib-mario-kart-5e-1",
+      "name": "L'observateur attentif et bienveillant",
+      "afc": "Savoir tenir un rôle pour favoriser la performance de mes camarades. AFC 4 : Assumer les rôles de chronométreur et d'observateur.",
+      "max": 4,
+      "coef": 1,
+      "levels": [
+       {
+        "key": "na",
+        "text": "Je ne suis pas au bon endroit, je discute avec mes amis. J'insulte, crie ou déconcentre les athlètes. Je n'investis pas le rôle attribué.",
+        "min": 0,
+        "max": 0.5,
+        "value": 0
+       },
+       {
+        "key": "ec",
+        "text": "Je suis au bon endroit, mais je n'ai pas totalement compris mon rôle. J'investis le rôle, mais je ne me mets pas au service des athlètes.",
+        "min": 1,
+        "max": 2,
+        "value": 2
+       },
+       {
+        "key": "ac",
+        "text": "J'ai compris tous les rôles, je suis attentif et pertinent sur le rôle attribué. Je suis neutre et au service des athlètes. Je fluidifie l'organisation de la course et du cours.",
+        "min": 2.5,
+        "max": 3,
+        "value": 3
+       },
+       {
+        "key": "de",
+        "text": "Idem A. J'encourage les athlètes sans rancune, pour les aider et les motiver.",
+        "min": 3.5,
+        "max": 4,
+        "value": 4
+       }
+      ]
+     },
+     {
+      "id": "lib-mario-kart-5e-2",
+      "name": "L'athlète discipliné",
+      "afc": "Savoir respecter les règles dans un jeu, une course. D3 : Comprendre, respecter et faire respecter règles et règlements.",
+      "max": 4,
+      "coef": 1,
+      "levels": [
+       {
+        "key": "na",
+        "text": "Je ne suis pas le parcours, je coupe. Je n'écoute pas mon équipe, je reste au stand quand je veux. Je ne suis pas les règles établies.",
+        "min": 0,
+        "max": 0.5,
+        "value": 0
+       },
+       {
+        "key": "ec",
+        "text": "Je cours autour du terrain sans couper. Je cours seul sans attendre mon groupe ou sans faire d'effort. Je ne sais pas comment utiliser un bonus.",
+        "min": 1,
+        "max": 2,
+        "value": 2
+       },
+       {
+        "key": "ac",
+        "text": "Je suis le parcours. Je cours avec mon groupe. Je vais au bon endroit pour utiliser mon bonus.",
+        "min": 2.5,
+        "max": 3,
+        "value": 3
+       },
+       {
+        "key": "de",
+        "text": "Idem A. J'encourage, motive et soutiens mes camarades.",
+        "min": 3.5,
+        "max": 4,
+        "value": 4
+       }
+      ]
+     },
+     {
+      "id": "lib-mario-kart-5e-3",
+      "name": "Le groupe performant",
+      "afc": "Faire la meilleure performance possible. AFC 1 : Réaliser des efforts pour aller plus vite, plus longtemps.",
+      "max": 4,
+      "coef": 1,
+      "levels": [
+       {
+        "key": "na",
+        "text": "Moins de 6 tours.",
+        "min": 0,
+        "max": 0.5,
+        "value": 0
+       },
+       {
+        "key": "ec",
+        "text": "6 ou 7 tours.",
+        "min": 1,
+        "max": 2,
+        "value": 2
+       },
+       {
+        "key": "ac",
+        "text": "8 ou 9 tours.",
+        "min": 2.5,
+        "max": 3,
+        "value": 3
+       },
+       {
+        "key": "de",
+        "text": "Plus de 9 tours.",
+        "min": 3.5,
+        "max": 4,
+        "value": 4
+       }
+      ],
+      "perf": {
+       "type": "mklaps"
+      }
+     },
+     {
+      "id": "lib-mario-kart-5e-4",
+      "name": "Le groupe organisé et solidaire",
+      "afc": "Savoir communiquer et s'organiser avec et pour ses camarades. AFC 3 : Mesurer, enregistrer, comparer, classer les performances.",
+      "max": 4,
+      "coef": 1,
+      "levels": [
+       {
+        "key": "na",
+        "text": "Les élèves du groupe se crient dessus, ne s'écoutent pas. Aucun consensus. Chacun en fait qu'à sa tête. Le groupe enfonce les athlètes en difficulté.",
+        "min": 0,
+        "max": 0.5,
+        "value": 0
+       },
+       {
+        "key": "ec",
+        "text": "Les élèves s'écoutent mais sont négatifs, la performance prend le dessus sur la solidarité. Pas de stratégie. Les règles sont parfois enfreintes.",
+        "min": 1,
+        "max": 2,
+        "value": 2
+       },
+       {
+        "key": "ac",
+        "text": "Les élèves s'écoutent et parlent calmement. Les règles du jeu sont toujours respectées. Le groupe soutient et aide toutes les personnes du groupe.",
+        "min": 2.5,
+        "max": 3,
+        "value": 3
+       },
+       {
+        "key": "de",
+        "text": "Idem. Les rôles sont répartis selon les forces et faiblesses de chacun·e (repos, courses, bonus…) : stratégie d'équipe.",
+        "min": 3.5,
+        "max": 4,
+        "value": 4
+       }
+      ]
+     },
+     {
+      "id": "lib-mario-kart-5e-5",
+      "name": "L'élève investi et persévérant",
+      "afc": "Utiliser pleinement ses capacités en fournissant un effort soutenu. AFC 1.",
+      "max": 4,
+      "coef": 1,
+      "levels": [
+       {
+        "key": "na",
+        "text": "Je ne fais rien, aucun effort, je marche et ne suis pas fatigué.",
+        "min": 0,
+        "max": 0.5,
+        "value": 0
+       },
+       {
+        "key": "ec",
+        "text": "J'alterne entre la marche et la course, je ne suis pas persévérant, je m'arrête quand je me crois fatigué.",
+        "min": 1,
+        "max": 2,
+        "value": 2
+       },
+       {
+        "key": "ac",
+        "text": "Je cours tout le long, je fournis des efforts soutenus, je sais que transpirer, respirer fort et avoir la gorge qui brûle est normal.",
+        "min": 2.5,
+        "max": 3,
+        "value": 3
+       },
+       {
+        "key": "de",
+        "text": "Idem. Je connais mon corps et je gère mon allure pour accélérer et ralentir aux bons moments.",
+        "min": 3.5,
+        "max": 4,
+        "value": 4
+       }
+      ]
+     }
+    ]
+   },
+   "students": [
+    {
+     "id": "fx-0",
+     "first": "Ali",
+     "initial": "B"
+    },
+    {
+     "id": "fx-1",
+     "first": "Bea",
+     "initial": "B"
+    },
+    {
+     "id": "fx-2",
+     "first": "Cam",
+     "initial": "B"
+    },
+    {
+     "id": "fx-3",
+     "first": "Dan",
+     "initial": "B"
+    },
+    {
+     "id": "fx-4",
+     "first": "Eli",
+     "initial": "B"
+    },
+    {
+     "id": "fx-5",
+     "first": "Fay",
+     "initial": "B"
+    },
+    {
+     "id": "fx-6",
+     "first": "Gus",
+     "initial": "B"
+    }
+   ],
+   "groups": [],
+   "membership": {},
+   "status": {
+    "fx-3": "absent"
+   },
+   "statusU": {
+    "fx-3": 7
+   },
+   "results": {
+    "fx-0": {
+     "lib-mario-kart-5e-1": {
+      "level": "na",
+      "score": 0,
+      "validated": false,
+      "u": 5
+     },
+     "lib-mario-kart-5e-2": {
+      "level": "ec",
+      "score": 1.5,
+      "validated": false,
+      "u": 5
+     },
+     "lib-mario-kart-5e-3": {
+      "level": "ac",
+      "score": 2.5,
+      "validated": false,
+      "u": 5
+     },
+     "lib-mario-kart-5e-4": {
+      "level": "de",
+      "score": 4,
+      "validated": false,
+      "u": 5
+     },
+     "lib-mario-kart-5e-5": {
+      "level": "na",
+      "score": 0,
+      "validated": false,
+      "u": 5
+     }
+    },
+    "fx-1": {
+     "lib-mario-kart-5e-1": {
+      "level": "ec",
+      "score": 1.5,
+      "validated": true,
+      "u": 6
+     },
+     "lib-mario-kart-5e-2": {
+      "level": "ac",
+      "score": 2.5,
+      "validated": true,
+      "u": 6
+     },
+     "lib-mario-kart-5e-3": {
+      "level": "de",
+      "score": 4,
+      "validated": true,
+      "u": 6
+     },
+     "lib-mario-kart-5e-4": {
+      "level": "na",
+      "score": 0,
+      "validated": true,
+      "u": 6
+     },
+     "lib-mario-kart-5e-5": {
+      "level": "ec",
+      "score": 1.5,
+      "validated": true,
+      "u": 6
+     }
+    },
+    "fx-2": {
+     "lib-mario-kart-5e-1": {
+      "level": "ac",
+      "score": 2.5,
+      "validated": false,
+      "u": 5
+     },
+     "lib-mario-kart-5e-2": {
+      "level": "de",
+      "score": 4,
+      "validated": false,
+      "u": 5
+     },
+     "lib-mario-kart-5e-3": {
+      "level": "na",
+      "score": 0,
+      "validated": false,
+      "u": 5
+     },
+     "lib-mario-kart-5e-4": {
+      "level": "ec",
+      "score": 1.5,
+      "validated": false,
+      "u": 5
+     },
+     "lib-mario-kart-5e-5": {
+      "level": "ac",
+      "score": 2.5,
+      "validated": false,
+      "u": 5
+     }
+    },
+    "fx-3": {
+     "lib-mario-kart-5e-1": {
+      "level": "de",
+      "score": 4,
+      "validated": true,
+      "u": 6
+     },
+     "lib-mario-kart-5e-2": {
+      "level": "na",
+      "score": 0,
+      "validated": true,
+      "u": 6
+     },
+     "lib-mario-kart-5e-3": {
+      "level": "ec",
+      "score": 1.5,
+      "validated": true,
+      "u": 6
+     },
+     "lib-mario-kart-5e-4": {
+      "level": "ac",
+      "score": 2.5,
+      "validated": true,
+      "u": 6
+     },
+     "lib-mario-kart-5e-5": {
+      "level": "de",
+      "score": 4,
+      "validated": true,
+      "u": 6
+     }
+    },
+    "fx-4": {
+     "lib-mario-kart-5e-1": {
+      "level": "na",
+      "score": 0,
+      "validated": false,
+      "u": 5
+     },
+     "lib-mario-kart-5e-2": {
+      "level": "ec",
+      "score": 1.5,
+      "validated": false,
+      "u": 5
+     },
+     "lib-mario-kart-5e-3": {
+      "level": "ac",
+      "score": 2.5,
+      "validated": false,
+      "u": 5
+     },
+     "lib-mario-kart-5e-4": {
+      "level": "de",
+      "score": 4,
+      "validated": false,
+      "u": 5
+     },
+     "lib-mario-kart-5e-5": {
+      "level": "na",
+      "score": 0,
+      "validated": false,
+      "u": 5
+     }
+    },
+    "fx-5": {
+     "lib-mario-kart-5e-1": {
+      "level": "ec",
+      "score": 1.5,
+      "validated": true,
+      "u": 6
+     },
+     "lib-mario-kart-5e-2": {
+      "level": "ac",
+      "score": 2.5,
+      "validated": true,
+      "u": 6
+     },
+     "lib-mario-kart-5e-3": {
+      "level": "de",
+      "score": 4,
+      "validated": true,
+      "u": 6
+     },
+     "lib-mario-kart-5e-4": {
+      "level": "na",
+      "score": 0,
+      "validated": true,
+      "u": 6
+     },
+     "lib-mario-kart-5e-5": {
+      "level": "ec",
+      "score": 1.5,
+      "validated": true,
+      "u": 6
+     }
+    }
+   },
+   "createdAt": 1797009959734,
+   "actId": "f2e1d179-bf53-4a44-ae9a-7097a2849b53",
+   "notes": {
+    "fx-1": {
+     "text": "Remarque de test",
+     "u": 8
+    }
+   },
+   "updatedAt": 1797009959734,
+   "deviceId": "6050af45-8650-4eb3-bf66-83f3bd5d426b"
+  }
+ ],
+ "freetools": []
+}
