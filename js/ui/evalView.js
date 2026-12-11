@@ -373,7 +373,7 @@ function studentMenu(anchor, s) {
     '-',
     { label: 'Ouvrir la fiche', onClick: () => openStudent(s.id) },
     { label: 'Remarque…', onClick: () => noteDialog(s) },
-    { label: 'Résumé de l\'année', onClick: () => studentSummaryDialog(s.id, V.ev) },
+    { label: 'Fiche de l\'élève', onClick: () => studentSummaryDialog(s.id, V.ev) },
     { label: 'Historique de l\'élève', onClick: () => studentHistoryDialog(s.id, V.ev) },
     '-',
     { label: 'Retirer de cette évaluation', danger: true, onClick: () => {
@@ -416,7 +416,7 @@ function studentMode() {
     iconBtn('next', 'Élève suivant', () => go2(idx + 1), 'boxed', { disabled: idx >= list.length - 1 }),
     (() => {
       const more = iconBtn('more', 'Plus d\'options', () => popMenu(more, [
-        { label: 'Résumé de l\'année', onClick: () => studentSummaryDialog(s.id, ev) },
+        { label: 'Fiche de l\'élève', onClick: () => studentSummaryDialog(s.id, ev) },
         { label: 'Historique de l\'élève', onClick: () => studentHistoryDialog(s.id, ev) },
         { label: getNote(ev, s.id) ? 'Remarque ✎…' : 'Remarque…', onClick: () => noteDialog(s) },
         '-',

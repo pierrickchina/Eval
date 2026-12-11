@@ -131,6 +131,7 @@ const ASSETS = [
   'img/exos/squats.jpg',
   'img/exos/superman.jpg',
   'js/logic/results.js',
+  'js/logic/fiche.js',
   'js/ui/suiviView.js',
   'js/ui/foundations.js',
   'js/ui/help.js',

@@ -154,7 +154,7 @@ function notesTable(cls, forPrint = false) {
     h('th', { class: 'totalh' }, h('div', { class: 'cn' }, 'Moyenne'), h('div', { class: 'cm' }, '/20')));
   const rows = data.rows.map((r) => h('tr', { class: r.former ? 'inactive' : '' },
     h('th', { class: 'sticky l', scope: 'row' }, forPrint ? studentLabel(r.student) + (r.former ? ' (parti)' : '')
-      : h('div', { class: 'namecell' }, h('button', { type: 'button', class: 'nm', title: 'Résumé de l\'année', onClick: () => studentSummaryDialog(r.student.id, data.evals.at(-1)) },
+      : h('div', { class: 'namecell' }, h('button', { type: 'button', class: 'nm', title: 'Fiche de l\'élève', onClick: () => studentSummaryDialog(r.student.id, data.evals.at(-1)) },
         studentLabel(r.student), r.former ? h('span', { class: 'tag' }, 'parti') : null))),
     r.cells.map((c) => { const x = cellText(c); return h('td', { class: `ncell ${x.cls}` }, x.t); }),
     h('td', { class: 'total' }, r.mean != null ? h('b', null, fmt(r.mean, 2)) : '–')));

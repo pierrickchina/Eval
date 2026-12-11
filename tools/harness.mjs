@@ -61,7 +61,7 @@ for (const [w, hgt, tag] of sizes) {
     // 2.9.1 : une évaluation remplie (Handball), pour capturer l'écran Évaluation
     const EV = await import('./js/logic/evaluation.js'); const SC = await import('./js/logic/scoring.js');
     const model = r.list('models').find((m) => m.levels?.['4e']);
-    const ev = EV.createEvaluation({ cls: c, model, date: '2026-12-01' }); ev.actId = hb.id;
+    const ev = EV.createEvaluation({ cls: c, model, date: '2026-12-01' }); ev.activityId = hb.id;
     ev.students.slice(0, 14).forEach((s, i) => ev.model.competences.forEach((k, j) => { SC.setScore(ev, s.id, k.id, (k.max * ((i + j) % 4)) / 3); if ((i + j) % 3) SC.validateCell(ev, s.id, k.id, true); }));
     await r.save('evaluations', ev); window.__evId = ev.id;
     const AS = await import('./js/logic/as.js');

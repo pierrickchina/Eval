@@ -24,3 +24,16 @@ test('3.0 · Fin de séance : outils utilisés notés dans le journal et la séa
   assert.deepEqual(e.tools, ['Tables', 'Équipes']);
   assert.deepEqual(cls.today.open, []);
 });
+
+test('3.0 · fiche élève : appel des séances, oublis, rôles, tables, tournois', async () => {
+  const { studentFile } = await import('../js/logic/fiche.js');
+  const cls = { id: 'c', students: [{ id: 's1' }], forgets: { s1: ['2026-11-02', '2026-11-09'] },
+    journal: [{ date: '2026-11-02', absent: ['s1'], inapte: [] }, { date: '2026-11-09', absent: [], inapte: ['s1'] }, { date: '2026-11-16', absent: [], inapte: [] }],
+    activities: [{ name: 'Tennis de table', tools: [], ladders: { tables: { duos: [], sessions: [
+      { id: 'a', date: '2026-11-02', createdAt: 1, unit: 'solo', tables: [{ n: 5, units: ['s1', 'x'] }], ranking: {} },
+      { id: 'b', date: '2026-11-09', createdAt: 2, unit: 'solo', tables: [{ n: 4, units: ['s1', 'y'] }], ranking: {} }] } } }] };
+  const F = studentFile(cls, 's1');
+  assert.equal(F.forgets, 2); assert.equal(F.absent, 1); assert.equal(F.inapte, 1); assert.equal(F.sessions, 3);
+  assert.deepEqual(F.ladders, [{ act: 'Tennis de table', label: 'Tables', path: [5, 4] }]);
+  assert.deepEqual(F.roles, []); assert.deepEqual(F.tournaments, []);
+});

@@ -7,6 +7,7 @@ import { studentLabel, levelInfo } from '../data/schema.js';
 import { studentHistory, currentStudent } from '../logic/evaluation.js';
 import { getNote } from '../logic/scoring.js';
 import { printNode } from './printView.js';
+import { studentFile } from '../logic/fiche.js';
 
 const yearOf = (iso) => schoolYear(new Date(`${iso}T12:00:00`));
 
@@ -76,6 +77,7 @@ export function studentSummaryDialog(sid, fromEv) {
         h('div', { class: 'sumstat' }, h('b', null, `${sum.graded} / ${sum.count}`), h('span', null, 'Évaluations notées')),
         h('div', { class: 'sumstat' }, h('b', null, sum.absences), h('span', null, 'Absences')),
         sum.dispenses ? h('div', { class: 'sumstat' }, h('b', null, sum.dispenses), h('span', null, 'Inaptes')) : null),
+      classBlock(sid),
       sum.count ? sum.activities.map((a) => h('div', { class: 'panel', style: { boxShadow: 'none', border: '1px solid var(--line)', marginBottom: '10px' } },
         h('div', { class: 'row wrap' }, h('h3', { class: 'grow' }, a.activity),
           a.mean != null ? h('span', { class: 'tag' }, `moyenne ${fmt(a.mean, 1)}/20`) : null,
@@ -93,8 +95,26 @@ export function studentSummaryDialog(sid, fromEv) {
             h('b', null, t.status !== 'present' ? { absent: 'Abs.', dispense: 'Inap.', nonEvalue: 'N.É.' }[t.status] : t.final != null ? `${fmt(t.final)}/20` : '–'));
         }))) : h('p', { class: 'muted' }, 'Aucune évaluation pour cet élève cette année.'));
   };
-  openDialog({ title: `Résumé — ${name}`, body, wide: true, actions: [{ label: 'Fermer', primary: true }] });
+  openDialog({ title: `Fiche de l'élève · ${name}`, body, wide: true, actions: [{ label: 'Fermer', primary: true }] });
   paint();
+}
+
+/** 3.0 · Fiche élève : ce que la classe sait de lui en dehors des notes (appel, oublis, rôles, tables, tournois). */
+function classBlock(sid) {
+  const cls = app.repo.list('classes').find((c) => !c.deleted && !c.as && c.students.some((s) => s.id === sid && s.active !== false));
+  if (!cls) return null;
+  const F = studentFile(cls, sid);
+  const line = (label, value) => (value ? h('div', { class: 'fichel' }, h('b', null, label), h('span', null, value)) : null);
+  const lines = [
+    line('Appel des séances', F.sessions ? `${F.absent} absence${F.absent > 1 ? 's' : ''}, ${F.inapte} fois inapte, sur ${F.sessions} séance${F.sessions > 1 ? 's' : ''} terminée${F.sessions > 1 ? 's' : ''}` : ''),
+    line('Oublis de matériel', F.forgets ? String(F.forgets) : ''),
+    line('Rôles obtenus', F.roles.join(' ; ')),
+    ...F.ladders.map((l) => line(`${l.label} (${l.act})`, l.path.map((n) => `${l.label === 'Rings' ? 'ring' : 'table'} ${n}`).join(', puis '))),
+    line('Tournois', F.tournaments.map((t) => `${t.name} : ${t.rank === 1 ? '1er' : `${t.rank}e`} sur ${t.of}`).join(' ; ')),
+  ].filter(Boolean);
+  return h('div', { class: 'panel fiche3', style: { boxShadow: 'none', border: '1px solid var(--line)', marginBottom: '10px' } },
+    h('h3', null, `En classe (${cls.name})`),
+    lines.length ? lines : h('p', { class: 'muted small' }, "Rien d'autre pour l'instant : l'appel des séances terminées, les oublis, les rôles et les outils s'afficheront ici."));
 }
 
 function printable(name, year, sum) {

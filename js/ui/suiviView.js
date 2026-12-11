@@ -4,7 +4,8 @@ import { h, iconBtn, openDialog, toast } from './dom.js';
 import { fmtDate, todayISO, collator } from '../util.js';
 import { vestOf } from '../logic/teams.js';
 import { studentLabel } from '../data/schema.js';
-import { activitiesOf } from '../logic/activities.js';
+import { activitiesOf, activityEvals, evTitle } from '../logic/activities.js';
+import { LEVELS } from '../data/schema.js';
 import * as R from '../logic/results.js';
 import { ladderResults } from './ladderView.js';
 import { kivaouResults } from './kivaouView.js';
@@ -70,7 +71,8 @@ export function resultsTab(cls) {
   const hasLadder = (a) => Object.values(a.ladders || {}).some((L) => L.sessions?.length);
   const hasKv = (a) => a.kivaou?.sessions?.some((s) => s.groups.some((g) => g.end));
   const hasVma = (a) => Object.keys(a.vma?.results || {}).length > 0;
-  const acts = activitiesOf(cls).filter((a) => R.doneTournaments(a).length || hasLadder(a) || hasKv(a) || hasVma(a));
+  const evOf = (a) => activityEvals(app.repo.list('evaluations'), cls, a)[0] || null; // 3.0 : dernière évaluation de l'activité
+  const acts = activitiesOf(cls).filter((a) => R.doneTournaments(a).length || hasLadder(a) || hasKv(a) || hasVma(a) || evOf(a));
   if (V.actId && !acts.some((a) => a.id === V.actId)) V.actId = '';
   if (!acts.length) {
     return h('div', { class: 'empty' }, h('h2', null, 'Pas encore de résultats'),
@@ -85,7 +87,8 @@ export function resultsTab(cls) {
   const out = h('div', { class: 'resultsTab scroll grow', 'data-keep': 'results' },
     h('div', { class: 'row wrap', style: { padding: '8px 14px' } },
       h('label', { class: 'row' }, 'Activité', h('select', { 'aria-label': 'Activité', onChange: (e) => { V.actId = e.target.value; render(); } }, h('option', { value: '' }, 'Toutes'), acts.map((a) => h('option', { value: a.id, selected: V.actId === a.id }, a.name)))),
-      h('span', { class: 'muted small' }, 'Rang final de l\'équipe de l\'élève dans chaque tournoi (absents : pas de résultat).')),
+      cols.length ? h('span', { class: 'muted small' }, 'Rang final de l\'équipe de l\'élève dans chaque tournoi (absents : pas de résultat).') : null),
+    shown.map((a) => compPanel(cls, a, evOf(a))),
     cols.length ? h('div', { style: { padding: '0 14px 20px', overflowX: 'auto' } }, h('table', { class: 'edit restab' },
       h('thead', null, h('tr', null, h('th', null, 'Élève'), cols.map(({ act, t }) => h('th', { title: `${act.name} · ${t.name}` }, h('div', { class: 'rh' }, act.name), h('div', { class: 'rs' }, `${t.name}${t.date ? ' · ' + fmtDate(t.date) : ''}`))))),
       h('tbody', null, students.map((s) => h('tr', null, h('td', null, studentLabel(s)),
@@ -94,6 +97,20 @@ export function resultsTab(cls) {
   );
   out.querySelectorAll('table').forEach((t, i) => sortable(t, `${cls.id}:${V.actId}:${i}`));
   return out;
+}
+
+/** 3.0 · Vue par compétence : où la classe en est, compétence par compétence (dernière évaluation de l'activité). Toucher un nombre = les prénoms. */
+function compPanel(cls, a, ev) {
+  if (!ev) return null;
+  const rows = R.byCompetence(ev);
+  if (!rows.some((r) => LEVELS.some((l) => r.by[l.key].length))) return null;
+  const nameOf = (sid) => { const s = ev.students.find((x) => x.id === sid); return s ? studentLabel(s) : '?'; };
+  const cell = (r, l) => { const ids = r.by[l.key]; return h('td', null, ids.length ? h('button', { type: 'button', class: `lvcount ${l.key}`, 'aria-label': `${r.comp.name}, ${l.label} : ${ids.length}`,
+    onClick: () => openDialog({ title: `${r.comp.name} · ${l.symbol} ${l.label}`, body: h('p', null, ids.map(nameOf).sort(collator.compare).join(', ')), actions: [{ label: 'Fermer', primary: true }] }) }, `${l.symbol} ${ids.length}`) : h('span', { class: 'muted' }, '–')); };
+  return h('div', { style: { padding: '0 14px 12px' } }, h('div', { class: 'panel' },
+    h('h3', null, `${a.name} · par compétence`), h('div', { class: 'muted small' }, `${evTitle(ev)} (${fmtDate(ev.date)}). Toucher un nombre : les prénoms.`),
+    h('table', { class: 'edit comptab' }, h('thead', null, h('tr', null, h('th', null, 'Compétence'), LEVELS.map((l) => h('th', null, l.label)))),
+      h('tbody', null, rows.map((r) => h('tr', null, h('td', null, r.comp.name), LEVELS.map((l) => cell(r, l))))))));
 }
 
 /** 1.13 : résultats du Test VMA de l'activité (palier, VMA, distance, date). */
