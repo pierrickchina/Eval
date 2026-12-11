@@ -190,9 +190,9 @@ Tout ce qui suit est en ligne et couvert par les tests automatiques (sauf mentio
 - **À vérifier sur ses appareils** : les chasubles dans un tournoi ; l'alerte n'apparaît pas tant que Drive synchronise.
 - **Prochaine étape : la 3.0** (lots 2 à 8 du dossier : charte, Séance du jour, Évaluation, appel dans tous les outils, Fin de séance, classes, fiche élève, vue par compétence, documents dont le barème libre ramené sur 20, mode d'emploi, fiche RGPD si confirmée).
 
-### 5.0 octies Fait en 3.0 (lots 2 à 8 du dossier) — en essai, à vérifier par lui
+### 5.0 octies Fait en 3.0 (lots 2 à 8 du dossier) — publiée pour tous le 11/12, à vérifier par lui
 - Charte, Séance du jour en deux temps, appel du jour dans l'Évaluation / Tournoi / Stratégie, Évaluation lisible, Fin de séance (outils utilisés), sélection multiple dans Équipes, homonymes, changement de classe, élève arrivé, fiche de l'élève, vue par compétence, mode d'emploi `MODE-EMPLOI.md` : voir README.
-- **Publiée d'abord dans la version d'essai** (`…/Eval/essai/`) ; la 3.0 pour tous attend son feu vert (alors : `node tools/essai.mjs --retirer`, commit, publier).
+- Essayée dans la version d'essai, puis **publiée pour tous sur son feu vert (11/12)** ; dossier `essai/` retiré (`node tools/essai.mjs` le refait pour une prochaine version).
 - **À vérifier avec lui** : une vraie synchro Drive avec la 3.0 (les nouveaux champs passent bien) ; la Séance du jour en cours réel.
 - **En attente de sa réponse** : la fiche RGPD (S7).
 
