@@ -44,6 +44,11 @@ export async function showPriseEnMain() {
 }
 /** 2.8 (P3) · Quoi de neuf : 3 lignes, affichées une seule fois après la mise à jour. */
 export const WHATS_NEW = {
+  '3.1': [
+    "Kivaou : six formes de course (libre, défi, répartition, mass start, relais, évaluation), chaque parcours a ses balises et son temps ; le groupe suivant est préréglé sur le précédent.",
+    "Kivaou : tous les groupes sur un seul écran, une couleur par groupe, un seul temps pour un départ commun, balises saisies dès qu'un duo rentre, commentaire et « Modifier » dans ⋮.",
+    "Grille « Course d'orientation 4e » dans le Projet EPS : niveau proposé d'après les boucles A, B et C faites dans Kivaou. Séance du jour : l'appel s'ouvre et se ferme librement.",
+  ],
   '3.0': [
     "Séance du jour en deux temps : l'appel en grand d'abord, puis le cours ; les absents et inaptes du jour sont marqués dans l'Évaluation, le Tournoi et la Stratégie.",
     "Fiche de l'élève (toucher son prénom) : notes, absences, oublis, rôles, tables et tournois ; onglet Résultats : la classe compétence par compétence.",

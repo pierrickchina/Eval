@@ -140,6 +140,7 @@ export async function presetSave(tool, value) {
  */
 export function toolScreen(r, { cls = '', title, sub, tabs, tabsNode = null, bar = [], tools = [], menu = null, onBack, fallback, body, topCls = '', tabsBack = true, afterTabs = null }) {
   // 2.7.1 : outil ouvert depuis la Séance du jour → ses onglets laissent la place à « Séance du jour » + onglets temporaires
+  app.tdSync?.(r); // 3.1 : la carte affichée rejoint les onglets de la séance (voir todayView)
   if (r.td && app.tdTabsNode) tabsNode = app.tdTabsNode(r);
   const first = tabs ? tabs[0][0] : null;
   const cur = tabs ? tabOf(r, tabs) : null;

@@ -2528,3 +2528,76 @@ table.grid tbody tr.dayoff > td { filter: saturate(.45) brightness(1.03); color:
   .comptab td, .comptab th { padding: 4px 2px; }
   .lvcount { min-width: 0; width: 100%; padding: 0 4px; }
 }
+
+/* ===== 3.1 ===== */
+/* Kivaou : une couleur par groupe (bandeau du haut), l'alerte de temps passe devant (bordure et fond) */
+.kvcard.pastel > header { margin: -10px -12px 2px; padding: 6px 10px 6px 8px; border-radius: 15px 15px 0 0; background: color-mix(in srgb, hsl(var(--pc) 75% 72%) 55%, var(--panel)); }
+.kvcard.pastel:is(.ready, .run) { background: var(--pcbg); border-color: hsl(var(--pc) 45% 62%); }
+.kvcard.over > header { background: #3a1416; color: #fff; }
+.kvnum { flex: none; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 14px; display: inline-grid; place-items: center; font-weight: 800; font-size: var(--t-petit); background: hsl(var(--pc, 205) 45% 40%); color: #fff; }
+.kvcourse { font-size: var(--t-bloc); overflow-wrap: anywhere; min-width: 0; }
+.kvleft { text-align: center; font-weight: 650; color: var(--muted); font-size: var(--t-texte); }
+.kvleft b { font-size: var(--t-ecran); font-variant-numeric: tabular-nums; color: var(--ink); }
+.kvcard.warn2 .kvleft b { color: #b35a00; } .kvcard.warn1 .kvleft b { color: #c0262b; } .kvcard.over .kvleft, .kvcard.over .kvleft b { color: #ffb3b3; }
+.kvcommon { margin-left: auto; font-size: var(--t-texte); }
+.kvcommon b { font-size: var(--t-ecran); font-variant-numeric: tabular-nums; }
+.kvnote { font-size: var(--t-petit); color: var(--muted); font-style: italic; overflow-wrap: anywhere; }
+.kvcard.over .kvnote { color: #ffd0d0; }
+.kvbal { flex: none; min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-weight: 750; cursor: pointer; }
+.kvbal.todo { background: #fff1c9; border-color: #ead27a; color: #6b4f00; }
+.kvduos .kvduo, .kvlegrow { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 3px 8px; border-radius: 10px; background: var(--panel); }
+.kvduonames { flex: 1; min-width: 0; font-size: var(--t-texte); font-weight: 700; overflow-wrap: anywhere; }
+.kvshare { font-weight: 600; color: var(--muted); }
+.kvlegrow { border-left: 6px solid var(--leg); }
+.kvlegrow.now { background: color-mix(in srgb, var(--leg) 14%, var(--panel)); }
+.kvlegrow.in { opacity: .8; }
+.kvlegk { flex: none; font-size: var(--t-petit); font-weight: 800; color: var(--leg); min-width: 82px; }
+.kvloops { display: inline-flex; gap: 2px; margin-left: 6px; vertical-align: middle; }
+.kvloops i { font-style: normal; font-size: 11px; font-weight: 800; width: 16px; height: 16px; border-radius: 4px; display: inline-grid; place-items: center; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--muted); }
+.kvloops i.ok { background: #2e9e5b; color: #fff; }
+.kvforms { flex-wrap: wrap; }
+.kvrunners { display: flex; flex-direction: column; gap: 6px; }
+.kvrunner { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 10px; border-left: 6px solid var(--leg); background: color-mix(in srgb, var(--leg) 10%, var(--panel)); }
+.kvcrs { flex-wrap: wrap; gap: 6px; }
+.kvsmall.pastel { background: var(--pcbg); border-color: var(--pcline); }
+.kvsmall .kvnote { font-size: 11px; }
+/* Tout sur un écran : les cartes se resserrent d'un cran tant que tout ne tient pas (data-fit 0 → 4) */
+.kvgrid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.kvgrid[data-fit="1"] { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+.kvgrid[data-fit="1"] .kvdigits { font-size: 44px; padding: 0; }
+.kvgrid[data-fit="1"] .kvbtn { min-height: 50px; font-size: var(--t-bloc); }
+.kvgrid[data-fit="2"] { grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 6px; }
+.kvgrid:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) .kvcard { padding: 6px 8px 8px; gap: 3px; border-radius: 12px; }
+.kvgrid:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) .kvcard.pastel > header { margin: -6px -8px 2px; padding: 4px 6px; border-radius: 10px 10px 0 0; }
+.kvgrid[data-fit="2"] .kvdigits { font-size: 34px; padding: 0; }
+.kvgrid:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) .kvnames { font-size: var(--t-texte); }
+.kvgrid:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) .kvbtn { min-height: 44px; font-size: var(--t-texte); border-radius: 10px; }
+.kvgrid:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) :is(.kvduo, .kvlegrow) { min-height: 40px; padding: 2px 6px; }
+.kvgrid:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) .kvbtn.sm { min-height: 38px; padding: 0 10px; }
+.kvgrid[data-fit="3"] { grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 5px; }
+.kvgrid:is([data-fit="3"], [data-fit="4"]) .kvdigits { font-size: 26px; padding: 0; }
+.kvgrid:is([data-fit="3"], [data-fit="4"]) .kvcourse { font-size: var(--t-petit); }
+.kvgrid:is([data-fit="3"], [data-fit="4"]) :is(.kvnames, .kvduonames) { font-size: var(--t-petit); }
+.kvgrid:is([data-fit="3"], [data-fit="4"]) .kvmeta, .kvgrid:is([data-fit="3"], [data-fit="4"]) .kvleft { font-size: 11px; }
+.kvgrid[data-fit="4"] { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 4px; }
+.kvgrid[data-fit="4"] .kvbtn { min-height: 38px; }
+.kvgrid[data-fit="4"] .kvdigits { font-size: 22px; }
+@media (max-width: 599px) {
+  .kvgrid { grid-template-columns: minmax(0, 1fr); }
+  .kvcommon { margin-left: 0; }
+}
+.kvduos .kvduo, .kvlegrow { color: var(--ink); flex-wrap: wrap; }
+.kvlegk { min-width: 0; }
+.kvlegrow .kvduonames { flex: 1 1 70px; }
+.kvnames .kvname { display: inline-flex; align-items: center; }
+.kvcard.over .kvloops i:not(.ok) { color: #ffd0d0; background: rgb(255 255 255 / .12); }
+.tdendwarn { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-radius: 10px; background: #fde2e2; color: #8a1c1c; font-weight: 700; }
+/* 3.1 · Où suis-je : un fond à peine teinté par espace, et le bandeau des outils libres / de l'accueil */
+html[data-space="free"] { --space: #8fb5a0; }
+html[data-space="home"] { --space: #d9c293; }
+html[data-space="as"] { --space: #e59a7a; }
+html[data-space] body { background: color-mix(in srgb, var(--space, var(--bg)) 7%, var(--bg)); }
+html[data-space="class"] body { background: var(--bg); }
+.topbar.spacebar { background: color-mix(in srgb, var(--space) 22%, var(--panel)); border-bottom: 3px solid color-mix(in srgb, var(--space) 70%, var(--panel)); }
+.topbar .sub .crumb { font-size: inherit; padding: 0; margin: 0 4px 0 0; }
+.topbar .sub .crumbsep { padding: 0 6px 0 0; }

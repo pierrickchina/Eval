@@ -168,6 +168,8 @@ export function go(name, params = {}, { replace = false, isBack = false } = {}) 
   isBack ||= app.backing;
   const next = { name, ...params };
   const cur = app.route;
+  // 3.1 : dans un même outil ouvert depuis la Séance du jour, on reste dans le contexte de la séance
+  if (cur?.td && name === cur.name && !('td' in params) && params.classId === cur.classId) next.td = cur.td;
   if (name === 'home') app.stack.length = 0;
   else if (!isBack && !replace && cur && !transient(cur) && !same(cur, next) && !onlyTab(cur, next) && !isParent(next, cur)) {
     const i = app.stack.findIndex((x) => same(x, next) || onlyTab(x, next));

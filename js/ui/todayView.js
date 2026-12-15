@@ -15,6 +15,7 @@ import { seg, heartbeat, setText } from './kit.js';
 import { miniChrono } from './chronoView.js';
 import * as TD from '../logic/today.js';
 import * as SQ from '../logic/sequence.js';
+import { outGroups } from '../logic/kivaou.js';
 
 const D = { last: null, shown: null, sort: 'name' };
 // Panneaux repliables : le choix est gardé sur la tablette
@@ -113,24 +114,25 @@ export function todayTab(cls) {
   const counts = h('div', { class: 'tdcounts' }, ['present', 'absent', 'inapte'].map((k) => h('span', { class: `tdc ${k}` }, h('b', null, String(c[k])), ` ${TD.TODAY_ST[k]}${c[k] > 1 ? 's' : ''}`)));
   // 3.0 · Deux temps : d'abord l'appel en grand ; une fois fait (ou replié sans être fait, pour préparer la séance),
   // il tient en une ligne et les outils de la séance passent en haut. Rien n'est gardé d'un jour à l'autre.
-  const rollOpen = !T.rollDone && !T.rollFolded;
-  const setRoll = (done, foldedNow) => { T.rollDone = done; T.rollFolded = foldedNow; save(); render(); };
+  // 3.1 : l'appel s'ouvre et se ferme librement (bouton en haut), qu'il soit validé ou non
+  const rollOpen = T.rollOpen ?? (!T.rollDone && !T.rollFolded);
+  const setRoll = (done, open) => { T.rollDone = done; T.rollOpen = open; T.rollFolded = !open; save(); render(); };
   const list = h('section', { class: 'panel tdpanel tdlist tdroll' },
     h('div', { class: 'tdphead' }, h('h3', { class: 'grow' }, 'Appel'), counts,
+      btn('Fermer l\'appel', { icon: 'up', cls: 'small soft tdrollclose', onClick: () => setRoll(!!T.rollDone, false) }),
       withGender ? seg([['name', 'A → Z'], ['gender', 'Par genre']], D.sort, (k) => { D.sort = k; render(); }, 'sm') : null),
     h('div', { class: 'tdhint' }, 'Appel rapide pour les outils (le vrai appel reste dans Pronote). Toucher un prénom : présent → absent → inapte.'),
     h('div', { class: 'tdgrid' }, students.map(tile)),
     h('div', { class: 'tdrollfoot' },
       c.absent + c.inapte ? btn('Tout le monde présent', { cls: 'soft', onClick: () => allPresent() }) : null,
       h('span', { class: 'grow' }),
-      btn('Replier', { icon: 'up', onClick: () => setRoll(false, true) }),
       btn('Appel fait', { icon: 'check', cls: 'primary tdcours', onClick: () => setRoll(true, false) })));
   const who = (st) => students.filter((s) => TD.statusToday(cls, s.id) === st).map(studentLabel).join(', ');
   const whoLine = [c.absent ? `Absent${c.absent > 1 ? 's' : ''} : ${who('absent')}` : null, c.inapte ? `Inapte${c.inapte > 1 ? 's' : ''} : ${who('inapte')}` : null].filter(Boolean).join('. ');
   const summary = h('section', { class: 'panel tdsum' },
     h('b', { class: 'tdsumbig' }, T.rollDone ? `${c.present} présent${c.present > 1 ? 's' : ''}` : 'Appel pas encore fait'),
     h('span', { class: 'tdsumwho' }, whoLine || (T.rollDone ? 'Tout le monde est là.' : `${students.length} élèves, tous comptés présents dans les outils.`)),
-    btn(T.rollDone ? 'Modifier l\'appel' : 'Ouvrir l\'appel', { icon: T.rollDone ? 'edit' : 'down', onClick: () => setRoll(false, false) }));
+    btn(T.rollDone ? 'Modifier l\'appel' : 'Ouvrir l\'appel', { icon: T.rollDone ? 'edit' : 'down', onClick: () => setRoll(!!T.rollDone, true) }));
 
 
   // ---------- Tirage ----------
@@ -226,7 +228,7 @@ const tdRoute = (cls, x) => [TOOLS[x.type].route, { from: 'classPage', classId: 
 async function openFromToday(cls, act, x) {
   const T = TD.todayOf(cls);
   const it = { type: x.type, actId: act.id, params: x.params || null, label: x.label || toolLabel(x.type) };
-  T.open = [...(T.open || []).filter((y) => tdKey(y) !== tdKey(it)), it].slice(-4);
+  T.open = [...(T.open || []).filter((y) => tdKey(y) !== tdKey(it)), it].slice(-6); // 3.1 : jusqu'à 6 onglets
   if (!hasTool(act, x.type)) { const t0 = Date.now(); act.tools.push({ type: x.type, addedAt: t0, lastUsed: t0 }); }
   touchTool(act, x.type);
   await app.repo.save('classes', cls);
@@ -242,6 +244,25 @@ function tdOpenTabs(cls, cur) {
       if (cur === tdKey(x)) go('classPage', { id: cls.id, tab: 'today' }); else render();
     } }, icon('close', 16))));
 }
+// 3.1 · Onglets selon le contexte : venu de la séance, une carte ouverte ou créée dans l'outil rejoint les onglets de la séance ;
+// venu de l'outil, une carte d'un outil épinglé aujourd'hui y apparaît aussi. On la retrouve donc des deux côtés.
+const CARD_KEYS = ['iid', 'sid', 'setId', 'tid'];
+app.tdSync = (r) => {
+  const type = Object.keys(TOOLS).find((k) => TOOLS[k].route === r.name);
+  const cls = type && r.classId && r.actId ? app.repo.get('classes', r.classId) : null;
+  if (!cls || cls.deleted) return;
+  const key = CARD_KEYS.find((k) => r[k]);
+  if (!key) return;
+  const T = TD.todayOf(cls);
+  if (!r.td && !(T.tools || []).some((x) => x.type === type && x.actId === r.actId)) return;
+  const it = { type, actId: r.actId, params: { [key]: r[key] }, label: toolLabel(type) };
+  const k = tdKey(it);
+  if ((T.open || []).some((y) => tdKey(y) === k)) { if (r.td) r.td = k; return; }
+  const list = (T.open || []).filter((y) => !(r.td && tdKey(y) === r.td && !y.params) && !(y.type === type && y.actId === r.actId && !y.params));
+  T.open = [...list, it].slice(-6);
+  if (r.td) r.td = k;
+  app.repo.save('classes', cls);
+};
 /** Rangée d'un outil ouvert depuis la séance : 📅 Séance du jour, puis les onglets temporaires (remplace les onglets de l'outil). */
 app.tdTabsNode = (r) => {
   const cls = app.repo.get('classes', r.classId);
@@ -304,7 +325,10 @@ function endDialog(cls, act, students) {
   const v = { notes: T.draft?.now || prevJ?.notes || se?.fiche?.enAction || '', aReprendre: prevJ?.aReprendre || se?.fiche?.aReprendre || '', next: T.draft?.next || prevJ?.next || se?.fiche?.aAjuster || '' };
   const ta = (k, label, ph) => h('label', { class: 'field' }, label, h('textarea', { rows: 3, placeholder: ph, value: v[k], onInput: (e) => { v[k] = e.target.value; } }));
   const tools = toolsUsedToday(cls);
+  // 3.1 · sécurité : des groupes Kivaou encore dehors aujourd'hui
+  const out = activitiesOf(cls).flatMap((a) => (a.kivaou?.sessions || []).filter((s) => s.date === todayISO() || s.resumedOn === todayISO()).flatMap(outGroups)).length;
   openDialog({ title: `Fin de séance${se ? ` · S${se.n}` : ''}${act ? ` · ${act.name}` : ''}`, wide: true, body: [
+    out ? h('p', { class: 'tdendwarn' }, icon('flag', 18), ` Kivaou : ${out} groupe${out > 1 ? 's ne sont pas rentrés' : ' n\'est pas rentré'}. Vérifiez que tout le monde est là.`) : null,
     h('p', { class: 'tdendsum' }, `Appel : ${c.present} présent${c.present > 1 ? 's' : ''} · ${c.absent} absent${c.absent > 1 ? 's' : ''} · ${c.inapte} inapte${c.inapte > 1 ? 's' : ''}`),
     tools.length ? h('p', { class: 'tdendsum' }, `Outils utilisés : ${tools.join(', ')}`) : null,
     ta('notes', 'En action / changé en cours de route', 'Ce qui s\'est passé, ce qui a changé…'),

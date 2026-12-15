@@ -15,7 +15,7 @@ const lib = () => libraryModels({ uid, defaultLevels });
 
 test('bibliothèque : chaque grille totalise 20 et suit les points du projet', () => {
   for (const m of lib()) assert.ok(validateModel(m).ok, m.activity);
-  assert.equal(LIBRARY_SUMMARY.length, 19);
+  assert.equal(LIBRARY_SUMMARY.length, 20); // 3.1 : + Course d'orientation 4e
   assert.ok(LIBRARY_SUMMARY.every((x) => x.total === 20));
   const ct = lib().find((m) => m.activity === 'Circuit training').levels['3e'].competences[0];
   assert.deepEqual(ct.levels.map((l) => l.value), [0, 2, 3, 5]);
@@ -50,7 +50,7 @@ test('bibliothèque v2 : Duathlon remplacé s\'il n\'a pas été modifié, 6e sa
 test('bibliothèque : installée une fois, modèles corrigés jamais écrasés, origine récupérable', async () => {
   const store = new Map(); const meta = new Map();
   const repo = { list: () => [...store.values()].filter((m) => !m.deleted), save: async (_s, m) => store.set(m.id, m), getMeta: (key, d) => (meta.has(key) ? meta.get(key) : d), setMeta: async (key, v) => meta.set(key, v) };
-  assert.equal(await installLibrary(repo, { uid, defaultLevels }), 12);
+  assert.equal(await installLibrary(repo, { uid, defaultLevels }), 13); // 3.1 : + Course d'orientation
   assert.equal(await installLibrary(repo, { uid, defaultLevels }), 0);
   const velo = repo.list().find((m) => m.activity === 'Vélo');
   velo.levels['5e'].competences[0].max = 12; velo.deleted = true;

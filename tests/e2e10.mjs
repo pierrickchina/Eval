@@ -21,9 +21,9 @@ const home = async () => { await page.goto(URL); await page.waitForSelector('.to
 
 // 1. Bibliothèque installée au premier lancement
 const libs = await page.evaluate(() => window.__app.repo.list('models').filter((m) => m.library).map((m) => m.activity).sort());
-assert.deepEqual(libs, ['Acrosport', 'Basket', 'Boxe française', 'Circuit training', 'Danse', 'Duathlon', 'Gymnastique', 'Jeux athlétiques', 'Lutte', 'Tennis de table', 'Ultimate', 'Vélo']);
+assert.deepEqual(libs, ['Acrosport', 'Basket', 'Boxe française', 'Circuit training', 'Course d\'orientation', 'Danse', 'Duathlon', 'Gymnastique', 'Jeux athlétiques', 'Lutte', 'Tennis de table', 'Ultimate', 'Vélo']);
 await page.click('.topbar >> text=Réglages');
-assert.equal(await page.locator('.tag.lib').count(), 12);
+assert.equal(await page.locator('.tag.lib').count(), 13); // 3.1 : + Course d'orientation
 log('bibliothèque Projet EPS : 12 modèles installés, étiquette « Projet EPS »');
 // modifier puis remettre l'origine
 await page.evaluate(async () => { const r = window.__app.repo; const m = r.list('models').find((x) => x.activity === 'Vélo'); m.levels['5e'].competences[0].name = 'Corrigé'; await r.save('models', m); });

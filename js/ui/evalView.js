@@ -24,6 +24,7 @@ import { startSelfEval } from './selfEval.js';
 import { selfCell, selfTotals, selfDone, reopenSelf } from '../logic/selfeval.js';
 import { perfResult, parseTime, fmtTime } from '../logic/perf.js';
 import { ladderSuggestion } from '../logic/ladder.js';
+import { kivaouOf, coSuggestion } from '../logic/kivaou.js';
 
 let V = null; // état de l'évaluation ouverte
 
@@ -509,6 +510,13 @@ function perfRow(s, c, cell) {
         const key = g.laps > 9 ? 'de' : g.laps >= 8 ? 'ac' : g.laps >= 6 ? 'ec' : 'na';
         return { label: `${g.name} · ${g.laps} tours → ${levelInfo(key).label}`, onClick: () => act('Niveau proposé (Mario Kart)', (x) => setLevel(x, s.id, c.id, key)) };
       })) }));
+  }
+  if (c.perf.type === 'kivaou') { // 3.1 : meilleur passage de l'élève sur la boucle, dans Kivaou ; l'enseignant confirme
+    const ac = evAct(V.ev);
+    const sug = ac?.kivaou ? coSuggestion(kivaouOf(ac), s.id, c.perf.loop) : null;
+    if (!sug) return h('div', { class: 'perfrow muted small' }, `Kivaou : pas encore de boucle ${c.perf.loop} terminée pour cet élève.`);
+    return h('div', { class: 'perfrow' }, h('span', { class: 'grow small' }, h('b', null, 'Kivaou : '), sug.why),
+      btn(`Proposer « ${levelInfo(sug.level).label} »`, { cls: 'small soft', onClick: () => act('Niveau proposé (Kivaou)', (e) => setLevel(e, s.id, c.id, sug.level)) }));
   }
   if (c.perf.type === 'ladder') {
     const sug = ladderSuggestion(app.repo, V.ev, s.id);

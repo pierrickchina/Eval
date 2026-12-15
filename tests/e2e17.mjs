@@ -91,19 +91,28 @@ await page.waitForFunction(() => !document.querySelector('.kvduel'));
 assert.match(await page.textContent('.kvbackhead'), /Rentrés \(2\)/);
 log('Kivaou défi : « Contre », carte double, un GO, un STOP par côté, puis les deux passent dans « Rentrés »');
 await page.click('.toolbar >> text=Nouveau groupe'); await page.click('.dlg .seg >> text=Relais');
-for (const x of ['Cam', 'Dan', 'Eli']) await page.click(`.kvpick .kvchip >> text=${x}`);
-assert.match(await page.locator('.kvpick .kvchip.on').first().textContent(), /Orientation/);
-await page.click('.dlg-foot button:text-is("Prêt")'); await page.waitForSelector('.kvnames.relay');
-assert.equal(await page.locator('.kvnames.relay .kvname').count(), 3);
-await page.click('.kvcard.ready >> text=GO'); await page.clock.runFor(20000);
+for (const x of ['Cam', 'Dan', 'Cam']) await page.click(`.kvpick .kvchip >> text=${x}`); // 3.1 : un élève peut courir deux fois
+assert.match(await page.locator('.kvpick .kvchip.on').first().textContent(), /1\. Sprint \+ 3\. Orientation/);
+await page.click('.kvrunner >> nth=0 >> .seg >> text=Distance'); // l'ordre des spécialités se choisit
+assert.match(await page.locator('.kvrunner').first().textContent(), /Cam/);
+await page.click('.dlg-foot button:text-is("Prêt")'); await page.waitForSelector('.kvrelay');
+assert.deepEqual(await page.locator('.kvrelay .kvlegk').allTextContents(), ['Distance', 'Sprint', 'Orientation']);
+await page.click('.kvrelay >> text=GO'); await page.clock.runFor(70000);
+await page.click('.kvrelay .kvlegrow.now >> text=STOP');
+assert.match(await page.locator('.kvrelay .kvlegrow.now').textContent(), /Sprint.*Dan/, 'STOP : le relayeur suivant part aussitôt');
+await page.click('.kvrelay .kvlegrow.now >> text=STOP'); await page.click('.kvrelay .kvlegrow.now >> text=STOP');
+await page.waitForFunction(() => !document.querySelector('.kvrelay'));
+log('Kivaou relais : ordre des spécialités choisi, un élève deux fois, STOP lance le suivant');
+await page.click('.toolbar >> text=Nouveau groupe'); await page.click('.dlg .seg >> text=Libre'); await page.click('.kvpick .kvchip >> text=Eli');
+await page.click('.dlg-foot button:text-is("Prêt")'); await page.click('.kvcard.ready >> text=GO'); await page.clock.runFor(20000);
 await page.click('.kvcard >> text=Arrivé'); await page.waitForSelector('.toast:has-text("Moins d\'une minute")');
 assert.equal(await page.locator('.kvcard').count(), 0);
 await page.click('.toast >> text=Annuler'); await page.waitForSelector('.kvcard');
-log('Kivaou relais (orientation, sprint, distance) ; arrivée en moins d\'une minute supprimée, avec Annuler');
+log('Kivaou : arrivée en moins d\'une minute supprimée, avec Annuler');
 await page.click('.kvcard >> text=Arrivé'); await page.waitForSelector('.toast:has-text("Moins d\'une minute")');
 await page.click('.kvbackhead'); await page.locator('.kvsmall').first().click();
 await page.click('.dlg-foot >> text=Supprimer ce résultat'); await page.waitForSelector('.toast:has-text("Résultat supprimé")');
-assert.match(await page.textContent('.kvbackhead'), /Rentrés \(1\)/);
+assert.match(await page.textContent('.kvbackhead'), /Rentrés \(2\)/);
 log('Kivaou : un résultat se supprime');
 
 // 4. Conseils : vrai ou faux, vote de la classe

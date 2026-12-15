@@ -25,6 +25,15 @@ L'installation en PWA, le mode hors connexion et la connexion Google exigent une
 
 Netlify, Cloudflare Pages ou tout hébergement statique HTTPS conviennent aussi.
 
+### Nouveautés de la version 3.1 (Kivaou : formes de course, grille CO 4e)
+- **Kivaou, six formes de course** : libre (seul ou à plusieurs, avec ou sans parcours), défi (duo contre duo, 4 balises, 12 min), répartition (2 duos, 5 balises communes validées pour les deux + 5 chacun, 20 min), mass start (départ commun, parcours 1/2/3, balises partagées, 4 minimum par duo), relais n°1 et n°2 (3 spécialités dans l'ordre choisi, STOP lance le relayeur suivant, un élève peut courir deux fois), évaluation (boucles A, B, C ; compteur des boucles faites près des prénoms).
+- **Chaque parcours a ses balises et son temps** (Réglages, forme par forme) ; le groupe suivant est préréglé sur la forme et le parcours du précédent.
+- **Tous les groupes sur un seul écran** : les cartes se resserrent pour tout faire tenir ; une couleur par groupe (l'alerte de temps passe devant) ; un seul temps pour un départ commun ; balises saisies dès qu'un duo rentre ; ⋮ Modifier (sans remettre la course à zéro) et Commentaire (repris dans le Bilan).
+- **Sécurité** : écran allumé tant qu'un groupe est dehors, avertissement en quittant Kivaou et à « Fin de séance ».
+- **Grille « Course d'orientation 4e »** dans le Projet EPS (textes de la feuille de l'équipe) : pour les boucles A, B et C, l'évaluation propose le niveau d'après Kivaou ; l'enseignant confirme.
+- **Séance du jour** : l'appel s'ouvre et se ferme librement (« Fermer l'appel » en haut), qu'il soit validé ou non ; une carte ouverte depuis la séance ou depuis un outil épinglé aujourd'hui se retrouve dans les onglets de la séance (jusqu'à 6).
+- **Où suis-je** : une couleur discrète par espace (classe, AS, outils libres, accueil) et « Outils › » dans le sous-titre des outils libres.
+
 ### Nouveautés de la version 3.0 (Séance du jour en deux temps, fiche de l'élève, classes)
 - **Charte** : couleurs ciel / sable / terre, 5 tailles de texte, onglets d'outil en onglets segmentés (variables `--t-*`, `--ciel`… dans `:root`).
 - **Séance du jour en deux temps** : l'appel en grand, « Appel fait » ou « Replier » le range en une ligne (« 22 présents · absents : … »), « Modifier l'appel » le rouvre. Les notes de séance passent dans le menu ⋮.

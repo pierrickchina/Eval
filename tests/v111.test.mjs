@@ -85,8 +85,8 @@ test('Kivaou : bilan depuis le début, par élève', () => {
   const s1 = KV.todaySession(K, '2026-11-20');
   const g = KV.addGroup(K, s1, ['a', 'b'], 'A'); g.start = 1; g.end = 1 + 10 * 60000; g.found = 5;
   const s2 = { id: 's2', date: '2026-11-27', groups: [] }; K.sessions.push(s2);
-  const g2 = KV.addGroup(K, s2, ['a'], 'defi'); g2.start = 1; g2.end = 1 + 25 * 60000; g2.found = 10;
+  const g2 = KV.addGroup(K, s2, ['a'], 'defi'); g2.start = 1; g2.end = 1 + 25 * 60000; g2.found = 4; // 3.1 : défi préréglé sur 4 balises, 12 min
   const o = KV.overall(K, ['a', 'b']);
-  assert.equal(o[0].runs, 2); assert.equal(o[0].found, 15); assert.equal(o[0].sought, 16); assert.equal(o[0].late, 1); assert.equal(o[0].best, 10 * 60000);
+  assert.equal(o[0].runs, 2); assert.equal(o[0].found, 9); assert.equal(o[0].sought, 10); assert.equal(o[0].late, 1); assert.equal(o[0].best, 10 * 60000);
   assert.equal(o[1].runs, 1);
 });

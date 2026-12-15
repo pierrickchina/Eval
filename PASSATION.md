@@ -196,6 +196,11 @@ Tout ce qui suit est en ligne et couvert par les tests automatiques (sauf mentio
 - **À vérifier avec lui** : une vraie synchro Drive avec la 3.0 (les nouveaux champs passent bien) ; la Séance du jour en cours réel.
 - **En attente de sa réponse** : la fiche RGPD (S7).
 
+### 5.0 nonies Fait en 3.1 (GO du 15/12) — publiée directement
+- Kivaou : 6 formes de course, parcours avec balises + temps, préréglage du groupe suivant, tout sur un écran, couleur par groupe, temps commun, balises dès le retour d'un duo, Modifier / Commentaire, sécurité (Fin de séance) ; grille CO 4e avec niveau proposé ; appel ouvert / fermé librement ; onglets de la séance selon le contexte ; couleur par espace.
+- **Non fait, exprès** : l'indice de profondeur (point 16), pour ne pas prendre de place au titre.
+- **À vérifier avec lui** : une vraie séance Kivaou (mass start et relais sur le terrain) ; les seuils de niveaux proposés (boucles A, B, C) ; les temps et balises par défaut des parcours.
+
 ### 5.0 ter Pour la suite
 - Réglages modifiables en cours pour les outils qui ne l'ont pas encore (vérifier outil par outil).
 - Mode d'emploi court pour les collègues (une page, d'après la charte).

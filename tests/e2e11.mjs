@@ -49,13 +49,13 @@ assert.equal(await page.locator('.kvcard .kvn').count(), 0);
 // les élèves partis ne sont plus proposés
 await page.click('.toolbar >> text=Nouveau groupe');
 assert.equal(await page.locator('.kvpick .kvchip:text-is("Ali")').count(), 0);
-await page.click('.kvpick .kvchip >> text=Cam'); await page.click('.kvchip.course >> text=Défi');
+await page.click('.kvpick .kvchip >> text=Cam'); await page.click('.kvchip.course >> text=Boucle B'); // 3.1 : préréglé sur la forme du groupe précédent
 await page.click('.dlg-foot button:text-is("Prêt")'); await page.click('.kvcard.ready >> text=GO'); await page.waitForSelector('.kvcard >> nth=1');
 log('Kivaou : groupe + parcours + GO, bandeau « pas rentrés », élèves partis retirés du choix');
 // couleurs : on recule l'heure de départ
 await page.evaluate((cid) => { const c = window.__app.repo.get('classes', cid); const s = c.activities[0].kivaou.sessions[0]; s.groups[0].start -= 19 * 60000 + 10000; s.groups[1].start -= 21 * 60000; }, ids.c);
 await page.waitForSelector('.kvcard.over'); await page.waitForSelector('.kvcard.warn1');
-assert.match(await page.textContent('.kvbanner'), /en retard : Cam/);
+assert.match(await page.textContent('.kvbanner'), /en retard : n° 2/);
 assert.equal(await page.locator('.kvcard').first().getAttribute('data-st'), 'warn1'); // 2.2 : ordre stable, les cartes ne bougent pas toutes seules
 log('Kivaou : rouge à 1 min, noir quand le temps est dépassé, retards en tête et nommés dans le bandeau');
 await page.locator('.kvcard.over >> text=Arrivé').click();

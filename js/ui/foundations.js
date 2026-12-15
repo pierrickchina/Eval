@@ -292,6 +292,15 @@ export function decorateTopbar(view, route) {
     const title = bar.querySelector('.evtitle')?.closest('.grow') || bar.querySelector('.grow');
     if (title) title.after(chip);
   }
+  // 3.1 · « Où suis-je ? » : une couleur discrète par espace (classe = sa couleur, AS, outil libre, accueil et réglages)
+  document.documentElement.dataset.space = spaceOf(route);
+  if (bar && !route.classId && route.name !== 'classPage' && !bar.classList.contains('spacebar')) {
+    const sp = document.documentElement.dataset.space;
+    if (sp === 'free' || sp === 'home') bar.classList.add('spacebar', sp);
+    // fil d'Ariane d'un outil libre : « Outils › » devant le sous-titre, sur la même ligne (le titre garde sa place)
+    const sub = sp === 'free' ? bar.querySelector('.evtitle .sub') : null;
+    if (sub && !sub.querySelector('.crumb')) sub.prepend(h('button', { type: 'button', class: 'crumb', onClick: () => go('home', { tab: 'tools' }) }, 'Outils'), h('span', { class: 'crumbsep' }, '›'));
+  }
   if (!bar || bar.classList.contains('actbar')) return;
   // 2.3 : la page d'une classe et tous ses outils prennent la couleur de la classe
   if (route.name === 'classPage') {
@@ -323,6 +332,13 @@ export function decorateTopbar(view, route) {
     if (rest.length) crumbs.append(h('span', { class: 'crumbrest' }, `· ${rest.join(' · ')}`));
     sub.replaceWith(crumbs);
   } else bar.querySelector('.evtitle')?.append(crumbs);
+}
+/** 3.1 : espace de l'écran (pour sa couleur discrète). */
+function spaceOf(route) {
+  const cls = route.classId || route.name === 'classPage' ? app.repo.get('classes', route.classId || route.id) : null;
+  if (cls) return cls.as ? 'as' : 'class';
+  if (Object.values(TOOLS).some((x) => x.route === route.name) || ['interclasses', 'freeTool'].includes(route.name)) return 'free';
+  return 'home';
 }
 /** Couleur de bandeau : celle de la classe, un peu plus soutenue si elle est très claire (jaune, gris…). */
 export function classTint(color = '#a5d0f2') {

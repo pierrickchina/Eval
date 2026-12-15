@@ -16,7 +16,7 @@ test('Kivaou répartition : duos, un GO commun, STOP par duo, équipe rentrée a
   assert.equal(t1.end, null);
   KV.arriveDuo(t1, 1, 1000 + 7 * 60000);
   assert.equal(t1.end, 1000 + 7 * 60000);
-  assert.equal(KV.settled(s, t1), false, 'la répartition reste affichée tant qu\'une équipe est dehors');
+  assert.equal(KV.settled(s, t1), true, '3.1 : chaque groupe est rentré dès son dernier duo');
   KV.arriveDuo(t2, 0, 1000 + 9 * 60000);
   assert.equal(KV.settled(s, t1), true);
   assert.equal(KV.resultOf(K, t1).time, 7 * 60000);

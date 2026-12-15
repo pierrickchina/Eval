@@ -58,22 +58,20 @@ log('fil d\'Ariane : « 4e B » ouvre le carnet de la classe');
 await go('kivaou', A('co')); await page.waitForSelector('.kivaou');
 await page.click('.toolbar >> text=Nouveau groupe'); await page.click('.dlg .seg >> text=Répartition');
 for (const x of ['Ali', 'Bea', 'Cam', 'Dan']) await page.click(`.kvpick .kvchip >> text=${x}`);
-await page.click('.kvrepadd');
-for (const x of ['Eli', 'Fay']) await page.click(`.kvpick .kvchip >> text=${x}`);
-assert.equal(await page.locator('.kvrepteam').first().locator('.kvrepduo').count(), 2);
-await page.click('.dlg-foot button:text-is("Prêt")'); await page.waitForSelector('.kvrep');
-assert.equal(await page.locator('.kvrep .kvteam').count(), 2);
-assert.equal(await page.locator('.kvrep >> text=GO pour toutes les équipes').count(), 1);
-await page.click('.kvrep >> text=GO pour toutes les équipes'); await page.waitForSelector('.kvrep .kvduo.out');
+assert.match(await page.locator('.kvpick .kvchip.on').nth(2).textContent(), /Duo 2/);
+await page.click('.dlg-foot button:text-is("Prêt")'); await page.waitForSelector('.kvduos');
+assert.equal(await page.locator('.kvduos .kvduo').count(), 2);
+await page.click('.kvduos >> text=GO'); await page.waitForSelector('.kvduos .kvduo.out');
 await page.clock.runFor(5 * 60000);
-await page.locator('.kvteam').first().locator('.kvduo').first().locator('text=STOP').click();
+await page.locator('.kvduos .kvduo').first().locator('text=STOP').click();
+await page.waitForSelector('.kvduos .kvbal.todo'); // 3.1 : balises dès qu'un duo est rentré
+await page.click('.kvduos .kvbal'); await page.waitForSelector('.dlg:has-text("Balises communes")');
+await page.click('.dlg-foot >> text=Enregistrer');
 await page.clock.runFor(2 * 60000);
-await page.locator('.kvteam').first().locator('.kvduo').nth(1).locator('text=STOP').click();
-await page.waitForSelector('.kvteamtime');
-assert.match(await page.textContent('.kvteamtime'), /07:0\d/, 'temps de l\'équipe = dernier duo rentré');
-await page.locator('.kvteam').nth(1).locator('text=STOP').click();
-await page.waitForFunction(() => !document.querySelector('.kvrep'));
-log('Kivaou répartition : équipes, duos, un GO commun, STOP par duo, temps d\'équipe = dernier duo');
+await page.locator('.kvduos .kvduo').nth(1).locator('text=STOP').click();
+await page.waitForFunction(() => !document.querySelector('.kvduos'));
+await page.click('.kvbackhead'); assert.match(await page.locator('.kvsmall').first().textContent(), /07:0\d/, 'temps du groupe = dernier duo rentré');
+log('Kivaou répartition : deux duos, un GO, STOP par duo, balises dès le premier retour');
 
 // 3. Kivaou · Toutes les séances, reprise d'une séance d'un autre jour
 await page.evaluate(async (id) => { const c = window.__app.repo.get('classes', id); c.activities[0].kivaou.sessions.push({ id: 'old1', date: '2026-11-20', groups: [{ id: 'g1', n: 1, sids: [], course: 'A', start: 1, end: 2, found: null, sought: 6 }], createdAt: 1 }); await window.__app.repo.save('classes', c); }, ids.c);
