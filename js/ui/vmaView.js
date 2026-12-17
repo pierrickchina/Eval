@@ -83,7 +83,7 @@ registerView('vma', (r) => {
     help: 'vma',
   });
   // 2.7 : 🏠 Accueil (tests gardés, « Nouveau test ») · Test du jour (Test · Allures)
-  const tabs = [['test', 'Test'], ['allures', 'Allures']];
+  const tabs = [['test', 'Test'], ['allures', 'Allures'], ['correct', 'Correction']];
   const keep = archiveItem({ tool: 'vma', r, data: getData, summary: vmSummary, empty, reset: resetData });
   if (r.tab === 'seances') {
     return archiveScreen({ tool: 'vma', r, cls: 'vma', title: 'Test VMA', sub: 'Léger navette 20 m', label: 'Test du jour', onBack,
@@ -93,7 +93,7 @@ registerView('vma', (r) => {
   }
   return toolScreen(r, {
     cls: 'vma', title: 'Test VMA', sub: `Léger navette 20 m${c.act ? ` · ${c.act.name} · ${c.cls.name}` : ''}`, tabs, tabsNode: sessionTabs(r, 'Test du jour'), menu, onBack,
-    body: r.tab === 'allures' ? allures(c) : h('div', { class: 'vmlayout' }, testPanel(s, run, start, finish), c.free ? freeList(c, mark, run) : classList(c, mark, run)),
+    body: r.tab === 'correct' ? h('div', { class: 'scroll grow listpad', 'data-keep': 'vm-corr' }, correctNode(c)) : r.tab === 'allures' ? allures(c) : h('div', { class: 'vmlayout' }, testPanel(s, run, start, finish), c.free ? freeList(c, mark, run) : classList(c, mark, run)),
   });
 });
 
@@ -172,4 +172,30 @@ function allures(c) {
       : h('table', { class: 'edit vmtab' }, h('thead', null, h('tr', null, h('th', null, '% VMA'), h('th', null, 'Vitesse'), secs.map(([, l]) => h('th', null, l)))),
         h('tbody', null, pcts.map((p) => h('tr', { class: p === 100 ? 'hl' : '' }, h('th', null, `${p} %`), h('td', null, `${VM.fmtKmh(Math.round(T.vma * p) / 100)} km/h`), secs.map(([sec]) => h('td', null, `${VM.allure(T.vma, p, sec)} m`)))))),
     h('p', { class: 'muted small' }, byLap ? 'Temps à respecter pour chaque tour (au plot de départ).' : 'Distances arrondies à 5 m.'));
+}
+
+// ---------- 3.2 · Correction : palier d'un élève corrigé, effacé, ou ajouté s'il a été oublié ----------
+function correctNode(c) {
+  const save = () => { c.save(); render(); };
+  const step = (cur, set, label) => h('span', { class: 'corrstep' },
+    h('button', { type: 'button', class: 'tn-sbtn', 'aria-label': `${label} : un palier de moins`, disabled: !cur || cur <= 1, onClick: () => set(cur - 1) }, '−'),
+    h('b', null, cur ? String(cur) : '–'),
+    h('button', { type: 'button', class: 'tn-sbtn plus', 'aria-label': `${label} : un palier de plus`, disabled: cur >= VM.MAX_STAGE, onClick: () => set(cur ? cur + 1 : 6) }, '+'));
+  const head = ['Palier', 'VMA', 'Distance', ''].map((x) => h('th', null, x));
+  if (c.free) {
+    return h('div', null, h('p', { class: 'muted small' }, 'Corrigez le palier d\'un arrêt (la VMA suit), effacez-le, ou ajoutez un arrêt oublié.'),
+      btn('Ajouter un arrêt', { icon: 'plus', onClick: () => { c.st.list.push({ n: c.st.list.length + 1, ...VM.resultAt(6, todayISO()) }); save(); } }),
+      h('table', { class: 'edit restab corrtab' }, h('thead', null, h('tr', null, h('th', null, 'N°'), head)),
+        h('tbody', null, c.st.list.map((x, i) => h('tr', null, h('td', null, String(x.n)), h('td', null, step(x.stage, (v) => { Object.assign(x, VM.resultAt(v, x.date)); save(); }, `Arrêt ${x.n}`)),
+          h('td', null, h('b', null, `${VM.fmtKmh(x.vma)} km/h`)), h('td', null, `${x.dist} m`),
+          h('td', null, btn('', { icon: 'trash', cls: 'small soft', title: 'Effacer cet arrêt', onClick: () => { c.st.list.splice(i, 1); save(); toast('Arrêt effacé.', { action: 'Annuler', ms: 8000, onAction: () => { c.st.list.splice(i, 0, x); save(); } }); } })))))));
+  }
+  const students = c.cls.students.filter((x) => x.active !== false).sort((a, b) => collator.compare(studentLabel(a), studentLabel(b)));
+  return h('div', null, h('p', { class: 'muted small' }, 'Corrigez le palier d\'un élève (la VMA et la distance suivent), effacez-le, ou donnez un palier à un élève oublié avec « + ».'),
+    h('table', { class: 'edit restab corrtab' }, h('thead', null, h('tr', null, h('th', null, 'Élève'), head)),
+      h('tbody', null, students.map((x) => { const rr = c.results[x.id];
+        return h('tr', { class: rr ? '' : 'todo' }, h('td', null, h('b', null, studentLabel(x))),
+          h('td', null, step(rr?.stage, (v) => { c.results[x.id] = VM.resultAt(v, rr?.date || todayISO()); save(); }, studentLabel(x))),
+          h('td', null, rr ? h('b', null, `${VM.fmtKmh(rr.vma)} km/h`) : '–'), h('td', null, rr ? `${rr.dist} m` : '–'),
+          h('td', null, rr ? btn('', { icon: 'trash', cls: 'small soft', title: `Effacer le résultat de ${studentLabel(x)}`, onClick: () => { delete c.results[x.id]; save(); toast('Résultat effacé.', { action: 'Annuler', ms: 8000, onAction: () => { c.results[x.id] = rr; save(); } }); } }) : null)); }))));
 }

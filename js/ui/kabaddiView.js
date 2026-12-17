@@ -2,7 +2,7 @@
 import { app, registerView, go, render } from '../app.js';
 import * as INST from './instances.js';
 import { archivedCards } from './archive.js';
-import { h, btn, icon, toast } from './dom.js';
+import { h, btn, icon, toast, openDialog } from './dom.js';
 import { floatSet } from './floatTimer.js';
 import { clone, uid, todayISO } from '../util.js';
 import { vestOf, VEST_COLORS, teamsOnly, teamLabel, teamColorId } from '../logic/teams.js';
@@ -135,7 +135,8 @@ registerView('kabaddi', (r) => {
   if (me && !R.open.includes(r.iid)) { INST.openTab(R, r.iid); INST.saveRegistry('kabaddi', r, R); }
   return toolScreen(r, { cls: 'kabaddi', title: 'Kabaddi', sub: `${st.teams.length} équipes · ${st.attacks.filter((x) => x.done).length}/${st.attacks.length} attaques jouées`, menu,
     tabsNode: INST.instanceTabs(r, { tool: 'kabaddi', R }), bar: INST.pinButton(r, { type: 'kabaddi', iid: r.iid, label: me?.title || 'Kabaddi' }),
-    body: h('div', { class: 'kblayout' }, attackPanel(), matrix) });
+    tabs: [['play', 'Attaques'], ['correct', 'Correction']],
+    body: r.tab === 'correct' ? h('div', { class: 'scroll grow listpad', 'data-keep': 'kb-corr' }, correctNode(st, team, () => { save(); render(); })) : h('div', { class: 'kblayout' }, attackPanel(), matrix) });
 });
 
 /** Réglages du Kabaddi : équipes (nom, couleur, joueurs) et durée d'une attaque. */
@@ -157,3 +158,24 @@ function kabaddiPresetEdit(S, repaint) {
     optRow('Durée d\'une attaque', stepper('Durée', S.attackMin, (v) => { S.attackMin = v; repaint(); }, { min: 1, max: 10, unit: ' min' }))])];
 }
 registerPreset('kabaddi', { def: () => ({ teams: 3, attackMin: 2 }), edit: kabaddiPresetEdit, summary: (p) => `${p.teams} équipes · attaques de ${p.attackMin} min` });
+
+// ---------- 3.2 · Correction : tableau Attaque × Défense modifiable ----------
+function correctNode(st, team, done) {
+  const edit = (a) => {
+    const v = { first: KB.countOf(a, 'first'), elim: KB.countOf(a, 'elim'), ace: KB.countOf(a, 'ace'), faute: KB.countOf(a, 'faute') };
+    const body = h('div');
+    const paint = () => body.replaceChildren(
+      ...[['first', '1res éliminations (+100)', 9], ['elim', 'Éliminations suivantes (+10)', 99], ['ace', 'Ace (+1000)', 1], ['faute', 'Fautes (−1)', 99]].map(([k, l, max]) =>
+        optRow(l, stepper(l, v[k], (x) => { v[k] = x; paint(); }, { min: 0, max }))),
+      h('p', { class: 'muted small' }, `Total de l'attaque : ${v.first * 100 + v.elim * 10 + v.ace * 1000 - v.faute} pts`));
+    paint();
+    openDialog({ title: `${team(a.att).name} attaque ${team(a.def).name}`, body, actions: [{ label: 'Annuler' }, { label: 'Enregistrer', primary: true, onClick: () => { KB.setCounts(a, v); done(); } }] });
+  };
+  return h('div', null, h('p', { class: 'muted small' }, 'Touchez une case pour corriger le score d\'une attaque (éliminations, Ace, fautes). Le total et le classement se recalculent.'),
+    h('table', { class: 'kbtab kbcorr' },
+      h('thead', null, h('tr', null, h('th', null, 'Att. \\ Déf.'), st.teams.map((t) => h('th', null, h('i', { class: 'tdot', style: { background: vestOf(t.color).hex } }), t.name)), h('th', null, 'Total'), h('th', null, 'Place'))),
+      h('tbody', null, st.teams.map((ta) => h('tr', null, h('th', null, h('i', { class: 'tdot', style: { background: vestOf(ta.color).hex } }), ta.name),
+        st.teams.map((td) => { if (ta.id === td.id) return h('td', { class: 'x' }); const x = st.attacks.find((y) => y.att === ta.id && y.def === td.id);
+          return h('td', null, x ? h('button', { type: 'button', class: 'btn small kbcell', onClick: () => edit(x) }, x.done || x.events.length ? String(KB.scoreOf(x)) : '–') : ''); }),
+        h('td', null, h('b', null, String(KB.teamTotal(st, ta.id)))), h('td', null, String(KB.ranking(st).find((y) => y.id === ta.id)?.rank || '–')))))));
+}

@@ -39,7 +39,8 @@ const ICONS = {
   glovespin: 'M4.12 10.61A8 8 0 0 1 18.13 6.86 M19.88 13.39A8 8 0 0 1 5.87 17.14 M9.6 16h4.6v-1.7l1.1-1.5v-2.2a2.3 2.3 0 00-2.3-2.3h-1.8a2.6 2.6 0 00-2.6 2.6v1.8l1 1.4z',
   seq: 'M6 3h12v18H6z M9 7h6 M9 11h6 M9 15h4',
   target: 'M12 3a9 9 0 110 18 9 9 0 010-18z M12 7.5a4.5 4.5 0 110 9 4.5 4.5 0 010-9z M12 11a1 1 0 110 2 1 1 0 010-2z',
-  court: 'M6 2h12v20H6z M6 12h12 M6 5h12 M6 19h12 M12 2v3 M12 19v3',
+  court: 'M6 2h12v20H6z M6 12h12 M6 9h12 M6 15h12 M6 3.5h12 M6 20.5h12 M12 2v7 M12 15v7', // 3.2 : zone de service courte, grandes zones du fond
+  updown: 'M8 20V5 M4.5 8.5L8 5l3.5 3.5 M16 4v15 M12.5 15.5L16 19l3.5-3.5', // 3.2 : Montante-descendante
   shuttlecock: 'M7.8 16L6 4h12l-1.8 12 M12 4v12 M9.4 4l1 12 M14.6 4l-1 12', // 2.9 : ailes ; l'embout blanc (plus grand) est peint à part
   aid: 'M12 3l8 3v6c0 4.6-3.4 7.9-8 9-4.6-1.1-8-4.4-8-9V6z M12 8.5v7 M8.5 12h7',
   note: 'M6 3h9l4 4v14H6z M14.5 3v4.5H19 M9 12h7 M9 16h5',

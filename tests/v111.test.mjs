@@ -40,20 +40,25 @@ test('Montée de niveau : 3 fiches de 10 défis, niveaux vides réduits', () => 
   MT.setLevel(M, 'a', 0); assert.equal(MT.levelOf(M, 'a'), 0);
 });
 
-test('Interclasses : deux tournois, alternance sur un terrain, sponsor, coach', () => {
-  const { ic, ts } = IC.newInterclasses({ name: 'IC', date: '2026-12-08', sport: 'ultimate', level: '4e', classes: ['4A', '4B', '4C', '4D', '4E'], shared: true });
-  const rec = { ic, ts };
-  assert.deepEqual(ts.map((t) => t.label), ['Frisbee', 'Disque']);
-  assert.equal(ts[0].matches.length, 10); assert.ok(ts.every((t) => t.shared && t.board === 'suivi'));
-  assert.deepEqual(IC.rundown(rec).slice(0, 4).map((x) => x.t.label), ['Frisbee', 'Disque', 'Frisbee', 'Disque']);
-  IC.setSponsor(rec, ts[0], ts[0].teams[2].id, true);
-  assert.equal(TN.standings(ts[0]).find((x) => x.id === ts[0].teams[2].id).pts, 1);
-  // la classe 4A gagne tous ses matchs dans les deux tournois
-  for (const t of ts) for (const m of t.matches) { const a = t.teams.find((x) => x.id === m.a); m.sa = a.name === '4A' ? 3 : 1; m.sb = a.name === '4A' ? 0 : 1; const b = t.teams.find((x) => x.id === m.b); if (b.name === '4A') { m.sa = 0; m.sb = 3; } m.done = true; }
+test('Interclasses : deux poules, alternance sur un terrain, sponsor, coach ; anciens interclasses fusionnés', () => {
+  const rec = IC.newInterclasses({ name: 'IC', date: '2026-12-08', sport: 'ultimate', level: '4e', classes: ['4A', '4B', '4C', '4D', '4E'] });
+  const t = rec.t;
+  assert.deepEqual(t.pools.map((p) => p.name), ['Frisbee', 'Disque']);
+  assert.equal(t.matches.filter((m) => m.pool === 'A').length, 10); assert.equal(t.board, 'suivi'); assert.equal(t.courts, 1);
+  assert.deepEqual(IC.rundown(rec).slice(0, 4).map((x) => x.m.pool), ['A', 'B', 'A', 'B']);
+  IC.setSponsor(rec, t.teams[2].id, true);
+  assert.equal(TN.standings(t).find((x) => x.id === t.teams[2].id).pts, 1);
+  for (const m of t.matches) { const a = t.teams.find((x) => x.id === m.a); const b = t.teams.find((x) => x.id === m.b); m.sa = a.name === '4A' ? 3 : 1; m.sb = a.name === '4A' ? 0 : 1; if (b.name === '4A') { m.sa = 0; m.sb = 3; } m.done = true; }
   assert.equal(IC.coachClass(rec).name, '4A');
   assert.equal(IC.classRanking(rec)[0].name, '4A');
   const b = IC.newInterclasses({ name: 'IC', date: '2026-02-10', sport: 'basket', level: '5e', classes: ['5A', '5B'] });
-  assert.deepEqual(b.ts.map((t) => t.label), ['Filles', 'Garçons']);
+  assert.deepEqual(b.t.pools.map((p) => p.name), ['Filles', 'Garçons']);
+  // avant 3.2 : rec.ts (deux tournois) → un tournoi à deux poules
+  const old = { ic: rec.ic, ts: ['A', 'B'].map((side, k) => { const x = TN.newTournament({ name: 'IC', date: '2026-12-08', teams: rec.ic.classes.map((c) => ({ id: c.id + side, name: c.name, color: c.color, classId: c.id })), seed: 2 }); Object.assign(x, { side, label: k ? 'Disque' : 'Frisbee', shared: true, bonus: {} }); delete x.pools; return x; }) };
+  old.ts[0].matches[0].done = true;
+  assert.equal(IC.migrateRec(old), true);
+  assert.ok(old.t && !old.ts); assert.deepEqual(old.t.pools.map((p) => p.name), ['Frisbee', 'Disque']);
+  assert.equal(old.t.matches.filter((m) => m.done).length, 1);
 });
 
 test('Tournoi : deux tournois sur un terrain (à qui le tour), égaliser le temps', () => {

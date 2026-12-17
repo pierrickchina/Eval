@@ -48,3 +48,16 @@ export const teamTotal = (st, id) => st.attacks.filter((a) => a.att === id).redu
 export const ranking = (st) => st.teams.map((t) => ({ id: t.id, total: teamTotal(st, t.id) })).sort((a, b) => b.total - a.total)
   .map((x, i, arr) => ({ ...x, rank: i && arr[i - 1].total === x.total ? arr.findIndex((y) => y.total === x.total) + 1 : i + 1 }));
 export const elapsedMs = (a, t = Date.now()) => a.clock.base + (a.clock.startedAt ? t - a.clock.startedAt : 0);
+
+/** 3.2 · Correction : nombre de chaque action d'une attaque (les joueurs déjà notés sont gardés autant que possible). */
+export function setCounts(a, counts) {
+  const out = [];
+  for (const type of ['first', 'elim', 'ace', 'faute']) {
+    const want = Math.max(0, Math.min(type === 'ace' ? 1 : 99, counts[type] ?? countOf(a, type)));
+    const have = a.events.filter((e) => e.type === type).slice(0, want);
+    while (have.length < want) have.push({ type, player: null, at: Date.now(), manual: true });
+    out.push(...have);
+  }
+  a.events = out.sort((x, y) => (x.at || 0) - (y.at || 0));
+  if (a.events.length) a.done = true;
+}

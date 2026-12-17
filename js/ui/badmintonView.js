@@ -12,6 +12,7 @@ import { toolScreen, toolMenu, stepper, optRow, seg, settingsDialog, sessionCard
 import { registerPreset, presetOrDefault } from './presets.js';
 import { buzz } from './foundations.js';
 import { attachDrag } from './drag.js';
+import { lastMdOrder } from '../logic/md.js';
 
 function classCtx(r, tool) {
   const cls = app.repo.get('classes', r.classId);
@@ -62,6 +63,15 @@ registerView('terrains', (r) => {
     ids.forEach((sid, i) => { D.place[sid] = (i % k) + 1; });
     buzz('change');
   });
+  // 3.2 : d'après la dernière montante-descendante : les premiers au terrain 1, et ainsi de suite
+  const mdOrder = lastMdOrder(act);
+  const fromMd = () => apply(() => {
+    const pos = new Map(mdOrder.map((id, i) => [id, i]));
+    const ids = present.map((s) => s.id).sort((a, b) => (pos.get(a) ?? 1e9) - (pos.get(b) ?? 1e9));
+    D.place = {};
+    ids.forEach((sid, i) => { D.place[sid] = Math.min(S.courts, Math.floor(i / per) + 1); });
+    buzz('change');
+  });
   // 2.2 : on glisse les prénoms (toucher ne fait rien) ; placement libre par défaut
   const chip = (s) => h('div', { class: 'schip', 'data-sid': s.id, role: 'button', tabindex: 0 }, studentLabel(s));
   const courts = Array.from({ length: S.courts }, (_, i) => i + 1).map((n) => {
@@ -70,7 +80,7 @@ registerView('terrains', (r) => {
       h('header', null, h('b', null, `T${n}`), h('span', { class: 'muted small' }, `${list.length}/${per}`)),
       h('div', { class: 'bdplayers' }, list.map(chip)));
   });
-  const menu = toolMenu({ items: [{ label: 'Tout retirer des terrains', onClick: () => apply(() => { D.place = {}; }) }],
+  const menu = toolMenu({ items: [mdOrder ? { label: 'Placer d\'après la dernière montante-descendante', onClick: fromMd } : null, { label: 'Tout retirer des terrains', onClick: () => apply(() => { D.place = {}; }) }],
     settings: () => settingsDialog({ title: 'Réglages · Terrains', value: S, edit: (x, rp) => [optRow('Terrains', stepper('Terrains', x.courts, (v) => { x.courts = v; rp(); }, { min: 1, max: 12 })), optRow('Format', seg([['simple', 'Simple'], ['double', 'Double']], x.format, (k) => { x.format = k; rp(); }))],
       preset: 'terrains', onSave: (v) => { D.settings = v; c.save(); } }),
     help: 'terrains' });
@@ -78,6 +88,7 @@ registerView('terrains', (r) => {
     tabsNode: sessionTabs(r, fmtDate(D.date || todayISO()).replace(/ \d{4}$/, '')), // 2.8 : 🏠 Accueil · date de la séance (« Séance du jour » reste à la classe)
     tools: [seg([['simple', 'Simple'], ['double', 'Double']], S.format, (k) => apply(() => { S.format = k; })),
       stepper('Terrains', S.courts, (v) => apply(() => { S.courts = v; }), { min: 1, max: 12, text: `${S.courts} terrains` }),
+      mdOrder ? btn('D\'après la dernière MD', { icon: 'updown', onClick: fromMd }) : null,
       btn('Répartir au hasard', { icon: 'shuffle', cls: 'primary', onClick: shuffle })],
     body: (() => {
       const root = h('div', { class: 'bdroot' }, h('div', { class: 'zone tz zfree bdpool', 'data-zone': 'pool' },

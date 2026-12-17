@@ -42,9 +42,12 @@ export function pathOf(route = app.route) {
 let open = null;
 export function closeDrawer() { open?.remove(); open = null; }
 
+/** 3.2 : classe de démonstration (ou d'essai) cachée par Réglages › Général (elle n'est pas supprimée). */
+export const demoHidden = (c) => !!c.demo && app.repo.getMeta('showDemo', true) === false;
+
 export function openDrawer() {
   closeDrawer();
-  const classes = app.repo.list('classes').filter((c) => !c.deleted);
+  const classes = app.repo.list('classes').filter((c) => !c.deleted && !demoHidden(c));
   const lv = (l) => { const i = SCHOOL_LEVELS.indexOf(l); return i < 0 ? 99 : i; };
   const regular = classes.filter((c) => !c.as).sort((a, b) => lv(a.level) - lv(b.level) || collator.compare(a.name, b.name));
   const asCls = mainAS(classes);

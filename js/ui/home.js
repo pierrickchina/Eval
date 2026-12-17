@@ -2,6 +2,7 @@
 import { app, registerView, go, render, syncChip } from '../app.js';
 import { pinnedTools, togglePin, openFreeTool, resumeChip, createDemo, lastTask } from './foundations.js';
 import { tabOf, seg } from './kit.js';
+import { demoHidden } from './drawer.js';
 import { h, btn, icon, openDialog, popMenu, toast, tintVars } from './dom.js';
 import { asLogo, openAS } from './asView.js';
 import { classIconSvg, classIconOf } from './classIcon.js';
@@ -17,7 +18,7 @@ const lvIdx = (l) => { const i = SCHOOL_LEVELS.indexOf(l); return i < 0 ? 99 : i
 
 registerView('home', (r) => {
   const repo = app.repo;
-  const classes = repo.list('classes');
+  const classes = repo.list('classes').filter((c) => !demoHidden(c)); // 3.2 : classes de démonstration cachées
   const evals = repo.list('evaluations').filter((e) => !e.deleted);
   const levels = SCHOOL_LEVELS.filter((l) => classes.some((c) => c.level === l));
   if (F.level && !levels.includes(F.level)) F.level = '';

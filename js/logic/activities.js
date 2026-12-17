@@ -19,8 +19,8 @@ export const TOOLS = {
     help: ['Affiche en très gros un chronomètre ou un minuteur, lisible de toute la salle ; jusqu\'à 4 panneaux côte à côte.', 'Chaque panneau est un chronomètre ou un minuteur ; « +1 min » et « Tout démarrer » vont plus vite.', 'Rien n\'est enregistré : tout s\'efface en quittant.'] },
   equipes: { label: 'Équipes et groupes', icon: 'teams', color: '#f8d7c4', available: true, free: false, route: 'equipes', hint: 'Équipes, duos, groupes / troupes, clubs', // 2.4 : seulement dans le carnet d'une classe
     help: ['Composez vos équipes en glissant les élèves, ou laissez l\'outil tirer au sort, par niveau ou en duos de tutorat.', 'Chaque équipe a un nom et une couleur de chasuble ; les rôles et les contraintes (ensemble / séparés) restent discrets.', 'Bandeau « non placés » et zones « à répartir » : double-tap (ou toucher leur titre) pour voir tous les noms.', 'Gardez une composition par leçon : dupliquez-la, modifiez-la, l\'ancienne reste consultable.'] },
-  tournoi: { label: 'Tournoi', icon: 'trophy', color: '#cde7f0', family: 'collectif', available: true, free: true, route: 'tournoi', hint: 'Calendrier équilibré, table de marque',
-    help: ['Choisissez les équipes, le sport et la durée : l\'outil prépare un calendrier où chacun joue et arbitre autant, avec des repos bien répartis.', 'Table de marque lisible de loin (paysage ou portrait) : gros boutons +1 aux couleurs des maillots, chrono, « Ensuite : » pour préparer le match suivant. Toucher un match de la liste pour l\'échanger, changer l\'arbitre ou corriger un score.', 'Dans une activité, les équipes viennent de l\'outil Équipes et les résultats sont conservés.'] },
+  tournoi: { label: 'Tournoi', icon: 'trophy', color: '#cde7f0', family: 'collectif', available: true, free: true, route: 'tournoi', hint: 'Poules, terrains, temps : calendrier équilibré et table de marque',
+    help: ['Création : poules (1 à 3), terrains (1 à 3), temps disponible ou matchs par équipe, rencontres contre la même équipe, phase finale ; l\'aperçu montre les rondes et le bilan de chaque équipe (matchs, arbitrages, repos). Les équipes prennent le nom de leur chasuble.', 'Onglets qui n\'arrêtent jamais le chrono : Table de marque (chrono commun ou un par terrain, déroulé à droite), Déroulé (heures, avance ou retard), Qui joue où (à montrer aux élèves), Classement, Correction.', '⋮ › Ajuster la suite : retirer ou ajouter une équipe, le temps qu\'il reste, le nombre de terrains ; les scores joués sont gardés. Dans une activité, les résultats restent dans la classe.'] },
   tables: { label: 'Tables', icon: 'paddle', color: '#cfe8cf', family: 'raquette', available: true, route: 'tables', hint: 'Montante-descendante, duos, ronde',
     help: ['Répartit les élèves sur les tables (8 au plus) : libre, par niveau moyen, ou d\'après les résultats de la séance précédente ; aussi en duos ou en ronde à l\'italienne.', 'Pendant la séance, rangez le classement final de chaque table : il ne change rien tout de suite. À la séance suivante, le 1er monte, le dernier descend, les autres restent.', 'Un élève inapte ou absent va dans la case « Inapte » et sa table se réorganise. Les feuilles de poule restent sur papier : la tablette garde seulement qui gagne et qui perd.'] },
   rings: { label: 'Rings', icon: 'glove', color: '#f3d3d8', family: 'combat', available: true, route: 'rings', hint: 'Groupes de combat, montée et descente',
@@ -39,8 +39,8 @@ export const TOOLS = {
     help: ['Forme de pratique scolaire (3e) : 6 ateliers (assaut en 1 touche, assaut normal, coaching, deux fois), groupes A à F.', 'Chaque atelier garde sa place, sa couleur et son icône ; seules les lettres des groupes tournent.', 'Le chrono de 6 minutes s\'arrête et sonne à la fin ; « Rotation suivante » fait avancer chaque groupe d\'un atelier et relance le chrono. Onglet Fiche : la fiche d\'observation.'] },
   montee: { label: 'Montée de niveau', icon: 'lvlup', color: '#d7ecc4', family: 'raquette', available: true, route: 'montee', hint: '10 niveaux de défis, glisser-déposer',
     help: ['Trois fiches de 10 défis (et une vierge), modifiables (⋮). Glissez le prénom de l\'élève sur son niveau.', 'Tout le monde part du niveau 1. Les niveaux vides restent petits mais leur défi reste lisible.', 'Toucher un prénom : monter, descendre ou choisir le niveau.'] },
-  interclasses: { label: 'Interclasses', icon: 'cupwreath', color: '#d6e2f5', family: 'collectif', available: true, free: true, freeOnly: true, route: 'interclasses', hint: 'Classes A à E, deux tournois',
-    help: ['Ultimate (6e, 4e) ou basket (5e, 3e) : chaque classe a deux équipes (Frisbee / Disque, ou filles / garçons) ; un seul terrain possible, les tournois alternent.', 'Scores saisis comme dans le Tournoi (avec ou sans table de marque) ; sponsor = bonus réglable.', 'Onglets Classements / Titres : lisibles aussi au vidéoprojecteur.'] },
+  interclasses: { label: 'Interclasses', icon: 'cupwreath', color: '#d6e2f5', family: 'collectif', available: true, free: true, freeOnly: true, route: 'interclasses', hint: 'Classes A à E, deux poules, 1 à 3 terrains',
+    help: ['Ultimate (6e, 4e) ou basket (5e, 3e) : chaque classe a deux équipes (Frisbee / Disque, ou filles / garçons), une par poule ; 1 à 3 terrains, matchs par classe, rencontres, phase finale.', 'Mêmes onglets que le Tournoi : table de marque ou scores seulement, Déroulé, Qui joue où, Correction ; sponsor = bonus réglable.', 'Onglets Classements / Titres : lisibles aussi au vidéoprojecteur.'] },
   rotation: { label: 'Rotation d\'ateliers', icon: 'cycle', color: '#d9e6c8', available: true, free: true, route: 'rotation', hint: 'Ateliers, groupes, temps : les groupes tournent',
     help: ['Réglez le nombre d\'ateliers, leur titre et leur couleur, les groupes et le temps sur un atelier (⋮ › Réglages).', 'Les ateliers restent à leur place ; seules les lettres des groupes tournent, dans le sens des flèches.', 'Au bout du temps, le chrono sonne : « Rotation suivante » fait avancer les groupes et relance le chrono.'] },
   arbitre: { label: 'Certificat de rôle', icon: 'whistle', color: '#ece0bd', available: true, route: 'arbitre', hint: 'Arbitre, juge, coach : niveaux bronze, argent, or',
@@ -58,6 +58,8 @@ export const TOOLS = {
     help: ['Touchez le terrain à l\'endroit où chaque volant tombe : une carte de chaleur se forme.', 'Une carte par élève ou par groupe (onglets). « Effacer » repart de zéro.'] },
   strategie: { label: 'Stratégie', icon: 'knight', color: '#d8ead2', family: 'raquette', available: true, route: 'strategie', hint: 'Points forts, point faible, quoi jouer',
     help: ['Fiches : pour chaque élève, touchez une case pour donner sa maîtrise de 1 à 5 dans chaque type de jeu. Le point fort est la valeur la plus haute.', 'Le point faible se choisit dans la liste, au bout de la ligne.', 'Exemples : choisissez le point fort et / ou le point faible d\'un adversaire, la stratégie de la fiche s\'affiche.'] },
+  md: { label: 'Montante-descendante', icon: 'updown', color: '#e4d7f0', family: 'raquette', available: true, free: true, route: 'md', hint: 'Le gagnant monte, le perdant descend, un arbitre par terrain',
+    help: ['Individuel, par duo ou par équipe (TT, badminton, lutte, boxe, basket 3 contre 3, ultimate) : toujours un arbitre par terrain, deux sur un terrain à 4.', 'Chrono commun de la ronde ; à la fin, touchez le vainqueur de chaque terrain, puis « Ronde suivante » : le gagnant monte, le perdant descend, l\'arbitre reste et joue.', 'Glissez une unité sur une autre pour les échanger, ou vers « Sortis ». Onglet Correction : vainqueurs, annuler la dernière ronde, bilan.'] },
   vma: { label: 'Test VMA', icon: 'shuttle', color: '#f3e3b8', family: 'course', available: true, free: true, route: 'vma', hint: 'Léger navette 20 m, bips et allures',
     help: ['Léger navette 20 m : départ 8,5 km/h, +0,5 km/h par palier d\'1 minute. La tablette donne les bips.', 'Quand un élève s\'arrête, touchez son prénom (ou notez le palier) : sa VMA s\'affiche.', 'Tableau d\'allures : distance à parcourir en 30 s, 1 min et 3 min selon le % de VMA.'] },
 };
@@ -70,7 +72,8 @@ export function toolsForActivity(name) {
   const t = ['evaluation'];
   if (/circuit|\bct\b|renfo/.test(n)) t.push('circuit', 'defi');
   if (/badminton|\bbad\b/.test(n)) t.push('terrains', 'raquettes', 'volant');
-  if (/tennis de table|ping|\btt\b/.test(n)) t.push('tables', 'montee', 'strategie');
+  if (/tennis de table|ping|\btt\b/.test(n)) t.push('tables', 'montee', 'strategie', 'md');
+  if (/badminton|\bbad\b|boxe|\bbf\b|lutte|basket|ultimate/.test(n)) t.push('md');
   if (/boxe|\bbf\b/.test(n)) t.push('rings', 'boxefps');
   if (/lutte|judo|combat/.test(n)) t.push('rings', 'chrono');
   if (/kabaddi/.test(n)) t.push('kabaddi');
@@ -91,9 +94,9 @@ export const GENERAL_TOOLS = ['evaluation', 'chrono', 'equipes', 'tournoi', 'arb
 export const TOOL_GROUPS = [
   { label: 'Jeux athlétiques et Duathlon', re: /jeux? athl|duathlon|athle/, tools: ['mariokart', 'vma', 'duathlon'] },
   { label: 'Circuit training', re: /circuit|\bct\b|renfo/, tools: ['circuit', 'defi'] },
-  { label: 'Badminton', re: /badminton|\bbad\b/, tools: ['terrains', 'raquettes', 'volant'] },
-  { label: 'Boxe et lutte', re: /boxe|\bbf\b|lutte|judo|combat/, tools: ['boxefps', 'rings', 'kabaddi'] },
-  { label: 'Tennis de table', re: /tennis de table|ping|\btt\b/, tools: ['tables', 'montee', 'strategie'] },
+  { label: 'Badminton', re: /badminton|\bbad\b/, tools: ['terrains', 'raquettes', 'volant', 'md'] },
+  { label: 'Boxe et lutte', re: /boxe|\bbf\b|lutte|judo|combat/, tools: ['boxefps', 'rings', 'kabaddi', 'md'] },
+  { label: 'Tennis de table', re: /tennis de table|ping|\btt\b/, tools: ['tables', 'montee', 'strategie', 'md'] },
   { label: 'Course d\'orientation', re: /orientation|\bco\b/, tools: ['kivaou'] },
 ];
 /** Activité(s) d'un outil spécialisé, en clair (onglet Outils de l'accueil). */
@@ -102,7 +105,7 @@ const TOOL_ACTS = {
   mariokart: /jeux? athl|duathlon/, vma: /jeux? athl|duathlon/, duathlon: /duathlon/,
   circuit: /circuit|\bct\b|renfo|boxe|\bbf\b/, kivaou: /orientation|\bco\b/, tables: /tennis de table|ping|\btt\b/, montee: /tennis de table|ping|\btt\b/, strategie: /tennis de table|ping|\btt\b/,
   defi: /circuit|\bct\b|renfo/, terrains: /badminton|\bbad\b/, raquettes: /badminton|\bbad\b/, volant: /badminton|\bbad\b/,
-  kabaddi: /boxe|\bbf\b|lutte|kabaddi/, rings: /boxe|\bbf\b|lutte|judo|combat/, boxefps: /boxe|\bbf\b/,
+  kabaddi: /boxe|\bbf\b|lutte|kabaddi/, md: /tennis de table|ping|\btt\b|badminton|\bbad\b|boxe|\bbf\b|lutte|judo|basket|ultimate/, rings: /boxe|\bbf\b|lutte|judo|combat/, boxefps: /boxe|\bbf\b/,
 };
 const normName = (name) => String(name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 /** Cet outil est-il proposé pour cette activité ? (généraux : toujours ; spécialisés : selon l'activité) */

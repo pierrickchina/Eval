@@ -38,10 +38,14 @@ for (const [w, hgt, tag] of sizes) {
     for (let i = 0; i < 6; i++) { const t = T.addTeam(set); t.members = c.students.slice(i * 4, i * 4 + 4).map((s) => s.id); }
     hb.equipes = { sets: [set] };
     const teams = T.teamsOnly(set).map((t) => ({ id: uid(), name: T.teamLabel(set, t), color: t.color, teamId: t.id, members: t.members }));
-    const tn = TN.newTournament({ name: 'Tournoi du jour', date: '2026-11-28', teams, scope: 'act', ctx: { classId: c.id, actId: hb.id, setId: set.id } });
-    tn.matches[0].done = true; tn.matches[0].sa = 5; tn.matches[0].sb = 3;
+    const tn = TN.newTournament({ name: 'Tournoi du jour', date: '2026-11-28', teams: TN.colorNames(teams), scope: 'act', settings: { courts: 2, perTeam: 4, finals: 'final' }, ctx: { classId: c.id, actId: hb.id, setId: set.id }, seed: 11 });
+    tn.matches.filter((m) => m.slot === 0).forEach((m) => { m.done = true; m.sa = 5; m.sb = 3; }); const m1 = tn.matches.find((m) => m.slot === 1); m1.sa = 2; m1.sb = 1;
     hb.tournois = [tn];
-    const tt = newActivity('Tennis de table', ['evaluation', 'tables', 'montee'], Date.now() - 2000);
+    const tt = newActivity('Tennis de table', ['evaluation', 'tables', 'md', 'montee'], Date.now() - 2000);
+    const MD = await import('./js/logic/md.js');
+    const md = MD.newSession({ date: '2026-11-28', units: c.students.slice(0, 22).map((x) => ({ id: x.id, members: [x.id] })), settings: { minutes: 3 } });
+    md.courts.forEach((co, i) => { md.res[i] = co.players[i % 2]; }); MD.advance(md); md.res = { 0: md.courts[0].players[1], 2: md.courts[2].players[0] };
+    tt.md = { sessions: [md] };
     const bx = newActivity('Boxe française', ['evaluation', 'rings', 'boxefps', 'kabaddi'], Date.now() - 3000);
     const du = newActivity('Duathlon', ['evaluation', 'vma', 'chrono', 'duathlon'], Date.now() - 9000);
     const co = newActivity('Course d\'orientation', ['kivaou'], Date.now() - 9500);
@@ -82,14 +86,15 @@ for (const [w, hgt, tag] of sizes) {
     asc.asTeams = [{ ...AS.newTeam('Futsal', 'M'), date: '2026-12-02', lieu: 'Gymnase Jean-Jaurès', rdv: '12 h 30 au collège', members: asc.students.slice(0, 5).map((x, i) => ({ sid: x.id, roles: i ? [] : ['cap'] })) }];
     await r.save('classes', asc); window.__asId = asc.id;
     const made = IC.newInterclasses({ name: 'Interclasse Ultimate 4e', date: '2026-11-28', sport: 'ultimate', level: '4e', classes: ['4A', '4B', '4C', '4D', '4E'], shared: true, settings: { halfMin: 6, board: 'table' } });
-    made.ts[0].matches[0].done = true; made.ts[0].matches[0].sa = 4; made.ts[0].matches[0].sb = 2;
+    made.t.matches[0].done = true; made.t.matches[0].sa = 4; made.t.matches[0].sb = 2;
     const ic = { id: uid(), type: 'interclasses', ...made }; await r.save('freetools', ic);
     const made2 = IC.newInterclasses({ name: 'Interclasse Basket 3e', date: '2026-11-28', sport: 'basket', level: '3e', classes: ['3A', '3B', '3C', '3D'], shared: true, settings: { halfMin: 6, board: 'suivi' } });
     const ic2 = { id: uid(), type: 'interclasses', ...made2 }; await r.save('freetools', ic2);
-    const ft = TN.newTournament({ name: 'Tournoi libre', date: '2026-11-28', teams: [0, 1, 2, 3].map((i) => ({ id: uid(), name: `Équipe ${i + 1}`, color: ['rouge', 'bleu-clair', 'jaune', 'vert'][i] })), scope: 'free' });
+    const ft = TN.newTournament({ name: 'Tournoi libre', date: '2026-11-28', teams: TN.colorNames([0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ id: uid(), name: '', color: ['rouge', 'bleu-clair', 'jaune', 'vert', 'orange', 'violet', 'rose', 'noir', 'bleu-fonce'][i], pool: i < 5 ? 'A' : 'B' }))), pools: [{ id: 'A', name: 'Filles' }, { id: 'B', name: 'Garçons' }], settings: { courts: 3, finals: 'cross', board: 'table' }, scope: 'free', seed: 4 });
+    ft.matches.filter((m) => m.slot === 0).forEach((m) => { m.done = true; m.sa = 2; m.sb = 1; });
     await r.save('freetools', { id: uid(), type: 'tournoi', t: ft });
     Date.now = realNow;
-    return { ev: window.__evId, as: window.__asId, bd: bd.id, ct: ct.id, c: c.id, hb: hb.id, tt: tt.id, bx: bx.id, du: du.id, co: co.id, mk: mk.id, tn: tn.id, ic: ic.id, ic2: ic2.id, ict: made.ts[0].id, ic2t: made2.ts[0].id, ft: ft.id };
+    return { ev: window.__evId, as: window.__asId, bd: bd.id, ct: ct.id, c: c.id, hb: hb.id, tt: tt.id, bx: bx.id, du: du.id, co: co.id, mk: mk.id, tn: tn.id, md: md.id, ic: ic.id, ic2: ic2.id, ict: made.t.id, ic2t: made2.t.id, ft: ft.id };
   });
   const A = (act, more = {}) => ({ from: 'classPage', classId: ids.c, scope: 'act', actId: ids[act], ...more });
   const routes = [
@@ -97,14 +102,14 @@ for (const [w, hgt, tag] of sizes) {
     ['classe', ['classPage', { id: ids.c }]], ['classe-today', ['classPage', { id: ids.c, tab: 'today' }]], ['classe-today-cours', ['classPage', { id: ids.c, tab: 'today' }], async () => { await page.click('.tdroll >> text=Appel fait'); }], ['classe-results', ['classPage', { id: ids.c, tab: 'results' }]],
     ['classe-forgets', ['classPage', { id: ids.c, tab: 'forgets' }]], ['classe-notes', ['classPage', { id: ids.c, tab: 'notes' }]],
     ['tournoi-liste', ['tournoi', A('hb')]], ['tournoi-jeu', ['tournoi', A('hb', { tid: ids.tn })]], ['tournoi-libre', ['tournoi', { from: 'home', scope: 'free' }]],
-    ['tournoi-libre-jeu', ['tournoi', { from: 'home', scope: 'free', tid: ids.ft }]],
+    ['md-liste', ['md', A('tt')]], ['md-jeu', ['md', A('tt', { iid: ids.md })]], ['md-correct', ['md', A('tt', { iid: ids.md, tab: 'correct' })]], ['md-new', ['md', { from: 'home', scope: 'free' }], async () => { await page.click('.newtile'); await page.click('.dlg .seg >> text=Par équipe'); }], ['tournoi-libre-jeu', ['tournoi', { from: 'home', scope: 'free', tid: ids.ft }]], ['tournoi-deroule', ['tournoi', A('hb', { tid: ids.tn, tab: 'deroule' })]], ['tournoi-qui', ['tournoi', { from: 'home', scope: 'free', tid: ids.ft, tab: 'qui' }]], ['tournoi-rank', ['tournoi', { from: 'home', scope: 'free', tid: ids.ft, tab: 'rank' }]], ['tournoi-correct', ['tournoi', A('hb', { tid: ids.tn, tab: 'correct' })]], ['tournoi-court', ['tournoi', A('hb', { tid: ids.tn })], async () => { await page.click('.topbar .iconbtn.boxed'); await page.click('.popmenu >> text=Réglages…'); await page.click('.dlg >> text=Un par terrain'); await page.click('.dlg-foot .btn.primary'); }], ['tournoi-new', ['tournoi', { from: 'home', scope: 'free' }], async () => { await page.click('text=Nouveau tournoi'); await page.click('.tn-setup .field .seg >> text=2'); }],
     ['ic-liste', ['interclasses', {}]], ['ic-event', ['interclasses', { icId: ids.ic }]], ['ic-titres', ['interclasses', { icId: ids.ic, tab: 'titles' }]],
-    ['ic-jeu', ['tournoi', { scope: 'ic', icId: ids.ic, tid: ids.ict }]], ['ic2-jeu', ['tournoi', { scope: 'ic', icId: ids.ic2, tid: ids.ic2t }]],
+    ['ic-jeu', ['tournoi', { scope: 'ic', icId: ids.ic, tid: ids.ict }]], ['ic-rank', ['tournoi', { scope: 'ic', icId: ids.ic, tid: ids.ict, tab: 'rank' }]], ['ic2-jeu', ['tournoi', { scope: 'ic', icId: ids.ic2, tid: ids.ic2t }]],
     ['equipes', ['equipes', A('hb', { latest: 1 })]], ['equipes-libre', ['equipes', { from: 'home', scope: 'free' }]],
     ['chrono', ['chrono', { from: 'home', scope: 'free' }]], ['rotation', ['rotation', A('hb')]], ['boxefps', ['boxefps', A('bx')]], ['boxefps-fiche', ['boxefps', A('bx', { tab: 'fiche' })]],
     ['vma', ['vma', A('du')]], ['vma-allures', ['vma', A('du', { tab: 'allures' })]], ['vma-libre', ['vma', { from: 'home', scope: 'free' }]],
     ['circuit', ['circuit', { from: 'home', scope: 'free' }]], ['circuit-exos', ['circuit', { from: 'home', scope: 'free', tab: 'exos' }]],
-    ['kabaddi', ['kabaddi', A('bx')]], ['mariokart', ['mariokart', A('mk')]], ['kivaou', ['kivaou', A('co')]], ['kivaou-plein', ['kivaou', A('co')]], ['kivaou-accueil', ['kivaou', A('co', { tab: 'seances' })]], ['montee-accueil', ['montee', A('tt', { tab: 'seances' })]], ['vma-accueil', ['vma', A('du', { tab: 'seances' })]], ['terrains-accueil', ['terrains', A('bd', { tab: 'seances' })]],
+    ['kabaddi', ['kabaddi', A('bx')]], ['mariokart', ['mariokart', A('mk')]], ['kivaou', ['kivaou', A('co')]], ['kivaou-plein', ['kivaou', A('co')]], ['kivaou-correct', ['kivaou', A('co', { tab: 'correct' })]], ['vma-correct', ['vma', A('du', { tab: 'correct' })]], ['tables-correct', ['tables', A('tt')], async () => { await page.click('button:has-text("Nouvelle séance")'); await page.click('.dlg-foot .btn.primary'); await page.waitForTimeout(200); await page.click('.toolbar .seg >> text=Correction'); await page.waitForTimeout(200); }], ['kivaou-accueil', ['kivaou', A('co', { tab: 'seances' })]], ['montee-accueil', ['montee', A('tt', { tab: 'seances' })]], ['vma-accueil', ['vma', A('du', { tab: 'seances' })]], ['terrains-accueil', ['terrains', A('bd', { tab: 'seances' })]],
     ['tables', ['tables', A('tt')]], ['tables-seance', ['tables', A('tt')], async () => { await page.click('button:has-text("Nouvelle séance")'); await page.click('.dlg-foot .btn.primary'); await page.waitForTimeout(200); const cf = page.locator('.topbar > button:visible:has-text("Classement final")'); if (await cf.count()) await cf.click(); else { await page.locator('.topbar > .iconbtn.boxed').last().click(); await page.click('.popmenu >> text=Classement final'); } }], ['rings', ['rings', A('bx')]], ['montee', ['montee', A('tt')]], ['arbitre', ['arbitre', A('hb')]], ['duathlon', ['duathlon', A('du')]],
     ['sequence', ['sequence', A('hb')]], ['sequence-seances', ['sequence', A('hb', { tab: 'seances' })]], ['notes', ['classPage', { id: ids.c, tab: 'notes' }]], ['actmodel', ['actModel', { act: 'Tennis de table' }], async () => { await page.click('text=Rôles (Certificat de rôle)'); }],
     ['terrains', ['terrains', A('bd')]], ['raquettes', ['raquettes', A('bd')]], ['volant', ['volant', A('bd')]], ['defi', ['defi', A('ct')]], ['defi-play', ['defi', A('ct')], async () => { await page.click('button:has-text("Nouveau défi")'); await page.locator('.dfin').first().fill('120'); await page.locator('.dfin').first().blur(); await page.locator('.dfin').nth(1).fill('80'); await page.locator('.dfin').nth(1).blur(); }], ['vma-allures', ['vma', { from: 'home', scope: 'free', tab: 'allures' }]], ['ct-seance', ['circuit', { from: 'home', scope: 'free', tab: 'seance' }]], ['ct-conseils', ['circuit', { from: 'home', scope: 'free', tab: 'conseils' }]], ['ct-circuits', ['circuit', { from: 'home', scope: 'free', tab: 'circuits' }]], ['ct-coach', ['circuit', A('ct', { tab: 'seance' })], async () => { await page.click('text=À remplir'); await page.locator('.ctfill select').first().selectOption({ index: 1 }); await page.click('button:has-text("Vérifier")'); }], ['ct-chrono-circ', ['circuit', A('ct')], async () => { await page.locator('.ctpicker').selectOption({ index: 1 }); }],

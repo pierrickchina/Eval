@@ -44,6 +44,11 @@ export async function showPriseEnMain() {
 }
 /** 2.8 (P3) · Quoi de neuf : 3 lignes, affichées une seule fois après la mise à jour. */
 export const WHATS_NEW = {
+  '3.2': [
+    "Tournoi : poules (1 à 3) au lieu des deux tournois en parallèle, 1 à 3 terrains toujours remplis, « J'ai X minutes », matchs par équipe, jusqu'à 5 rencontres contre la même équipe, demi-finales croisées ou matchs de classement, aperçu avant de créer.",
+    "Tournoi en onglets qui n'arrêtent rien : Table de marque (chrono commun ou un par terrain, déroulé à droite avec avance ou retard), Déroulé, Qui joue où, Classement, Correction ; « Ajuster la suite » si une équipe arrive ou part. Interclasses : les mêmes options.",
+    "Nouvel outil Montante-descendante (individuel, duo, équipe) avec un arbitre par terrain ; Tables, Rings et Terrains peuvent placer d'après la dernière. Onglet Correction dans Kivaou, Test VMA, Kabaddi, Mario Kart, Tables et Rings. Réglages : cacher les classes de démonstration.",
+  ],
   '3.1': [
     "Kivaou : six formes de course (libre, défi, répartition, mass start, relais, évaluation), chaque parcours a ses balises et son temps ; le groupe suivant est préréglé sur le précédent.",
     "Kivaou : tous les groupes sur un seul écran, une couleur par groupe, un seul temps pour un départ commun, balises saisies dès qu'un duo rentre, commentaire et « Modifier » dans ⋮.",

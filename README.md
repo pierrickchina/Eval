@@ -25,6 +25,14 @@ L'installation en PWA, le mode hors connexion et la connexion Google exigent une
 
 Netlify, Cloudflare Pages ou tout hébergement statique HTTPS conviennent aussi.
 
+### Nouveautés de la version 3.2 (Tournoi refait, Montante-descendante, onglets Correction)
+- **Tournoi** : poules (1 à 3), 1 à 3 terrains toujours remplis, « J'ai X minutes » ou matchs par équipe, jusqu'à 5 rencontres contre la même équipe, matchs dos à dos évités ou permis, phase finale (aucune, finale, petite finale, demi-finales croisées, matchs de classement) ; aperçu avant de créer ; noms d'équipes = couleur du chasuble.
+- **Onglets qui n'arrêtent rien** : Table de marque (chrono commun ou un par terrain, déroulé à droite avec avance / retard), Déroulé, Qui joue où, Classement, Correction ; ⋮ « Ajuster la suite » (équipe en plus ou en moins, temps restant, terrains).
+- **Interclasses** : Ultimate et basket, mêmes options que le Tournoi, noms des classes gardés ; anciens interclasses repris tels quels.
+- **Nouvel outil Montante-descendante** (libre, classe, AS ; individuel, duo, équipe) : un arbitre par terrain, on touche les vainqueurs puis « Ronde suivante », chrono commun, glisser-déposer, Correction. Tables, Rings et Terrains peuvent placer « d'après la dernière MD ».
+- **Onglet Correction** dans Kivaou (temps, balises, parcours, commentaire, passage oublié, réglages actuels appliqués sans perdre les temps), Test VMA, Kabaddi, Mario Kart, Tables et Rings.
+- **Réglages › Général** : afficher ou cacher les classes de démonstration ; case « Classe d'essai » dans une classe. Icône Terrains de bad redessinée.
+
 ### Nouveautés de la version 3.1 (Kivaou : formes de course, grille CO 4e)
 - **Kivaou, six formes de course** : libre (seul ou à plusieurs, avec ou sans parcours), défi (duo contre duo, 4 balises, 12 min), répartition (2 duos, 5 balises communes validées pour les deux + 5 chacun, 20 min), mass start (départ commun, parcours 1/2/3, balises partagées, 4 minimum par duo), relais n°1 et n°2 (3 spécialités dans l'ordre choisi, STOP lance le relayeur suivant, un élève peut courir deux fois), évaluation (boucles A, B, C ; compteur des boucles faites près des prénoms).
 - **Chaque parcours a ses balises et son temps** (Réglages, forme par forme) ; le groupe suivant est préréglé sur la forme et le parcours du précédent.

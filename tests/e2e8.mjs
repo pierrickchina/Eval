@@ -24,38 +24,44 @@ await page.click('.newtile:has-text("Nouveau tournoi")');
 await page.waitForSelector('.setup');
 assert.equal(await page.locator('.setup .listrow').count(), 4);
 log('création : 4 équipes proposées, nom « Tournoi » + date');
-// « j'ai X minutes »
-await page.fill('input[aria-label="Temps disponible"]', '40');
-await page.press('input[aria-label="Temps disponible"]', 'Tab');
-await page.waitForSelector('text=Je propose');
-await page.click('.tn-sum >> text=/Appliquer/');
-log('« j\'ai 40 minutes » : proposition à la baisse appliquée');
-await page.click('.tn-sum >> text=Revenir au tournoi complet');
-// changement
+// « j'ai X minutes » : règle les matchs par équipe
+await page.fill('input[aria-label="Temps disponible en minutes"]', '30');
+await page.press('input[aria-label="Temps disponible en minutes"]', 'Tab');
+await page.waitForSelector('.toast >> text=/matchs par équipe/');
+assert.match(await page.textContent('.tn-sumbig'), /^4 matchs/);
+log('« j\'ai 30 minutes » : 2 matchs par équipe, 4 matchs');
+await page.fill('input[aria-label="Temps disponible en minutes"]', ''); await page.press('input[aria-label="Temps disponible en minutes"]', 'Tab');
+await page.click('[aria-label="Matchs par équipe : plus"]');
+assert.match(await page.textContent('.tn-sumbig'), /^6 matchs/);
+assert.match(await page.textContent('.tn-sum'), /Chaque équipe : 3 matchs/);
+assert.equal(await page.locator('.tn-pvrow').count(), 6);
+log('aperçu : 6 rondes, « Chaque équipe : 3 matchs… »');
 await page.click('details.tn-more > summary'); await page.locator('label:has-text("Indicateur") input').check();
 await page.click('.topbar >> text=Créer le tournoi');
-await page.waitForSelector('.tn-board');
+await page.waitForSelector('.tn-roundbar');
 assert.equal(await page.locator('.mrow').count(), 6);
 assert.ok(await page.locator('.mrow.cur').count());
-log('écran de jeu : table de marque + 6 matchs, match en cours encadré');
+log('écran de jeu : ronde au chrono commun + déroulé, match en cours encadré');
 await page.click('.tn-go');
-await page.waitForFunction(() => document.querySelector('.clk').textContent.trim() !== '05:00', null, { timeout: 4000 });
+await page.waitForFunction(() => document.querySelector('.tn-roundbar .clk').textContent.trim() !== '05:00', null, { timeout: 4000 });
 await page.click('.pbtn >> nth=0'); await page.click('.pbtn >> nth=0'); await page.click('.pbtn >> nth=2');
 assert.equal((await page.locator('.tn-score').allTextContents()).join(','), '2,1');
-await page.click('text=Annuler le dernier point');
+await page.click('text=Annuler le point');
 assert.equal((await page.locator('.tn-score').allTextContents()).join(','), '2,0');
 log('chrono, points +1 et annulation du dernier point');
-const border = await page.$eval('.tn-board', (e) => getComputedStyle(e).borderTopColor);
+const border = await page.$eval('.tn-cc', (e) => getComputedStyle(e).borderTopColor);
 assert.notEqual(border, 'rgb(201, 204, 220)', 'contour de la couleur de l\'arbitre');
 await page.waitForFunction(() => /Changement : 02:30/.test(document.querySelector('.chg')?.textContent || ''), null, { timeout: 3000 });
 log('contour de la couleur de l\'arbitre ; « Changement : 02:30 »');
-page.once('dialog', () => {});
+// changer d'onglet n'arrête pas le chrono
+await page.click('.seg >> text=Qui joue où'); await page.waitForSelector('.tn-qui');
+await page.click('.seg >> text=Table de marque'); await page.waitForSelector('.tn-go.run');
+log('onglet « Qui joue où » : le chrono continue');
 await page.click('.tn-validate');
 await page.click('.dlg-foot >> text=Valider');
 await page.waitForSelector('.mrow.done');
 assert.equal(await page.locator('.mrow.done').count(), 1);
-log('match validé (confirmation : temps non écoulé), suivant en cours');
-// jouer tous les autres
+log('ronde validée (confirmation : temps non écoulé), suivante en cours');
 for (let i = 0; i < 5; i++) {
   await page.click('.pbtn >> nth=0');
   await page.click('.tn-validate');
@@ -63,43 +69,45 @@ for (let i = 0; i < 5; i++) {
   await page.waitForFunction((k) => document.querySelectorAll('.mrow.done').length >= k, i + 2);
 }
 await page.waitForSelector('.tn-podium');
-log('tournoi terminé : bandeau et classement');
-await page.click('.tn-rank .tn-link'); await page.waitForSelector('.ranktab');
+log('tournoi terminé : podium');
+await page.click('.seg >> text=Classement'); await page.waitForSelector('.ranktab');
 assert.equal(await page.locator('.ranktab tbody tr').count(), 4);
-await page.click('.dlg-foot >> text=Fermer');
 // correction de score
-await page.locator('.mrow.done').first().click(); await page.click('.popmenu >> text=Corriger');
-await page.click('.dlg-foot >> text=Enregistrer');
-// retour liste, duplication, suppression + annulation
-await page.click('[aria-label="Retour"]'); await page.waitForSelector('.sescard');
-assert.match(await page.textContent('.sescard'), /Terminée/); // 2.3 : cartes de séances
+await page.click('.seg >> text=Correction'); await page.waitForSelector('.tn-corr');
+await page.locator('.tn-cnum').first().fill('9'); await page.locator('.tn-cnum').first().press('Tab');
+await page.click('.seg >> text=Classement'); await page.waitForSelector('.ranktab');
+assert.ok((await page.locator('.ranktab').textContent()).includes('9'));
+log('onglet Correction : score corrigé, classement recalculé');
+// retour liste (d'abord le 1er onglet), duplication, suppression + annulation
+await page.click('[aria-label="Retour"]'); await page.waitForSelector('.tn-podium'); await page.click('[aria-label="Retour"]'); await page.waitForSelector('.sescard');
+assert.match(await page.textContent('.sescard'), /Terminée/);
 await page.locator('.sescard [aria-label="Actions"]').click(); await page.click('.popmenu >> text=Dupliquer');
-await page.waitForSelector('.tn-board'); await page.click('[aria-label="Retour"]'); await page.waitForSelector('.sescard');
+await page.waitForSelector('.tn-roundbar'); await page.click('[aria-label="Retour"]'); await page.waitForSelector('.sescard');
 assert.equal(await page.locator('.sescard').count(), 2);
 await page.locator('.sescard [aria-label="Actions"]').first().click(); await page.click('.popmenu >> text=Supprimer');
 await page.waitForFunction(() => document.querySelectorAll('.sescard').length === 1);
 await page.click('.toast >> text=Annuler');
 await page.waitForFunction(() => document.querySelectorAll('.sescard').length === 2);
-log('liste : correction de score, duplication, suppression annulable');
+log('liste : duplication, suppression annulable');
 
-// Deux tournois en parallèle (libre)
+// Deux poules, 3 terrains, demi-finales croisées
 await page.click('.newtile:has-text("Nouveau tournoi")'); await page.waitForSelector('.setup');
-await page.locator('label:has-text("Deux tournois en parallèle") input').check();
-await page.waitForSelector('.twocols');
-await page.click('.topbar >> text=Créer le tournoi'); await page.waitForSelector('.tplay.tn-split');
-assert.equal(await page.locator('.tn-panel').count(), 2);
-assert.equal(await page.locator('.tn-rank').count(), 0, 'pas de classement en direct');
-log('2 tournois en parallèle : vue partagée sans classement en direct');
-await page.click('[aria-label="Retour"]'); await page.waitForSelector('.sescard');
-
-// 2 terrains
-await page.click('.newtile:has-text("Nouveau tournoi")'); await page.waitForSelector('.setup');
-await page.click('[aria-label="Nombre d\'équipes : plus"]'); await page.click('[aria-label="Nombre d\'équipes : plus"]');
-await page.click('.opt:has-text("Terrains") .seg >> text=2');
-await page.click('.topbar >> text=Créer le tournoi'); await page.waitForSelector('.tn-stage.n2');
-assert.equal(await page.locator('.tn-board').count(), 2);
-log('2 terrains : deux tables de marque côte à côte');
-await page.click('[aria-label="Retour"]'); await page.waitForSelector('.sescard');
+await page.click('.field:has-text("Poules") .seg button:text-is("2")');
+assert.equal(await page.locator('.tn-poolpanel').count(), 2);
+await page.click('[aria-label="Nombre d\'équipes de la poule A : plus"]'); await page.click('[aria-label="Nombre d\'équipes de la poule B : plus"]');
+await page.click('.ctrow:has-text("Terrains") .seg >> text=2');
+await page.click('.ctrow:has-text("Phase finale") .seg >> text=Demi-finales croisées');
+assert.ok(await page.locator('.tn-pvcell:has-text("1er Poule A – 2e Poule B")').count());
+await page.click('.topbar >> text=Créer le tournoi'); await page.waitForSelector('.tn-courts');
+assert.equal(await page.locator('.tn-courts .tn-board').count(), 2);
+assert.ok(await page.locator('.tn-cc .icchip.side-A').count() + await page.locator('.tn-cc .icchip.side-B').count() >= 2);
+log('2 poules, 2 terrains partagés, demi-finales croisées');
+// ajuster la suite : retirer une équipe
+await page.click('.seg >> text=Correction'); await page.click('text=Ajuster la suite…');
+await page.locator('.dlg .kvchip').first().click(); await page.click('.dlg-foot >> text=Appliquer');
+await page.waitForSelector('.toast >> text=/Suite refaite/');
+log('ajuster la suite : une équipe retirée, calendrier refait');
+await page.click('[aria-label="Retour"]'); await page.waitForSelector('.tn-roundbar'); await page.click('[aria-label="Retour"]'); await page.waitForSelector('.sescard');
 await page.click('[aria-label="Retour"]'); await page.waitForSelector('.toolbar .seg');
 await page.click('.toolbar .seg >> text=Classes'); await page.waitForSelector('.home-grid');
 
@@ -129,29 +137,22 @@ await page.waitForSelector('.newtile:has-text("Nouveau tournoi")'); // 2.8 : gra
 await page.click('.newtile:has-text("Nouveau tournoi")'); await page.waitForSelector('.setup');
 assert.equal(await page.locator('.setup select >> nth=0').inputValue().then((v) => v.length > 0), true);
 assert.ok(await page.locator('.setup .listrow >> text=/Équipe 1/').count());
-assert.equal(await page.locator('label:has-text("Deux tournois en parallèle") input').isChecked(), true, 'clubs : deux tournois préréglés');
-assert.equal(await page.locator('.setup .listrow .seg button.on:has-text("Tournoi 1")').count(), 3);
-assert.equal(await page.locator('.setup .listrow .seg button.on:has-text("Tournoi 2")').count(), 3);
-log('tournoi en activité : équipes des clubs reprises, équipes 1 → tournoi 1, équipes 2 → tournoi 2');
+assert.equal(await page.locator('.setup .listrow .seg button.on:text-is("A")').count(), 3);
+assert.equal(await page.locator('.setup .listrow .seg button.on:text-is("B")').count(), 3);
+log('tournoi en activité : équipes des clubs reprises, équipes 1 → poule A, équipes 2 → poule B');
 assert.ok((await page.inputValue('input[data-fid="tname"]')).startsWith('Tournoi '));
-await page.click('.topbar >> text=Créer le tournoi'); await page.waitForSelector('.tplay.tn-split');
-// finir les deux tournois
-for (let guard = 0; guard < 40; guard++) {
-  const done = await page.locator('.tn-podium').count();
-  if (done >= 2) break;
-  const boards = await page.locator('.tn-board:not(.idle):not(.tn-podium)').count();
-  for (let i = 0; i < boards; i++) {
-    const b = page.locator('.tn-board:not(.idle):not(.tn-podium)').nth(0);
-    await b.locator('.pbtn').nth(0).click();
-    await b.locator('text=Valider le match').click();
-    if (await page.locator('.dlg-foot >> text=Valider').count()) await page.click('.dlg-foot >> text=Valider');
-    await page.waitForTimeout(60);
-  }
+await page.click('.topbar >> text=Créer le tournoi'); await page.waitForSelector('.tn-roundbar');
+// jouer tout le tournoi, ronde par ronde
+for (let guard = 0; guard < 40 && !(await page.locator('.tn-podium').count()); guard++) {
+  for (const b of await page.locator('.tn-cc:not(.done)').all()) await b.locator('.pbtn').nth(0).click();
+  await page.click('.tn-validate');
+  if (await page.locator('.dlg-foot >> text=Valider').count()) await page.click('.dlg-foot >> text=Valider');
+  await page.waitForTimeout(80);
 }
-assert.equal(await page.locator('.tn-podium').count(), 2);
-log('les deux tournois du club sont joués jusqu\'au bout');
+assert.equal(await page.locator('.tn-podium').count(), 1);
+log('le tournoi des clubs (2 poules) est joué jusqu\'au bout');
 await page.click('[aria-label="Retour"]'); await page.waitForSelector('.sescard');
-assert.match(await page.textContent('.sescard'), /en parallèle/);
+assert.match(await page.textContent('.sescard'), /2 poules/);
 await page.click('[aria-label="Retour"]'); await page.waitForSelector('[aria-label="Options de la classe"]');
 
 // Suivi des résultats
@@ -175,7 +176,7 @@ for (let i = 0; i < 4 && !(await page.locator('[aria-label="Options de la classe
 await page.waitForSelector('[aria-label="Options de la classe"]');
 await page.click('.seg >> text=Résultats');
 await page.waitForSelector('.restab');
-assert.equal(await page.locator('.restab thead th').count(), 3, 'élève + 2 tournois');
+assert.equal(await page.locator('.restab thead th').count(), 2, 'élève + le tournoi');
 const rows = await page.locator('.restab tbody tr').count();
 assert.equal(rows, 20);
 const absentCells = await page.evaluate(() => { const a = window.__absent; return a; });

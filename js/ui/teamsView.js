@@ -18,6 +18,7 @@ import {
   kindOf, kindLabel, GROUP_KINDS, convertSet,
 } from '../logic/teams.js';
 import { printNode } from './printView.js';
+import { demoHidden } from './drawer.js';
 import { toolScreen, toolMenu, seg as kSeg, stepper, optRow, block, sessionCards, newTile, presetSettings } from './kit.js';
 import { registerPreset, presetOrDefault } from './presets.js';
 import { attachDrag, selCount, selectChip } from './drag.js';
@@ -142,7 +143,7 @@ export function parseNames(text) {
 
 function newSetDialog(r, ctx) {
   const st = { name: ctx.kind === 'act' ? `Leçon ${ctx.sets().length + 1}` : `Équipes du ${fmtDate(todayISO())}`, mode: 'teams', classes: new Set(), names: '' };
-  const classes = app.repo.list('classes').sort((a, b) => collator.compare(a.name, b.name));
+  const classes = app.repo.list('classes').filter((c) => !c.deleted && !demoHidden(c)).sort((a, b) => collator.compare(a.name, b.name));
   const modeBtns = h('div', { class: 'seg' });
   const art = ctx.kind === 'act' && /danse|acro|cirque/i.test(ctx.act.name);
   const paintMode = () => modeBtns.replaceChildren(...[['equipes', 'Équipes'], ['duos', 'Duos'], ['groupes', art ? 'Troupes' : 'Groupes'], ['clubs', 'Clubs (2 équipes)']].map(([k, l]) => h('button', { type: 'button', class: (st.kind || 'equipes') === k ? 'on' : '', onClick: () => { st.kind = k; st.mode = k === 'clubs' ? 'clubs' : 'teams'; paintMode(); } }, l)));

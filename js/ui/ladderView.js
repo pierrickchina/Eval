@@ -13,6 +13,7 @@ import * as LD from '../logic/ladder.js';
 import { attachDrag } from './drag.js';
 import { whistleBadge } from './badges.js';
 import { practices } from '../logic/today.js';
+import { lastMdOrder } from '../logic/md.js';
 
 const saveClass = (cls) => app.repo.save('classes', cls);
 const V = { rank: false };
@@ -91,6 +92,7 @@ function deleteSession(c, s) {
 function setupDialog(r, c) {
   const last = LD.lastSession(c.L);
   const P = presetOrDefault(c.kind); // préréglage de l'équipe EPS (1re séance)
+  const mdOrder = lastMdOrder(c.act); // 3.2 : placer d'après la dernière montante-descendante
   const st = {
     date: todayISO(), format: last?.format && (c.K.duos || last.format === 'simple') ? last.format : c.K.duos && P.format ? P.format : 'simple',
     place: 'libre', duoMode: // 2.2 : placement libre présélectionné
@@ -114,8 +116,9 @@ function setupDialog(r, c) {
       f.unit === 'duo' ? h('div', { class: 'field' }, 'Duos', h('div', { class: 'radios' }, Object.entries(LD.DUO_MODES).map(([k2, l]) => h('label', { class: 'radio' },
         h('input', { type: 'radio', name: 'duomode', checked: st.duoMode === k2, disabled: k2 === 'keep' && !c.L.duos.length, onChange: () => { st.duoMode = k2; paint(); } }), ' ', l)))) : null,
       h('div', { class: 'field' }, 'Placement', h('div', { class: 'radios' }, Object.entries(LD.PLACES).map(([k2, l]) => h('label', { class: 'radio' },
-        h('input', { type: 'radio', name: 'place', checked: st.place === k2, disabled: k2 === 'resultats' && !comparable, onChange: () => { st.place = k2; paint(); } }), ' ', w(l),
-        k2 === 'resultats' && !comparable ? h('span', { class: 'muted small' }, last ? ' — pas de séance précédente de cette forme' : ' — pas encore de séance') : null)))),
+        h('input', { type: 'radio', name: 'place', checked: st.place === k2, disabled: (k2 === 'resultats' && !comparable) || (k2 === 'md' && !mdOrder), onChange: () => { st.place = k2; paint(); } }), ' ', w(l),
+        k2 === 'resultats' && !comparable ? h('span', { class: 'muted small' }, last ? ' — pas de séance précédente de cette forme' : ' — pas encore de séance') : null,
+        k2 === 'md' && !mdOrder ? h('span', { class: 'muted small' }, ' — pas encore de montante-descendante dans cette activité') : null)))),
       h('div', { class: 'field' }, `Nombre de ${c.K.ones}`, h('div', { class: 'row' },
         stepper(`Nombre de ${c.K.ones}`, k, (v) => { st.count = v; paint(); }, { min: 1, max: LD.MAX_TABLES }),
         st.count ? btn('Auto', { cls: 'small soft', onClick: () => { st.count = 0; paint(); } }) : h('span', { class: 'muted small' }, `proposé : ${auto}`),
@@ -130,7 +133,7 @@ function setupDialog(r, c) {
   openDialog({ title: `Nouvelle séance · ${c.K.label}`, body, actions: [{ label: 'Annuler' }, { label: 'Créer la séance', primary: true, onClick: () => {
     const f = LD.FORMATS[st.format];
     const present = c.students.filter((s) => !st.absent.has(s.id)).map((s) => s.id);
-    const s = LD.newSession(c.L, { date: st.date, format: st.format, place: st.place, count: st.count || 0, duoMode: f.unit === 'duo' ? st.duoMode : null, students: present });
+    const s = LD.newSession(c.L, { date: st.date, format: st.format, place: st.place, order: mdOrder, count: st.count || 0, duoMode: f.unit === 'duo' ? st.duoMode : null, students: present });
     s.inapte = [...st.absent];
     c.save(); V.rank = false;
     go(c.kind, { ...r, sid: s.id });
@@ -193,8 +196,10 @@ function sessionView(r, c, s) {
     bar: [INST.pinButton(r, { type: c.kind, iid: s.id, label: `${c.K.label} · ${fmtDate(s.date)}`, params: { sid: s.id } }), null, // 2.6 : enregistrement automatique, plus de bouton « Enregistrer, finir plus tard »
       btn(V.rank ? 'Terminer' : 'Classement final', { icon: V.rank ? 'check' : 'trophy', cls: V.rank && !allRanked ? 'primary' : '', onClick: () => { V.rank = !V.rank; render(); } }),
       isLast && anyRanked ? btn('Séance suivante', { icon: 'next', cls: allRanked ? 'primary' : '', onClick: () => { V.rank = false; setupDialog({ ...r, sid: undefined }, c); } }) : null],
-    body: [V.rank ? h('div', { class: 'ldhint' }, `Touchez les joueurs de chaque ${c.K.one.toLowerCase()} dans l'ordre du classement final (1er, 2e…) ; le dernier se range tout seul. Rien ne bouge aujourd'hui : à la séance suivante, ↑ le 1er monte, ↓ le dernier descend.`) : null,
+    tabs: [['plan', 'Séance'], ['correct', 'Correction']],
+    body: r.tab === 'correct' ? h('div', { class: 'scroll grow listpad', 'data-keep': 'ld-corr' }, correctNode(c, s, apply)) : [V.rank ? h('div', { class: 'ldhint' }, `Touchez les joueurs de chaque ${c.K.one.toLowerCase()} dans l'ordre du classement final (1er, 2e…) ; le dernier se range tout seul. Rien ne bouge aujourd'hui : à la séance suivante, ↑ le 1er monte, ↓ le dernier descend.`) : null,
       h('div', { class: 'ldlayout', 'data-keep': 'ldlay' }, board, side)] });
+  if (r.tab === 'correct') return root;
   attachDrag(root, (u, zone) => apply(() => {
     if (u.startsWith('x:')) { const sid = u.slice(2); if (zone !== 'inapte') { LD.setInapte(c.L, s, sid, false); if (zone !== 'pool') { const back = LD.unitOfStudent(c.L, s, sid); if (back) LD.moveUnit(s, back, Number(zone)); } } return; }
     if (zone === 'inapte') { for (const sid of LD.membersOf(c.L, u)) LD.setInapte(c.L, s, sid, true); return; }
@@ -282,4 +287,31 @@ for (const kind of Object.keys(LD.KINDS)) {
     ])],
     summary: (p) => `${p.count ? `${p.count} ${K.ones}` : `nombre de ${K.ones} automatique`}${K.duos ? ` · ${LD.FORMATS[p.format || 'simple']?.label}` : ''}`,
   });
+}
+
+// ---------- 3.2 · Correction : classement de chaque table et changement de table, en tableau ----------
+function correctNode(c, s, apply) {
+  const name = (u) => LD.membersOf(c.L, u).map(c.name).join(' + ') || 'Duo vide';
+  const setRank = (t, u, k) => apply(() => {
+    const cur = (s.ranking[t.n] || []).filter((x) => x !== u);
+    if (k) cur.splice(Math.min(k - 1, cur.length), 0, u);
+    if (cur.length) s.ranking[t.n] = cur; else delete s.ranking[t.n];
+  });
+  // Place : un numéro de table/ring, ou « à placer »
+  const placeSel = (u, cur) => h('select', { 'aria-label': `${c.K.one} de ${name(u)}`, onChange: (e) => apply(() => LD.moveUnit(s, u, e.target.value === 'pool' ? 'pool' : Number(e.target.value))) },
+    h('option', { value: 'pool', selected: cur == null }, 'À placer'),
+    s.tables.map((x) => h('option', { value: x.n, selected: x.n === cur }, `${c.K.one} ${x.n}`)));
+  const full = s.tables.filter((t) => t.units.length);
+  const pool = s.pool || [];
+  return h('div', null, h('p', { class: 'muted small' }, 'Choisissez le rang de chaque joueur (1 = premier) ou changez-le de place. À la séance suivante, le 1er monte et le dernier descend.'),
+    h('div', { class: 'ldcorr' }, full.map((t) => { const rk = s.ranking[t.n] || [];
+      return h('section', { class: 'panel' }, h('h3', null, `${c.K.one} ${t.n}`),
+        h('table', { class: 'edit' }, h('thead', null, h('tr', null, ['Joueur', 'Rang', 'Place'].map((x) => h('th', null, x)))),
+          h('tbody', null, t.units.map((u) => h('tr', null, h('td', { class: 'l' }, h('b', null, name(u))),
+            h('td', null, h('select', { 'aria-label': `Rang de ${name(u)}`, onChange: (e) => setRank(t, u, Number(e.target.value)) }, h('option', { value: 0 }, '–'),
+              t.units.map((_, i) => h('option', { value: i + 1, selected: rk.indexOf(u) === i }, String(i + 1))))),
+            h('td', null, placeSel(u, t.n)))))));
+    }),
+    pool.length ? h('section', { class: 'panel' }, h('h3', null, `À placer (${pool.length})`),
+      h('table', { class: 'edit' }, h('tbody', null, pool.map((u) => h('tr', null, h('td', { class: 'l' }, h('b', null, name(u))), h('td', null, placeSel(u, null))))))) : null));
 }

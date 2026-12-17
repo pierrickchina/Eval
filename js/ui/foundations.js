@@ -229,7 +229,11 @@ export function demoPanel() {
       btn('Prise en main', { icon: 'help', cls: 'primary', onClick: () => import('./help.js').then((m) => m.showPriseEnMain()) }), // 2.9 : remplace la visite guidée
       btn('Revoir la visite guidée', { onClick: () => startTour() }),
       has ? null : btn('Créer une classe de démonstration', { onClick: createDemo })),
-    h('p', { class: 'muted small', style: { margin: '8px 0 0' } }, 'La classe de démonstration contient des prénoms fictifs : parfaite pour essayer les équipes et le chronomètre sans toucher à vos vraies classes.'));
+    h('p', { class: 'muted small', style: { margin: '8px 0 0' } }, 'La classe de démonstration contient des prénoms fictifs : parfaite pour essayer les équipes et le chronomètre sans toucher à vos vraies classes.'),
+    // 3.2 : afficher ou cacher les classes de démonstration et d'essai (elles restent dans Réglages › Classes)
+    h('label', { class: 'row checkrow', style: { marginTop: '10px' } }, h('input', { type: 'checkbox', class: 'bigchk', checked: app.repo.getMeta('showDemo', true) !== false,
+      onChange: async (e) => { await app.repo.setMeta('showDemo', e.target.checked); toast(e.target.checked ? 'Classes de démonstration affichées.' : 'Classes de démonstration cachées (rien n\'est supprimé).'); } }),
+      h('span', null, h('b', null, 'Afficher les classes de démonstration'), h('small', { class: 'muted' }, ' — et les classes cochées « Classe d\'essai » ; cachées, elles disparaissent de l\'accueil et du menu ☰ sans être supprimées.'))));
 }
 
 // ---------- Partage d'un modèle d'évaluation (fichier léger, aucune donnée d'élève) ----------

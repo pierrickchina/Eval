@@ -117,7 +117,10 @@ registerView('classEdit', ({ id, from }) => {
             onClick: async () => { c.color = col; if (c.name) await persist(); render(); } })),
           h('input', { type: 'color', value: c.color, 'aria-label': 'Couleur personnalisée', style: { width: '44px', height: '44px', padding: 0, border: 0, background: 'none' },
             onChange: async (e) => { c.color = e.target.value; if (c.name) await persist(); render(); } }))),
-        iconPicker(c, persist)),
+        iconPicker(c, persist),
+        // 3.2 : une classe d'essai se cache avec les classes de démonstration (Réglages › Général)
+        h('label', { class: 'row checkrow', style: { marginTop: '12px' } }, h('input', { type: 'checkbox', class: 'bigchk', checked: !!c.demo, onChange: async (e) => { c.demo = e.target.checked || undefined; if (c.name) await persist(); } }),
+          h('span', null, h('b', null, 'Classe d\'essai'), h('small', { class: 'muted' }, ' — se cache avec les classes de démonstration (Réglages › Général)')))),
       // 2.1 : caractéristiques de la classe, communes à toutes les séquences (jamais affichées dans la Séance du jour)
       h('div', { class: 'panel' }, h('h3', { style: { marginTop: 0 } }, 'Caractéristiques de la classe'),
         h('p', { class: 'muted small' }, 'Les mêmes d\'une séquence à l\'autre. Elles apparaissent dans la fiche séquence seulement si elles sont remplies.'),

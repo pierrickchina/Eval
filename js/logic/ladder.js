@@ -20,6 +20,7 @@ export const PLACES = {
   libre: 'Tables libres (vous placez, par glisser-déposer)',
   niveau: 'Par niveau moyen (toutes les séances)',
   resultats: 'D\'après les résultats de la dernière séance',
+  md: 'D\'après la dernière montante-descendante', // 3.2 : opts.order = ordre des élèves (1er = plus haut)
 };
 export const DUO_MODES = {
   keep: 'Garder les duos actuels (modifiables)',
@@ -157,6 +158,11 @@ export function newSession(L, opts, rnd = Math.random) {
     tables = promote(prev, units, { L, map });
     // trop de tables (réglage plus petit) : on fusionne par le bas
     while (tables.length > maxTables) { const extra = tables.pop(); tables.at(-1).units.push(...extra.units); }
+  } else if (opts.place === 'md' && opts.order?.length) {
+    const pos = new Map(opts.order.map((id, i) => [id, i]));
+    const at = (u) => Math.min(1e9, ...membersOf(L, u).map((m) => pos.get(m) ?? 1e9));
+    const sorted = units.slice().sort((a, b) => at(a) - at(b));
+    tables = fill(sorted, tableSizes(sorted.length, { min: f.min, max: f.max, maxTables }));
   } else if (opts.place === 'libre') {
     const k = Math.max(1, Math.min(maxTables, opts.count || tableSizes(units.length, { ...f, maxTables }).length));
     tables = Array.from({ length: k }, (_, i) => ({ n: i + 1, units: [] }));

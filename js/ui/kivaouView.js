@@ -78,7 +78,7 @@ registerView('kivaou', (r) => {
   const today = todayISO();
   let s = c.K.sessions.find((x) => x.id === c.K.currentId);
   if (!s || (s.date !== today && s.resumedOn !== today)) { s = KV.todaySession(c.K, today); c.K.currentId = s.id; }
-  const tab = ['bilan', 'seances'].includes(r.tab) ? r.tab : 'course';
+  const tab = ['bilan', 'seances', 'correct'].includes(r.tab) ? r.tab : 'course';
   if (tab === 'course' || !c.K.sessions.some((x) => x.id === V.sessionId)) V.sessionId = s.id;
   const shown = c.K.sessions.find((x) => x.id === V.sessionId) || s;
   heartbeat(tick, 500);
@@ -116,11 +116,12 @@ registerView('kivaou', (r) => {
   help: 'kivaou' });
   const goAll = () => apply(() => { const t0 = Date.now(); for (const g of readyCommon) KV.go(g, t0); buzz('change'); });
   const screen = (body) => toolScreen(r, { cls: 'kivaou', title: 'Kivaou', sub: `${c.act.name} · ${c.cls.name} · ${fmtDate(s.date)}`, onBack: tab === 'seances' ? onBack : null, bar: INST.pinButton(r, { type: 'kivaou', label: 'Kivaou' }), menu,
-    tabsNode: sessionTabs(r, fmtDate(s.date).replace(/ \d{4}$/, '')), tabs: tab === 'seances' ? null : [['course', 'Course'], ['bilan', 'Bilan']],
+    tabsNode: sessionTabs(r, fmtDate(s.date).replace(/ \d{4}$/, '')), tabs: tab === 'seances' ? null : [['course', 'Course'], ['bilan', 'Bilan'], ['correct', 'Correction']],
     tools: tab === 'course' ? [
       readyCommon.length ? btn(`GO ${c.K.settings.grouped ? 'pour tous' : 'mass start'} (${readyCommon.length})`, { icon: 'play', cls: 'primary kvgoall', onClick: goAll }) : null,
       btn('Nouveau groupe', { icon: 'plus', cls: `kvnewgrp ${readyCommon.length ? '' : 'primary'}`, onClick: () => groupDialog(c, s, apply) })] : [],
     body });
+  if (tab === 'correct') return screen(h('div', { class: 'scroll grow listpad', 'data-keep': 'kv-corr' }, correctNode(c, shown, apply)));
   if (tab === 'bilan') return screen(h('div', { class: 'scroll grow listpad', 'data-keep': 'kv-bilan' }, bilanNode(c, shown, true)));
   if (tab === 'seances') {
     const list = [...c.K.sessions].filter((x) => x.groups.length || x.id === s.id).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.createdAt || 0) - (a.createdAt || 0)));
@@ -532,4 +533,71 @@ export function kivaouResults(cls, act) {
   const c = ctxFor({ classId: cls.id, actId: act.id });
   return [...act.kivaou.sessions].filter((s) => s.groups.some((g) => g.end)).sort((a, b) => (a.date < b.date ? 1 : -1))
     .map((s) => h('div', { class: 'ldres' }, h('h3', null, `${act.name} · Kivaou · ${fmtDate(s.date)}`), bilanNode(c, s, false)));
+}
+
+// ---------- 3.2 · Correction : une ligne par passage, tout se modifie sans perdre les temps ni les noms ----------
+const CO = { sort: 'course' };
+const parseTime = (v) => { const m = String(v).trim().match(/^(\d+)(?:[:h'.,](\d{1,2}))?$/); return m ? (Number(m[1]) * 60 + Number(m[2] || 0)) * 1000 : null; };
+function correctNode(c, s, apply) {
+  const K = c.K;
+  const base = new Date(`${s.date}T12:00:00`).getTime();
+  const sessions = [...K.sessions].filter((x) => x.groups.length || x.id === s.id).sort((a, b) => (a.date < b.date ? 1 : -1));
+  const rows = KV.bilan(K, s);
+  const by = { course: (a, b) => collator.compare(a.course, b.course) || (b.done - a.done) || (a.late - b.late) || (a.total - b.total),
+    eleve: (a, b) => collator.compare(c.name(a.sid), c.name(b.sid)), group: (a, b) => a.group - b.group || collator.compare(c.name(a.sid), c.name(b.sid)),
+    rank: (a, b) => (b.done - a.done) || (a.rank || 0) - (b.rank || 0) };
+  rows.sort(by[CO.sort]);
+  const gOf = (x) => s.groups.find((g) => g.id === x.gid);
+  const simple = (g) => !KV.isLegRelay(g) && !KV.isDuoGroup(g);
+  const timeIn = (x) => h('input', { type: 'text', inputmode: 'numeric', class: 'kvcin', value: x.done ? mmss(x.time) : '', placeholder: 'mm:ss', 'aria-label': `Temps de ${c.name(x.sid)}`,
+    onChange: (e) => { const ms = parseTime(e.target.value); if (ms == null) { toast('Temps à écrire en minutes:secondes, par exemple 12:30.'); return render(); } apply(() => KV.editTime(gOf(x), x, ms, base)); } });
+  const bal = (x) => { const g = gOf(x); const f = x.found, so = x.sought;
+    const set = (nf, ns) => apply(() => KV.editBalises(g, x, nf, ns));
+    return h('span', { class: 'kvcbal' },
+      h('button', { type: 'button', class: 'tn-sbtn', 'aria-label': 'Une balise de moins', onClick: () => set(Math.max(0, (f ?? so ?? 0) - 1), null) }, '−'),
+      h('b', null, f ?? '–'), h('span', null, ' / '),
+      h('input', { type: 'number', min: 0, class: 'kvcso', value: so ?? '', 'aria-label': 'Balises cherchées', onChange: (e) => set(f, e.target.value === '' ? null : Number(e.target.value)) }),
+      h('button', { type: 'button', class: 'tn-sbtn plus', 'aria-label': 'Une balise de plus', onClick: () => set(Math.min(so ?? 99, (f ?? 0) + 1), null) }, '+')); };
+  const courseSel = (x) => { const g = gOf(x); if (!simple(g)) return h('span', null, x.course);
+    return h('select', { 'aria-label': 'Parcours', onChange: (e) => apply(() => KV.editCourse(K, g, e.target.value)) },
+      KV.FORMS.map((f) => { const list = KV.coursesOf(K, f.k); return list.length ? h('optgroup', { label: f.label }, list.map((cr) => h('option', { value: cr.id, selected: cr.id === g.course }, cr.name))) : null; })); };
+  const del = (x) => btn('', { icon: 'trash', cls: 'small soft', title: 'Supprimer ce passage', onClick: () => {
+    const g = gOf(x), old = JSON.parse(JSON.stringify(s.groups));
+    const what = KV.removeRun(s, g, x.sid); c.save(); render();
+    toast(what === 'eleve' ? `Passage de ${c.name(x.sid)} supprimé.` : 'Groupe supprimé.', { action: 'Annuler', ms: 8000, onAction: () => apply(() => { s.groups = old; }) });
+  } });
+  const head = h('div', { class: 'row wrap kvchead' },
+    sessions.length > 1 ? h('select', { 'aria-label': 'Séance', onChange: (e) => { V.sessionId = e.target.value; render(); } }, sessions.map((x) => h('option', { value: x.id, selected: x.id === s.id }, `Séance du ${fmtDate(x.date)}`))) : null,
+    h('div', { class: 'seg' }, [['course', 'Par parcours'], ['eleve', 'Par élève'], ['group', 'Par groupe'], ['rank', 'Classement']].map(([k, l]) => h('button', { type: 'button', class: CO.sort === k ? 'on' : '', onClick: () => { CO.sort = k; render(); } }, l))),
+    h('span', { class: 'grow' }),
+    btn('Passage oublié', { icon: 'plus', onClick: () => addRunDialog(c, s, apply, base) }),
+    btn('Appliquer les réglages actuels', { icon: 'reset', onClick: async () => {
+      if (!(await confirmDialog('Les balises cherchées et les temps maximum de cette séance reprennent les réglages actuels (⋮ › Réglages). Les temps des élèves, leurs noms et les balises trouvées sont gardés.', 'Appliquer', { danger: false }))) return;
+      const old = JSON.parse(JSON.stringify(s.groups)); let n = 0; apply(() => { n = KV.applySettings(K, s); });
+      toast(`Réglages appliqués à ${n} groupe${n > 1 ? 's' : ''}.`, { action: 'Annuler', ms: 8000, onAction: () => apply(() => { s.groups = old; }) }); } }));
+  return h('div', null, head,
+    h('p', { class: 'muted small' }, `Corrigez un temps (mm:ss), les balises, le parcours ou le commentaire : le total (temps + ${K.settings.malusMin} min par balise manquée), le hors temps et le niveau proposé se recalculent. Un temps de groupe vaut pour tout le groupe.`),
+    rows.length ? h('div', { style: { overflowX: 'auto' } }, h('table', { class: 'edit restab kvtab kvcorr' },
+      h('thead', null, h('tr', null, ['Élève', 'Gr.', 'Parcours', 'Forme', 'Temps', 'Balises', 'Total', 'Commentaire', ''].map((x) => h('th', null, x)))),
+      h('tbody', null, rows.map((x) => h('tr', { class: x.late ? 'late' : '' },
+        h('td', null, h('b', null, c.name(x.sid))), h('td', null, String(x.group)), h('td', null, courseSel(x)), h('td', { class: 'small' }, KV.formLabel(x.form)),
+        h('td', null, timeIn(x)), h('td', null, bal(x)), h('td', null, x.done ? h('b', null, `${mmss(x.total)}${x.late ? ' H.T.' : ''}`) : '–'),
+        h('td', null, h('input', { type: 'text', class: 'kvcnote', value: gOf(x).note || '', placeholder: '…', 'aria-label': 'Commentaire', onChange: (e) => apply(() => { gOf(x).note = e.target.value.trim(); }) })),
+        h('td', null, del(x))))))) : h('p', { class: 'muted' }, 'Pas encore de passage dans cette séance : « Passage oublié » en ajoute un.'));
+}
+function addRunDialog(c, s, apply, base) {
+  const K = c.K;
+  const st = { sids: new Set(), course: K.settings.courses[0]?.id || null, time: '', found: '' };
+  const body = h('div', { class: 'dlg-body setbody' });
+  const paint = () => body.replaceChildren(
+    h('div', { class: 'field' }, 'Élèves', h('div', { class: 'chips' }, c.students.map((x) => h('button', { type: 'button', class: `chipbtn ${st.sids.has(x.id) ? 'on' : ''}`, onClick: () => { if (st.sids.has(x.id)) st.sids.delete(x.id); else st.sids.add(x.id); paint(); } }, studentLabel(x))))),
+    h('label', { class: 'field' }, 'Parcours', h('select', { onChange: (e) => { st.course = e.target.value; } }, K.settings.courses.map((cr) => h('option', { value: cr.id, selected: cr.id === st.course }, `${cr.name} (${KV.formLabel(cr.form)})`)))),
+    h('div', { class: 'row' }, h('label', { class: 'field' }, 'Temps (mm:ss)', h('input', { type: 'text', inputmode: 'numeric', value: st.time, placeholder: '12:30', onInput: (e) => { st.time = e.target.value; } })),
+      h('label', { class: 'field' }, 'Balises trouvées', h('input', { type: 'number', min: 0, value: st.found, onInput: (e) => { st.found = e.target.value; } }))));
+  paint();
+  openDialog({ title: 'Passage oublié', body, actions: [{ label: 'Annuler' }, { label: 'Ajouter', primary: true, onClick: () => {
+    const ms = parseTime(st.time);
+    if (!st.sids.size || ms == null) { toast('Choisissez au moins un élève et écrivez le temps (mm:ss).'); return false; }
+    apply(() => KV.addRun(K, s, [...st.sids], st.course, ms, st.found === '' ? null : Number(st.found), base));
+  } }] });
 }

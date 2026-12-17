@@ -134,9 +134,10 @@ registerView('mariokart', (r) => {
     bar: [INST.pinButton(r, { type: 'mariokart', iid: r.iid, label: me?.title || 'Mario Kart' }),h('div', { class: `mkclock ${left <= 60000 ? 'warn' : ''} ${left <= 0 ? 'done' : ''}` }, h('b', null, clockText(Math.max(0, left), false)),
       btn(running ? 'Pause' : left <= 0 ? 'Terminé' : started ? 'Reprendre' : 'Départ', { icon: running ? 'pause' : 'play', cls: `mkgo ${running ? '' : 'primary'}`, disabled: left <= 0, onClick: () => apply(() => clk.toggle(st.clock), 'change') }),
       started && !running ? iconBtn('reset', 'Remettre le chrono à zéro', () => apply(() => clk.reset(st.clock), 'undo')) : null)],
-    tools: [h('span', { class: 'muted small' }, 'Groupes'), stepper('Nombre de groupes', st.groups.length, (n) => apply(() => MK.setGroupCount(st, n)), { min: 1, max: 8 }),
+    tabs: [['race', 'Course'], ['correct', 'Bilan et correction']],
+    tools: r.tab === 'correct' ? [] : [h('span', { class: 'muted small' }, 'Groupes'), stepper('Nombre de groupes', st.groups.length, (n) => apply(() => MK.setGroupCount(st, n)), { min: 1, max: 8 }),
       btn(V.fix ? 'Correction : −1' : 'Corriger', { icon: 'undo', cls: V.fix ? 'danger' : '', onClick: () => { V.fix = !V.fix; render(); } })],
-    body: [V.fix ? h('div', { class: 'ldhint warnbg' }, 'Mode correction : chaque toucher retire 1 (tours, pièces et bonus). Touchez « Correction » pour revenir.') : null,
+    body: r.tab === 'correct' ? h('div', { class: 'scroll grow listpad', 'data-keep': 'mk-corr' }, correctNode(st, save)) : [V.fix ? h('div', { class: 'ldhint warnbg' }, 'Mode correction : chaque toucher retire 1 (tours, pièces et bonus). Touchez « Correction » pour revenir.') : null,
       h('div', { class: `mkgrid scroll n${st.groups.length}`, 'data-keep': 'mkgrid' }, st.groups.map(card))] });
 });
 
@@ -198,3 +199,25 @@ export function mkSettingsDialog(st, onSave) {
 }
 registerPreset('mariokart', { def: () => mkPick(MK.newMK()), edit: mkEdit,
   summary: (p) => { const filled = Object.values(p.objectives || {}).flatMap((x) => Object.values(x)).filter((x) => x != null).length; return `${(p.version || 'v1').toUpperCase()} · ${p.durationMin} min · ${p.bonus?.length || 0} bonus · ${filled ? `${filled} objectif(s) rempli(s)` : 'objectifs à remplir'}`; } });
+
+// ---------- 3.2 · Bilan et correction : tours, malus, pièces, objectif ; total et classement recalculés ----------
+function correctNode(st, save) {
+  const done = () => { save(); render(); };
+  const step = (label, v, set) => h('span', { class: 'corrstep' },
+    h('button', { type: 'button', class: 'tn-sbtn', 'aria-label': `${label} : moins`, disabled: !v, onClick: () => { set(-1); done(); } }, '−'), h('b', null, String(v || 0)),
+    h('button', { type: 'button', class: 'tn-sbtn plus', 'aria-label': `${label} : plus`, onClick: () => { set(1); done(); } }, '+'));
+  const v3 = st.version === 'v3';
+  const rows = st.groups.map((g) => ({ g, total: MK.totalOf(st, g) })).sort((a, b) => b.total - a.total);
+  rows.forEach((x, i) => { x.rank = i && rows[i - 1].total === x.total ? rows[i - 1].rank : i + 1; });
+  return h('div', null, h('p', { class: 'muted small' }, 'Total = tours × 2 − malus + points de l\'objectif validé. Corrigez ici après la course : le classement se recalcule.'),
+    h('div', { style: { overflowX: 'auto' } }, h('table', { class: 'edit restab mkcorr' },
+      h('thead', null, h('tr', null, ['Place', 'Groupe', 'Tours', 'Malus', v3 ? 'Pièces' : null, 'Objectif', 'Total', 'Groupe performant'].filter(Boolean).map((x) => h('th', null, x)))),
+      h('tbody', null, rows.map(({ g, total, rank }) => h('tr', null, h('td', null, String(rank)),
+        h('td', null, h('i', { class: 'tdot', style: { background: vestOf(g.color).hex } }), h('b', null, g.name)),
+        h('td', null, step(`Tours de ${g.name}`, g.laps, (d) => MK.addLap(g, d))),
+        h('td', null, step(`Malus de ${g.name}`, g.malus, (d) => MK.addMalus(g, d))),
+        v3 ? h('td', null, step(`Pièces de ${g.name}`, g.coins, (d) => { g.coins = Math.max(0, (g.coins || 0) + d); })) : null,
+        h('td', null, h('select', { 'aria-label': `Objectif de ${g.name}`, onChange: (e) => { g.objective = e.target.value || null; g.objOk = null; done(); } }, h('option', { value: '' }, 'Aucun'), MK.CC.map((cc) => h('option', { value: cc, selected: g.objective === cc }, `${cc}cc`))),
+          g.objective && MK.objectiveLaps(st, g) == null ? h('label', { class: 'row', style: { gap: '4px' } }, h('input', { type: 'checkbox', checked: !!g.objOk, onChange: (e) => { g.objOk = e.target.checked; done(); } }), 'validé') : g.objective ? h('small', { class: 'muted' }, MK.objectiveMet(st, g) ? ' ✓ atteint' : ' non atteint') : null),
+        h('td', null, h('b', null, `${total} pts`)), h('td', { class: 'small' }, levelInfo(MK.lapsLevel(g.laps)).label)))))));
+}

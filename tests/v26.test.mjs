@@ -7,43 +7,43 @@ import * as TN from '../js/logic/tournament.js';
 import * as KV from '../js/logic/kivaou.js';
 import { proposeFromObs, proposeAll, getCell, cellState } from '../js/logic/scoring.js';
 
-const mkIC = (shared = true) => IC.newInterclasses({ name: 'IC', date: '2026-12-09', sport: 'ultimate', level: '4e', classes: ['4A', '4B', '4C', '4D', '4E'], shared, settings: { halfMin: 6, board: 'table' } });
+const mkIC = (courts = 1) => IC.newInterclasses({ name: 'IC', date: '2026-12-09', sport: 'ultimate', level: '4e', classes: ['4A', '4B', '4C', '4D', '4E'], settings: { halfMin: 6, board: 'table', courts }, seed: 5 });
 const clsPair = (t, m) => [m.a, m.b].map((id) => t.teams.find((x) => x.id === id).classId).join('-');
 
-test('interclasses : le 2e tournoi reprend l\'ordre des rencontres et les arbitres du 1er', () => {
-  const { ts } = mkIC();
-  assert.equal(ts[0].matches.length, ts[1].matches.length);
-  ts[0].matches.forEach((m, i) => {
-    const n = ts[1].matches[i];
-    assert.equal(clsPair(ts[0], m), clsPair(ts[1], n));
-    assert.equal(ts[0].teams.find((x) => x.id === m.ref)?.classId, ts[1].teams.find((x) => x.id === n.ref)?.classId);
-    assert.notEqual(m.id, n.id);
-    assert.ok(ts[1].teams.some((x) => x.id === n.a)); // équipes du 2e tournoi, pas du 1er
+test('interclasses : la 2e poule reprend l\'ordre des rencontres et les arbitres de la 1re', () => {
+  const { t } = mkIC();
+  const A = t.matches.filter((m) => m.pool === 'A').sort((x, y) => x.slot - y.slot), B = t.matches.filter((m) => m.pool === 'B').sort((x, y) => x.slot - y.slot);
+  assert.equal(A.length, B.length);
+  A.forEach((m, i) => {
+    const n = B[i];
+    assert.equal(clsPair(t, m), clsPair(t, n));
+    assert.equal(t.teams.find((x) => x.id === m.ref)?.classId, t.teams.find((x) => x.id === n.ref)?.classId);
+    assert.equal(t.teams.find((x) => x.id === n.a).pool, 'B');
   });
 });
 
-test('déroulé : alternance frisbee / disque sur un terrain, même rencontre l\'une après l\'autre', () => {
-  const made = mkIC(true);
-  const rec = { ic: made.ic, ts: made.ts };
+test('déroulé : alternance frisbee / disque sur un terrain ; 2 terrains : les deux poules en même temps', () => {
+  const rec = mkIC(1);
   const rows = IC.rundown(rec);
-  assert.equal(rows.length, rec.ts[0].matches.length * 2);
   for (let i = 0; i < rows.length; i += 2) {
-    assert.equal(rows[i].t.side, 'A'); assert.equal(rows[i + 1].t.side, 'B');
-    assert.equal(clsPair(rows[i].t, rows[i].m), clsPair(rows[i + 1].t, rows[i + 1].m));
+    assert.equal(rows[i].m.pool, 'A'); assert.equal(rows[i + 1].m.pool, 'B');
+    assert.equal(clsPair(rec.t, rows[i].m), clsPair(rec.t, rows[i + 1].m));
   }
+  const r2 = mkIC(2);
+  for (const s of new Set(r2.t.matches.map((m) => m.slot))) assert.deepEqual(r2.t.matches.filter((m) => m.slot === s).map((m) => m.pool).sort(), ['A', 'B']);
 });
 
 test('réglages en cours : durée, points, sponsor, table de marque changent sans perdre les scores', () => {
-  const made = mkIC(true);
-  const rec = { ic: made.ic, ts: made.ts };
-  const m = rec.ts[0].matches[0]; m.done = true; m.sa = 3; m.sb = 1;
-  IC.setSponsor(rec, rec.ts[0], rec.ts[0].teams[0].id, true);
+  const rec = mkIC();
+  const t = rec.t;
+  const m = t.matches[0]; m.done = true; m.sa = 3; m.sb = 1;
+  IC.setSponsor(rec, t.teams[0].id, true);
   IC.applySettings(rec, { ...IC.settingsOfRec(rec), halfMin: 8, board: 'suivi', w: 4, d: 2, l: 1, sponsor: 2 });
-  assert.equal(rec.ts[0].halfMin, 8); assert.equal(rec.ts[1].board, 'suivi');
-  assert.ok(rec.ts[0].matches[0].done); assert.equal(rec.ts[0].matches[0].sa, 3);
-  assert.equal(rec.ts[0].bonus[rec.ts[0].teams[0].id], 2);
-  const winner = TN.standings(rec.ts[0]).find((x) => x.id === m.a);
-  assert.equal(winner.pts, 4 + 2 * (rec.ts[0].teams[0].id === m.a ? 1 : 0));
+  assert.equal(t.halfMin, 8); assert.equal(t.board, 'suivi');
+  assert.ok(t.matches[0].done); assert.equal(t.matches[0].sa, 3);
+  assert.equal(t.bonus[t.teams[0].id], 2);
+  const winner = TN.standings(t).find((x) => x.id === m.a);
+  assert.equal(winner.pts, 4 + 2 * (t.teams[0].id === m.a ? 1 : 0));
 });
 
 test('Kivaou : parcours terminés par élève dans la séance (groupe, répartition)', () => {

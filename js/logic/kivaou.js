@@ -221,7 +221,7 @@ export function runnersOf(K, g) {
     return { sid, time, found, sought, done, late: done && time > maxMs, total: done ? time + missed * malus : null, ...extra };
   };
   if (isLegRelay(g)) {
-    return g.sids.map((sid, i) => row(sid, g.lend[i] && legStart(g, i) ? g.lend[i] - legStart(g, i) : null, g.lfound[i], g.lsought[i], (g.legMax[i] || 0) * 60000, { leg: g.order[i] }));
+    return g.sids.map((sid, i) => row(sid, g.lend[i] && legStart(g, i) ? g.lend[i] - legStart(g, i) : null, g.lfound[i], g.lsought[i], (g.legMax[i] || 0) * 60000, { leg: g.order[i], li: i }));
   }
   if (isDuoGroup(g)) {
     const max = maxMsOf(K, g);
@@ -350,4 +350,74 @@ export function coSuggestion(K, sid, loop) {
     }
   }
   return best;
+}
+
+// ---------- 3.2 · Correction après la séance (temps, balises, parcours, passages oubliés, réglages) ----------
+/** Temps d'un passage (ms) : le groupe, le duo ou le relayeur ; les relayeurs suivants gardent leur propre temps. */
+export function editTime(g, x, ms, base) {
+  ms = Math.max(0, Math.round(ms));
+  if (isLegRelay(g)) {
+    g.start ??= base;
+    const i = x.li ?? 0;
+    for (let j = 0; j < i; j++) if (!g.lend[j]) g.lend[j] = legStart(g, j) + (g.legMax[j] || 1) * 60000; // relayeur précédent sans temps : son temps maximum
+    const nv = legStart(g, i) + ms, d = g.lend[i] ? nv - g.lend[i] : 0;
+    g.lend[i] = nv;
+    for (let j = i + 1; j < g.lend.length; j++) if (g.lend[j]) g.lend[j] += d;
+    g.end = g.lend.every(Boolean) ? g.lend.at(-1) : null;
+    return;
+  }
+  if (isDuoGroup(g)) {
+    g.start ??= base;
+    g.dend[x.duo ?? 0] = g.start + ms;
+    g.end = g.dend.every(Boolean) ? Math.max(...g.dend) : null;
+    return;
+  }
+  g.start ??= g.end ? g.end - ms : base;
+  g.end = g.start + ms;
+}
+/** Balises trouvées / cherchées d'un passage. */
+export function editBalises(g, x, found, sought) {
+  const f = found == null ? null : Math.max(0, found), so = sought == null ? null : Math.max(0, sought);
+  if (isLegRelay(g)) { g.lfound[x.li ?? 0] = f; if (so != null) g.lsought[x.li ?? 0] = so; return; }
+  if (isDuoGroup(g) && g.dfound) {
+    const i = x.duo ?? 0;
+    if (g.csought != null) { g.cfound ??= 0; g.dfound[i] = f == null ? null : Math.max(0, f - g.cfound); if (so != null) g.dsought[i] = Math.max(0, so - g.csought); return; }
+    g.dfound[i] = f; if (so != null) { g.dsought ??= g.duos.map(() => g.sought || 0); g.dsought[i] = so; }
+    return;
+  }
+  g.found = f; if (so != null) g.sought = so;
+}
+/** Autre parcours pour un groupe : balises et temps maximum suivent le parcours (les balises trouvées restent). */
+export function editCourse(K, g, courseId) {
+  const old = courseOf(K, g.course), crs = courseOf(K, courseId);
+  g.course = courseId;
+  g.maxMin = crs.maxMin || K.settings.maxMin;
+  if (!isLegRelay(g) && !isDuoGroup(g) && (g.sought == null || g.sought === old.balises)) g.sought = crs.balises || null;
+}
+/** Passage oublié : un groupe rentré, avec son temps et ses balises. */
+export function addRun(K, s, sids, course, ms, found, base) {
+  const g = addGroup(K, s, sids, course);
+  g.start = base; g.end = base + Math.max(0, ms); g.found = found ?? null;
+  return g;
+}
+/** Retirer un passage : l'élève quitte un groupe simple ; un duo ou un relais disparaît en entier. */
+export function removeRun(s, g, sid) {
+  if (!isLegRelay(g) && !isDuoGroup(g) && g.sids.length > 1) { g.sids = g.sids.filter((x) => x !== sid); return 'eleve'; }
+  s.groups = s.groups.filter((x) => x !== g);
+  return 'groupe';
+}
+/** Appliquer les réglages actuels (balises, temps maximum, relais) à une séance déjà courue : temps et noms gardés. */
+export function applySettings(K, s) {
+  let n = 0;
+  for (const g of s.groups) {
+    const crs = courseOf(K, g.course);
+    if (isLegRelay(g)) { g.legMax = g.order.map((k) => legOf(K, k).maxMin); g.lsought = g.order.map((k) => legOf(K, k).balises); n++; continue; }
+    g.maxMin = crs.maxMin || K.settings.maxMin;
+    if (isDuoGroup(g) && g.dsought) {
+      if (formOf(g) === 'mass') g.dsought = splitBalises(crs.balises || MASS_MIN * g.duos.length, g.duos.length);
+      else if (g.csought != null) { g.csought = crs.common ?? 5; g.dsought = g.duos.map(() => Math.max(0, (crs.balises || 10) - g.csought)); }
+    } else if (!isDuoGroup(g) && crs.balises) g.sought = crs.balises;
+    n++;
+  }
+  return n;
 }

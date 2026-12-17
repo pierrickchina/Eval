@@ -40,4 +40,5 @@ Un nouvel outil doit ressembler aux autres, sans exception :
 - **Données** : rangées dans l'activité de la classe (ou outil libre) ; un changement de format ou d'emplacement = annoncé + migration ; ce qui doit être commun à l'équipe passe par `js/sync/team.js`.
 - **Icône** : un trait simple 24 × 24 dans `ICONS` (dom.js), lisible en 18 px ; jamais de personnage protégé.
 - **Élèves** : prénom + initiale seulement, partout (exports et Sheets compris).
+- **Avant, pendant, après** (3.2) : chaque outil est pensé pour la préparation, le cours et l'après-cours. S'il garde des résultats, il a un onglet **Correction** : corriger, ajouter un oubli, supprimer, et changer les réglages sans perdre temps ni noms (tout se recalcule).
 - **Livraison** : `ASSETS` de sw.js, aide, « Quoi de neuf », test e2e, captures tablette + téléphone.

@@ -83,9 +83,9 @@ export function interclassesSheets(rec) {
   const name = (t, id) => t.teams.find((x) => x.id === id)?.name || '';
   return [
     { name: 'Classement des classes', rows: [['Rang', 'Classe', 'Points'], ...classRanking(rec).map((c) => [c.rank, c.name || c.label || c.id, c.pts])] },
-    ...rec.ts.map((t, i) => ({ name: t.name || `Tournoi ${i + 1}`, rows: [['Équipe', 'Joués', 'Gagnés', 'Nuls', 'Perdus', 'Pour', 'Contre', 'Diff.', 'Points'],
-      ...standings(t).map((r) => [name(t, r.id), r.played, r.w, r.d, r.l, r.pf, r.pa, r.diff, r.pts])] })),
-    ...rec.ts.map((t, i) => ({ name: `Matchs ${t.name || i + 1}`, rows: [['Équipe A', 'Score A', 'Score B', 'Équipe B'], ...t.matches.filter((m) => m.done).map((m) => [name(t, m.a), m.sa ?? '', m.sb ?? '', name(t, m.b)])] })),
+    ...rec.t.pools.map((p) => ({ name: p.name, rows: [['Équipe', 'Joués', 'Gagnés', 'Nuls', 'Perdus', 'Pour', 'Contre', 'Diff.', 'Points'],
+      ...standings(rec.t, { pool: p.id }).map((r) => [name(rec.t, r.id), r.played, r.w, r.d, r.l, r.pf, r.pa, r.diff, r.pts])] })),
+    ...rec.t.pools.map((p) => ({ name: `Matchs ${p.name}`, rows: [['Équipe A', 'Score A', 'Score B', 'Équipe B'], ...rec.t.matches.filter((m) => m.done && (m.pool === p.id || (!m.pool && rec.t.teams.find((x) => x.id === m.a)?.pool === p.id))).map((m) => [name(rec.t, m.a), m.sa ?? '', m.sb ?? '', name(rec.t, m.b)])] })),
   ];
 }
 

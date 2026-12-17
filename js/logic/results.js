@@ -25,7 +25,7 @@ export function summarize(act, { setId = null } = {}) {
       const e = teams.get(key), r = byId.get(tm.id);
       e.name = tm.name; e.color = tm.color; e.clubId = tm.clubId || e.clubId;
       e.tournaments++; e.w += r.w; e.d += r.d; e.l += r.l; e.pts += r.pts;
-      e.ranks.push({ tid: t.id, name: t.name, date: t.date, rank: r.rank, of: t.teams.length });
+      e.ranks.push({ tid: t.id, name: t.name, date: t.date, rank: r.rank, of: r.of || t.teams.length });
     }
   }
   for (const b of act.equipes?.bonus || []) {
@@ -60,7 +60,7 @@ export function palmares(act, sid) {
     const tm = t.teams.find((x) => (x.members || []).includes(sid));
     if (!tm) continue;
     const r = finalStandings(t).find((x) => x.id === tm.id);
-    out.push({ tid: t.id, name: t.name, date: t.date, team: tm.name, color: tm.color, rank: r.rank, of: t.teams.length });
+    out.push({ tid: t.id, name: t.name, date: t.date, team: tm.name, color: tm.color, rank: r.rank, of: r.of || t.teams.length });
   }
   return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }

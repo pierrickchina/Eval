@@ -82,15 +82,15 @@ log('Kivaou : élèves pas encore partis en petit, parcours du jour sous chaque 
 await page.setViewportSize({ width: 1280, height: 800 });
 
 // 6. Interclasses : Déroulé (alternance, même rencontre), réglages modifiés en cours
-await go('interclasses', { icId: ids.ic, tab: 'deroule' }); await page.waitForSelector('.icrunrow'); // 2.7.1 : sans onglet, l'interclasse s'ouvre sur les scores
-const rows = await page.locator('.icrunrow').evaluateAll((els) => els.slice(0, 4).map((e) => [e.className.includes('side-A') ? 'A' : 'B', e.querySelector('.icrunm').textContent]));
+await go('interclasses', { icId: ids.ic, tab: 'deroule' }); await page.waitForSelector('.tn-list.big .mrow');
+const rows = await page.locator('.tn-list.big .mrow').evaluateAll((els) => els.slice(0, 4).map((e) => [e.querySelector('.icchip.side-A') ? 'A' : 'B', [...e.querySelectorAll('.mt')].map((x) => x.textContent).join('-')]));
 assert.deepEqual(rows.map((x) => x[0]), ['A', 'B', 'A', 'B']);
 assert.equal(rows[0][1], rows[1][1], 'même rencontre au frisbee puis au disque');
 await page.locator('.topbar .iconbtn.boxed').last().click(); await page.click('.popmenu >> text=Réglages…');
-await page.locator('.dlg .seg >> text=Sans table de marque').click(); await page.click('.dlg-foot >> text=Enregistrer');
+await page.locator('.dlg .seg >> text=Sans (résultats seulement)').click(); await page.click('.dlg-foot >> text=Enregistrer');
 await page.waitForTimeout(200);
 assert.ok(await page.locator('.toolbar .seg >> text=Scores').count(), 'table de marque retirée en cours d\'événement');
-await page.click('.toolbar .seg >> text=Scores'); await page.waitForTimeout(300);
+await page.click('.toolbar .seg >> text=Scores'); await page.waitForSelector('.tn-suivi');
 assert.equal((await route()).name, 'tournoi'); assert.ok(await page.locator('.toolbar .seg >> text=Déroulé').count(), 'mêmes onglets sur l\'écran des scores');
 log('interclasses : déroulé alterné, réglages modifiés en cours, onglets communs');
 

@@ -13,8 +13,8 @@ import { todayOf } from './today.js';
 export const AS_ACTIVITIES = [
   ['Handball', ['equipes', 'tournoi', 'chrono', 'rotation']],
   ['Futsal', ['equipes', 'tournoi', 'chrono', 'rotation']],
-  ['Tennis de table', ['tables', 'montee', 'chrono', 'rotation']],
-  ['Boxe', ['rings', 'boxefps', 'kabaddi', 'chrono', 'rotation']],
+  ['Tennis de table', ['tables', 'md', 'montee', 'chrono', 'rotation']],
+  ['Boxe', ['rings', 'md', 'boxefps', 'kabaddi', 'chrono', 'rotation']],
   ['Yoga', ['chrono', 'rotation']],
   ['Multi-sport', ['equipes', 'tournoi', 'chrono', 'rotation']],
 ];

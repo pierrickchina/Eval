@@ -29,7 +29,8 @@ export function stateAt(t) {
 }
 /** VMA d'un élève qui s'arrête pendant le palier `stage`. */
 export const vmaOf = (stage) => speedAt(stage);
-/** Distance totale parcourue (m) au moment de l'arrêt. */
+/** 3.2 · Résultat saisi à la main (correction) : palier, VMA, distance au début du palier. */
+export const resultAt = (stage, date) => ({ stage, vma: vmaOf(stage), dist: PLAN.filter((x) => x.stage < stage).reduce((a, x) => a + x.n, 0) * LEG_M, date, manual: true });
 /** Allure : mètres à parcourir en `sec` secondes à `pct` % de la VMA (arrondi à 5 m). */
 export const allure = (vma, pct, sec) => Math.round((vma / 3.6) * (pct / 100) * sec / 5) * 5;
 export const fmtKmh = (v) => String(v).replace('.', ',');

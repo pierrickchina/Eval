@@ -84,25 +84,22 @@ await page.click('[aria-label="Retour"]'); await page.waitForSelector('.newtile'
 await page.click('[aria-label="Retour"]'); await page.waitForSelector('[aria-label="Options de la classe"]');
 log('Retour : séance → accueil de l’outil → carnet de la classe');
 
-// 5. Tournoi libre : deux tournois sur un terrain, suivi simple
+// 5. Tournoi libre : deux poules sur un terrain, sans table de marque (résultats seulement)
 await tool('Tournoi'); await page.click('.newtile:has-text("Nouveau tournoi")'); await page.waitForSelector('.setup');
-await page.locator('.switchrow input').check();
-await page.click('.opt:has-text("Terrains") >> text=1 seul, en alternance');
-await page.click('.opt:has-text("Table de marque") >> text=Sans (résultats seulement)');
-await page.click('.topbar >> text=Créer le tournoi'); await page.waitForSelector('.tn-body.rs.two');
-assert.equal(await page.locator('.rs-col.mixed').count(), 1); // 2.7.1 : une seule colonne, en alternance
-assert.equal(await page.locator('.rs-col.mixed .rscard').nth(1).locator('.icchip').getAttribute('class').then((c) => c.includes('side-B')), true);
-assert.equal(await page.locator('.rs-aside .rs-ranks .tn-rank').count(), 2, 'classements séparés');
-assert.ok(await page.locator('.rs-aside .rs-ranks .tn-rank').count());
-const nowTxt = await page.textContent('.rs-nowbtn small');
-await page.click('.rs-nowbtn'); await page.click('.dlg .rs-dside >> nth=0 >> .tn-sbtn.plus'); await page.click('.dlg .rs-dside >> nth=0 >> .tn-sbtn.plus');
+await page.click('.field:has-text("Poules") .seg button:text-is("2")');
+await page.click('details.tn-more > summary');
+await page.click('.ctrow:has-text("Table de marque") >> text=Sans (résultats seulement)');
+await page.click('.topbar >> text=Créer le tournoi'); await page.waitForSelector('.tn-suivi');
+assert.equal(await page.locator('.tn-suivi .rscard').count(), 1, 'un terrain : un match à la fois');
+const pool0 = await page.locator('.tn-suivi .rscard .icchip').getAttribute('class');
+await page.click('.tn-suivi .rscard'); await page.click('.dlg .rs-dside >> nth=0 >> .tn-sbtn.plus'); await page.click('.dlg .rs-dside >> nth=0 >> .tn-sbtn.plus');
 await page.click('.dlg-foot >> text=Valider le résultat');
-await page.waitForSelector('.rscard.done');
-assert.match(await page.textContent('.rscard.done .rs-score'), /2 – 0/);
-assert.notEqual(await page.textContent('.rs-nowbtn small'), nowTxt, 'alternance : l\'autre tournoi joue ensuite');
-await page.click('.rscard.done'); await page.click('.dlg .rs-dside >> nth=1 >> .tn-sbtn.plus'); await page.click('.dlg-foot >> text=Corriger');
-await page.waitForFunction(() => /2 – 1/.test(document.querySelector('.rscard.done .rs-score').textContent));
-log('1.12 : sans table de marque, tableau des matchs + classement en bas à droite, saisie et correction du score, alternance');
+await page.waitForSelector('.mrow.done');
+assert.match(await page.textContent('.mrow.done .mv'), /2–0/);
+assert.notEqual(await page.locator('.tn-suivi .rscard .icchip').getAttribute('class'), pool0, 'les poules se relaient sur le terrain');
+await page.click('.mrow.done'); await page.click('.dlg .rs-dside >> nth=1 >> .tn-sbtn.plus'); await page.click('.dlg-foot >> text=Corriger');
+await page.waitForFunction(() => /2–1/.test(document.querySelector('.mrow.done .mv').textContent));
+log('3.2 : sans table de marque, une carte par terrain + déroulé, saisie et correction du score, poules en alternance');
 
 // 6. Interclasses
 await tool('Interclasses'); await page.click('.newtile:has-text("Nouvel interclasse")');
@@ -113,8 +110,8 @@ assert.equal(await page.locator('.ictour.side-A, .ictour.side-B').count(), 2);
 assert.match(await page.textContent('.ictour >> nth=0'), /Frisbee/);
 await page.locator('.ictour >> nth=0 >> .icsponsor').first().click(); // 2.0 : bouton « Sponsor +1 »
 await page.waitForFunction(() => document.querySelector('.ictour .icrow:has(.icsponsor.on) .icpts')?.textContent.trim() === '1');
-await page.click('.toolbar .seg >> text=Scores'); await page.waitForSelector('.tn-body.rs');
-await page.click('.rs-nowbtn'); await page.click('.dlg .rs-dside >> nth=0 >> .tn-sbtn.plus'); await page.click('.dlg-foot >> text=Valider le résultat');
+await page.click('.toolbar .seg >> text=Scores'); await page.waitForSelector('.tn-suivi');
+await page.click('.tn-suivi .rscard >> nth=0'); await page.click('.dlg .rs-dside >> nth=0 >> .tn-sbtn.plus'); await page.click('.dlg-foot >> text=Valider le résultat');
 await page.click('.toolbar .seg >> text=Titres'); await page.waitForSelector('.ictitles');
 assert.match(await page.textContent('.ictitles'), /Meilleure équipe Ultimate/);
 log('interclasses : classes A à E, deux tournois (Frisbee / Disque), sponsor, saisie, onglets Classements / Titres');

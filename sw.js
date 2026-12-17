@@ -3,7 +3,7 @@
 // À CHAQUE nouvelle version de l'application : incrémenter VERSION.
 // 2.9.1 : la version d'essai (dossier « essai/ ») a ses propres caches : aucune ne vide ceux de l'autre
 const PREFIX = self.registration.scope.includes('/essai/') ? 'eps-essai-' : 'eps-eval-';
-const VERSION = PREFIX + 'v3.1';
+const VERSION = PREFIX + 'v3.2';
 
 const ASSETS = [
   './',
@@ -79,6 +79,7 @@ const ASSETS = [
   'js/logic/arbitre.js',
   'js/logic/vma.js',
   'js/logic/kabaddi.js',
+  'js/logic/md.js',
   'js/logic/montee.js',
   'js/logic/interclasses.js',
   'js/ui/instances.js',
@@ -235,6 +236,7 @@ const ASSETS = [
   'js/ui/asView.js',
   'js/ui/badmintonView.js',
   'js/ui/strategieView.js',
+  'js/ui/mdView.js',
   'js/logic/strategie.js',
   'js/ui/floatTimer.js',
   'js/import/trame.js',

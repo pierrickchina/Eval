@@ -201,6 +201,10 @@ Tout ce qui suit est en ligne et couvert par les tests automatiques (sauf mentio
 - **Non fait, exprès** : l'indice de profondeur (point 16), pour ne pas prendre de place au titre.
 - **À vérifier avec lui** : une vraie séance Kivaou (mass start et relais sur le terrain) ; les seuils de niveaux proposés (boucles A, B, C) ; les temps et balises par défaut des parcours.
 
+### 5.0 decies Fait en 3.2 (GO du 16/12) — publiée directement
+- Tournoi et Interclasses refaits (poules, 1 à 3 terrains, temps disponible, rencontres, phase finale, aperçu, onglets qui n'arrêtent pas le chrono, Ajuster la suite, Correction) ; nouvel outil Montante-descendante ; Tables / Rings / Terrains « d'après la dernière MD » ; icône Terrains de bad ; classes de démonstration cachables ; onglet Correction dans Kivaou, Test VMA, Kabaddi, Mario Kart, Tables et Rings.
+- **À vérifier avec lui** : un vrai tournoi à 3 terrains avec chrono commun ; une MD en TT et en bad (règle monter / descendre, 4 à une table) ; la correction Kivaou sur sa séance d'évaluation faite avant la 3.1.
+
 ### 5.0 ter Pour la suite
 - Réglages modifiables en cours pour les outils qui ne l'ont pas encore (vérifier outil par outil).
 - Mode d'emploi court pour les collègues (une page, d'après la charte).
