@@ -12,7 +12,7 @@ import { buzz, getDisplay } from './foundations.js';
 import { registerPreset, presetOrDefault } from './presets.js';
 import { activitiesOf } from '../logic/activities.js';
 import * as MK from '../logic/mariokart.js';
-import { clk, clockText, heartbeat, keepAwake, toolScreen, toolMenu, stepper, settingsDialog, block, sessionCards, newTile } from './kit.js';
+import { clk, clockText, heartbeat, keepAwake, toolScreen, toolMenu, stepper, settingsDialog, block, sessionCards, newTile, frozenSort } from './kit.js';
 
 const V = { fix: false };
 // 2.4 : plusieurs courses (instances) ; l'ancienne course unique devient l'instance « main »
@@ -207,9 +207,13 @@ function correctNode(st, save) {
     h('button', { type: 'button', class: 'tn-sbtn', 'aria-label': `${label} : moins`, disabled: !v, onClick: () => { set(-1); done(); } }, '−'), h('b', null, String(v || 0)),
     h('button', { type: 'button', class: 'tn-sbtn plus', 'aria-label': `${label} : plus`, onClick: () => { set(1); done(); } }, '+'));
   const v3 = st.version === 'v3';
-  const rows = st.groups.map((g) => ({ g, total: MK.totalOf(st, g) })).sort((a, b) => b.total - a.total);
-  rows.forEach((x, i) => { x.rank = i && rows[i - 1].total === x.total ? rows[i - 1].rank : i + 1; });
+  const byTotal = st.groups.map((g) => ({ g, total: MK.totalOf(st, g) })).sort((a, b) => b.total - a.total);
+  byTotal.forEach((x, i) => { x.rank = i && byTotal[i - 1].total === x.total ? byTotal[i - 1].rank : i + 1; });
+  // 3.2.1 : ordre figé pendant la correction ; la place se met à jour, la ligne ne bouge pas
+  const fz = frozenSort(`mk:${st.groups.map((g) => g.id).join()}`, byTotal, (x) => x.g.id, (a, b) => b.total - a.total);
+  const rows = fz.rows;
   return h('div', null, h('p', { class: 'muted small' }, 'Total = tours × 2 − malus + points de l\'objectif validé. Corrigez ici après la course : le classement se recalcule.'),
+    fz.moved ? btn('Retrier par total', { icon: 'reset', cls: 'primary', onClick: () => { fz.resort(); render(); } }) : null,
     h('div', { style: { overflowX: 'auto' } }, h('table', { class: 'edit restab mkcorr' },
       h('thead', null, h('tr', null, ['Place', 'Groupe', 'Tours', 'Malus', v3 ? 'Pièces' : null, 'Objectif', 'Total', 'Groupe performant'].filter(Boolean).map((x) => h('th', null, x)))),
       h('tbody', null, rows.map(({ g, total, rank }) => h('tr', null, h('td', null, String(rank)),

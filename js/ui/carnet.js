@@ -90,7 +90,7 @@ function activityFrame(cls, act, isCurrent = false) {
       const sets = t.type === 'equipes' ? (act.equipes?.sets?.length || 0) : t.type === 'tournoi' ? (act.tournois?.length || 0) : (t.type === 'tables' || t.type === 'rings') ? (act.ladders?.[t.type]?.sessions?.length || 0) : 0;
       return h('button', { type: 'button', style: tintVars(toolColor(t.type)), class: 'tooltile', onClick: () => useTool(cls, act, t.type) },
         icon(def.icon), h('b', null, def.label),
-        h('span', { class: 'small tsub' }, t.type === 'equipes' ? (sets ? `${sets} composition${sets > 1 ? 's' : ''}` : 'Nouvelle') : t.type === 'tournoi' ? (sets ? `${sets} tournoi${sets > 1 ? 's' : ''}` : 'Nouveau') : (t.type === 'tables' || t.type === 'rings') ? (sets ? `${sets} séance${sets > 1 ? 's' : ''}` : 'Nouvelle') : t.type === 'vma' ? `${Object.keys(act.vma?.results || {}).length} / ${cls.students.filter((x) => x.active !== false).length} résultats` : def.hint));
+        h('span', { class: 'small tsub' }, t.type === 'equipes' ? (sets ? `${sets} composition${sets > 1 ? 's' : ''}` : def.hint) : t.type === 'tournoi' ? (sets ? `${sets} tournoi${sets > 1 ? 's' : ''}` : def.hint) : (t.type === 'tables' || t.type === 'rings') ? (sets ? `${sets} séance${sets > 1 ? 's' : ''}` : def.hint) : t.type === 'vma' ? `${Object.keys(act.vma?.results || {}).length} / ${cls.students.filter((x) => x.active !== false).length} résultats` : def.hint));
     }
     return h('button', { type: 'button', style: { '--tc': toolColor(t.type) }, class: 'tooltile soon', onClick: () => toast(`${toolLabel(t.type)} : plus tard.`) },
       icon(TOOLS[t.type]?.icon || 'file'), h('b', null, toolLabel(t.type)), h('span', { class: 'muted small' }, 'plus tard'));

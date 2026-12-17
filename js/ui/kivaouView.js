@@ -12,7 +12,7 @@ import { buzz } from './foundations.js';
 import { practices } from '../logic/today.js';
 import { registerPreset, presetOrDefault } from './presets.js';
 import * as KV from '../logic/kivaou.js';
-import { heartbeat, keepAwake, setText, toolScreen, toolMenu, stepper as kStepper, checkRow, settingsDialog, sessionCards, block, pastel, sessionTabs, newSessionBtn } from './kit.js';
+import { heartbeat, keepAwake, setText, toolScreen, toolMenu, stepper as kStepper, checkRow, settingsDialog, sessionCards, block, pastel, sessionTabs, newSessionBtn, frozenSort, resortAll } from './kit.js';
 
 const V = { showBack: false, sessionId: null, sortBy: 'rank', alarmed: new Set() };
 const HUES = [205, 150, 30, 275, 350, 95, 185, 50, 320, 240, 120, 10];
@@ -542,11 +542,13 @@ function correctNode(c, s, apply) {
   const K = c.K;
   const base = new Date(`${s.date}T12:00:00`).getTime();
   const sessions = [...K.sessions].filter((x) => x.groups.length || x.id === s.id).sort((a, b) => (a.date < b.date ? 1 : -1));
-  const rows = KV.bilan(K, s);
-  const by = { course: (a, b) => collator.compare(a.course, b.course) || (b.done - a.done) || (a.late - b.late) || (a.total - b.total),
+  const all = KV.bilan(K, s);
+  const by = { course: (a, b) => collator.compare(a.course, b.course) || collator.compare(c.name(a.sid), c.name(b.sid)),
     eleve: (a, b) => collator.compare(c.name(a.sid), c.name(b.sid)), group: (a, b) => a.group - b.group || collator.compare(c.name(a.sid), c.name(b.sid)),
     rank: (a, b) => (b.done - a.done) || (a.rank || 0) - (b.rank || 0) };
-  rows.sort(by[CO.sort]);
+  // 3.2.1 : l'ordre reste figé pendant la correction (« Retrier » pour le refaire)
+  const fz = frozenSort(`kv:${s.id}:${CO.sort}`, all, (x) => `${x.gid}:${x.sid}:${x.li ?? ''}`, by[CO.sort]);
+  const rows = fz.rows;
   const gOf = (x) => s.groups.find((g) => g.id === x.gid);
   const simple = (g) => !KV.isLegRelay(g) && !KV.isDuoGroup(g);
   const timeIn = (x) => h('input', { type: 'text', inputmode: 'numeric', class: 'kvcin', value: x.done ? mmss(x.time) : '', placeholder: 'mm:ss', 'aria-label': `Temps de ${c.name(x.sid)}`,
@@ -555,7 +557,7 @@ function correctNode(c, s, apply) {
     const set = (nf, ns) => apply(() => KV.editBalises(g, x, nf, ns));
     return h('span', { class: 'kvcbal' },
       h('button', { type: 'button', class: 'tn-sbtn', 'aria-label': 'Une balise de moins', onClick: () => set(Math.max(0, (f ?? so ?? 0) - 1), null) }, '−'),
-      h('b', null, f ?? '–'), h('span', null, ' / '),
+      h('input', { type: 'number', min: 0, class: 'kvcso kvcfound', value: f ?? '', placeholder: '–', 'aria-label': 'Balises trouvées', onChange: (e) => set(e.target.value === '' ? null : Math.max(0, Number(e.target.value)), null) }), h('span', null, ' / '),
       h('input', { type: 'number', min: 0, class: 'kvcso', value: so ?? '', 'aria-label': 'Balises cherchées', onChange: (e) => set(f, e.target.value === '' ? null : Number(e.target.value)) }),
       h('button', { type: 'button', class: 'tn-sbtn plus', 'aria-label': 'Une balise de plus', onClick: () => set(Math.min(so ?? 99, (f ?? 0) + 1), null) }, '+')); };
   const courseSel = (x) => { const g = gOf(x); if (!simple(g)) return h('span', null, x.course);
@@ -568,7 +570,8 @@ function correctNode(c, s, apply) {
   } });
   const head = h('div', { class: 'row wrap kvchead' },
     sessions.length > 1 ? h('select', { 'aria-label': 'Séance', onChange: (e) => { V.sessionId = e.target.value; render(); } }, sessions.map((x) => h('option', { value: x.id, selected: x.id === s.id }, `Séance du ${fmtDate(x.date)}`))) : null,
-    h('div', { class: 'seg' }, [['course', 'Par parcours'], ['eleve', 'Par élève'], ['group', 'Par groupe'], ['rank', 'Classement']].map(([k, l]) => h('button', { type: 'button', class: CO.sort === k ? 'on' : '', onClick: () => { CO.sort = k; render(); } }, l))),
+    h('div', { class: 'seg' }, [['course', 'Par parcours'], ['eleve', 'Par élève'], ['group', 'Par groupe'], ['rank', 'Classement']].map(([k, l]) => h('button', { type: 'button', class: CO.sort === k ? 'on' : '', onClick: () => { CO.sort = k; resortAll(`kv:${s.id}:`); render(); } }, l))),
+    fz.moved ? btn('Retrier', { icon: 'reset', cls: 'primary', onClick: () => { fz.resort(); render(); } }) : null,
     h('span', { class: 'grow' }),
     btn('Passage oublié', { icon: 'plus', onClick: () => addRunDialog(c, s, apply, base) }),
     btn('Appliquer les réglages actuels', { icon: 'reset', onClick: async () => {

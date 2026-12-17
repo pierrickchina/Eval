@@ -37,7 +37,7 @@ function ctxFor(r) {
 
 /** Nom affiché d'une unité : prénom + initiale (élève), « A + B » (duo), nom de l'équipe. */
 const unitName = (c, s, id) => { const u = MD.unitOf(s, id); if (!u) return '?'; if (u.name) return u.name; return u.members.map((m) => c.name(m)).join(' + '); };
-const titleOf = (s) => `${MD.MD_SPORTS[s.sport]?.label || 'Montante-descendante'} · ${fmtDate(s.date)}`;
+const titleOf = (s) => `${MD.MD_SPORTS[s.sport]?.short || 'Montante-descendante'} · ${fmtDate(s.date)}`;
 
 registerView('md', (r) => {
   const c = ctxFor(r);
@@ -102,7 +102,7 @@ function setupDialog(r, c) {
     body.replaceChildren(
       h('label', { class: 'field' }, 'Date', h('input', { type: 'date', value: st.date, onChange: (e) => { st.date = e.target.value || todayISO(); } })),
       optRow('Forme', seg(Object.entries(MD.MODES), st.mode, (m) => { st.mode = m; if (!MD.sportsFor(m).includes(st.sport)) st.sport = MD.sportsFor(m)[0]; st.courts = 0; paint(); })),
-      optRow('Sport', seg(MD.sportsFor(st.mode).map((k2) => [k2, MD.MD_SPORTS[k2].label]), st.sport, (k2) => { st.sport = k2; paint(); }, 'wrap')),
+      optRow('Sport', seg(MD.sportsFor(st.mode).map((k2) => [k2, MD.MD_SPORTS[k2].short]), st.sport, (k2) => { st.sport = k2; paint(); }, 'wrap')),
       c.kind === 'free' ? optRow(st.mode === 'team' ? 'Équipes' : st.mode === 'duo' ? 'Duos' : 'Joueurs', stepper('Nombre', st.count, (v) => { st.count = v; st.courts = 0; paint(); }, { min: 2, max: 40 })) : null,
       c.kind === 'act' && st.mode === 'team' && sets.length ? optRow('Équipes', seg([[true, 'De l\'outil Équipes'], [false, 'Au hasard']], st.fromTeams !== false, (v) => { st.fromTeams = v; paint(); })) : null,
       c.kind === 'act' && st.mode === 'team' && (!sets.length || st.fromTeams === false) ? optRow('Nombre d\'équipes', stepper('Nombre d\'équipes', U.length, (v) => { st.teams = v; paint(); }, { min: 2, max: 12 })) : null,

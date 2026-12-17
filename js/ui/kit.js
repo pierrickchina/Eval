@@ -252,3 +252,17 @@ export function sessionCards(items, { empty = 'Pas encore de séance enregistré
   };
   return h('div', { class: 'sescards' }, tiles, items.map(card));
 }
+
+// 3.2.1 · Ordre figé des onglets Correction : la ligne qu'on corrige ne bouge pas sous le doigt.
+// L'ordre est pris au premier affichage (ou en touchant « Retrier ») ; les nouvelles lignes vont à la fin.
+const FROZEN = new Map();
+export function frozenSort(id, rows, keyOf, cmp) {
+  const fresh = [...rows].sort(cmp).map(keyOf);
+  let order = FROZEN.get(id);
+  if (!order) { order = fresh; FROZEN.set(id, order); }
+  const pos = new Map(order.map((k, i) => [k, i]));
+  const out = [...rows].sort((a, b) => (pos.get(keyOf(a)) ?? 1e9) - (pos.get(keyOf(b)) ?? 1e9));
+  const moved = out.map(keyOf).join('|') !== fresh.join('|');
+  return { rows: out, moved, resort: () => FROZEN.delete(id) };
+}
+export const resortAll = (prefix) => { for (const k of [...FROZEN.keys()]) if (k.startsWith(prefix)) FROZEN.delete(k); };

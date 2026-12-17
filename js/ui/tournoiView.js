@@ -190,7 +190,9 @@ function initSetup(ctx) {
     if (!last) S.sport = TN.sportFromActivity(ctx.act.name, ctx.cls.level);
     const set = TN.latestSet(ctx.act.equipes?.sets);
     if (set) fillFromSet(S, set, ctx.cls);
-  } else S.teams = TN.colorNames(defaultTeams(4, 'A'));
+    S.src = set ? 'set' : 'free'; // 3.2.1 : l'outil Équipes est une possibilité, pas une obligation
+  }
+  S.teams = TN.colorNames(defaultTeams(4, 'A'));
   return S;
 }
 const cols = () => VEST_COLORS.filter((c) => c.id !== 'sans');
@@ -218,9 +220,10 @@ function fillFromSet(S, set, cls = null) {
   TN.colorNames(S.rows);
 }
 /** Équipes de la création, au format du tournoi. */
+const useSet = (S, ctx) => ctx.kind === 'act' && S.src === 'set';
 function setupTeams(S, ctx) {
   const P = POOL_IDS.slice(0, S.poolsN);
-  const src = ctx.kind === 'act' ? S.rows.filter((x) => x.include).map((x) => ({ id: x.id ||= uid(), name: x.name, color: x.color, teamId: x.teamId, clubId: x.clubId, members: x.members, pool: x.pool, auto: x.auto }))
+  const src = useSet(S, ctx) ? S.rows.filter((x) => x.include).map((x) => ({ id: x.id ||= uid(), name: x.name, color: x.color, teamId: x.teamId, clubId: x.clubId, members: x.members, pool: x.pool, auto: x.auto }))
     : S.teams.map((x) => ({ ...x }));
   return src.map((x) => ({ ...x, pool: P.includes(x.pool) ? x.pool : 'A' }));
 }
@@ -230,9 +233,9 @@ const setupPools = (S) => S.pools.slice(0, S.poolsN).map((p) => ({ id: p.id, nam
 function setPools(S, ctx, n) {
   S.poolsN = n;
   const P = POOL_IDS.slice(0, n);
-  const list = ctx.kind === 'act' ? S.rows.filter((x) => x.include) : S.teams;
+  const list = useSet(S, ctx) ? S.rows.filter((x) => x.include) : S.teams;
   list.forEach((x, i) => { x.pool = P[i % n]; });
-  if (ctx.kind !== 'act') for (const p of P) { const k = S.teams.filter((x) => x.pool === p).length; if (k < 2) S.teams.push(...defaultTeams(2 - k, p, S.teams)); }
+  if (!useSet(S, ctx)) for (const p of P) { const k = S.teams.filter((x) => x.pool === p).length; if (k < 2) S.teams.push(...defaultTeams(2 - k, p, S.teams)); }
   if (S.finals !== 'none' && !TN.finalsFor(n).includes(S.finals)) S.finals = 'none';
   TN.colorNames(list);
 }
@@ -259,6 +262,7 @@ function setupView(r, ctx) {
   const sizes = P.map((p) => teams.filter((x) => x.pool === p).length);
   const valid = sizes.every((n) => n >= 2 && n <= 12);
   const full = Math.max(1, ...sizes.map((n) => (n - 1) * S.meet));
+  if (S.perTeam != null && S.perTeam >= full) S.perTeam = null; // 3.2.1 : jamais plus de matchs que possible
   const pv = valid ? previewOf(S, ctx) : { matches: [], sum: [] };
   const tt = { ...S, pools: setupPools(S) };
   const minutes = TN.durationOf(tt, pv.matches);
@@ -287,8 +291,11 @@ function setupView(r, ctx) {
         list.length > 2 ? iconBtn('trash', `Retirer ${tm.name}`, () => { S.teams.splice(S.teams.indexOf(tm), 1); TN.colorNames(S.teams); re(); }, 'sm') : null))));
   };
   const sets = ctx.kind === 'act' ? ctx.act.equipes?.sets || [] : [];
+  // 3.2.1 : dans une classe ou à l'AS, on choisit le nombre d'équipes comme en outil libre, ou on reprend les équipes préparées
+  const srcPick = () => (ctx.kind !== 'act' ? null : h('div', { class: 'panel tn-src' },
+    optRow('Équipes', seg([['free', 'Je choisis le nombre'], ['set', 'Équipes préparées']], S.src, (k) => { S.src = k; if (k === 'set' && sets.length && !S.rows.length) fillFromSet(S, TN.latestSet(sets), ctx.cls); setPools(S, ctx, k === 'set' ? S.poolsN : Math.min(S.poolsN, 3)); re(); }, 'wrap'))));
   const actTeams = () => {
-    if (!sets.length) return h('div', { class: 'panel' }, h('h3', null, 'Équipes'), h('p', { class: 'muted' }, 'Créez d\'abord une composition dans l\'outil Équipes de cette activité : le tournoi en reprend les noms et les couleurs.'),
+    if (!sets.length) return h('div', { class: 'panel' }, h('h3', null, 'Équipes'), h('p', { class: 'muted' }, 'Pas encore d\'équipes préparées dans cette activité. Touchez « Je choisis le nombre », ou préparez-les dans l\'outil Équipes (noms, couleurs et élèves repris).'),
       btn('Ouvrir l\'outil Équipes', { onClick: () => go('equipes', { from: 'classPage', classId: ctx.cls.id, scope: 'act', actId: ctx.act.id }) }));
     return h('div', { class: 'panel' }, h('h3', null, 'Équipes'),
       field('Composition de l\'outil Équipes', h('select', { onChange: (e) => { fillFromSet(S, sets.find((x) => x.id === e.target.value), ctx.cls); re(); } },
@@ -338,7 +345,7 @@ function setupView(r, ctx) {
     if (!valid) return toast('Chaque poule doit avoir de 2 à 12 équipes.');
     const t = TN.newTournament({ name: S.name.trim() || TN.defaultName(S.date), date: S.date, teams: teams.map((x) => JSON.parse(JSON.stringify(x))), pools: setupPools(S),
       settings: Object.fromEntries(TN.SETTING_KEYS.map((k) => [k, JSON.parse(JSON.stringify(S[k]))])), scope: ctx.kind,
-      ctx: ctx.kind === 'act' ? { classId: ctx.cls.id, actId: ctx.act.id, setId: S.setId } : {}, seed: S.seed });
+      ctx: ctx.kind === 'act' ? { classId: ctx.cls.id, actId: ctx.act.id, setId: useSet(S, ctx) ? S.setId : null } : {}, seed: S.seed });
     ctx.add(t); persist(ctx, t);
     K.setup = null;
     go('tournoi', { ...r, setup: undefined, tid: t.id });
@@ -355,7 +362,7 @@ function setupView(r, ctx) {
     bar: btn('Créer le tournoi', { icon: 'play', cls: 'primary', disabled: !valid, onClick: create }),
     body: h('div', { class: 'scroll grow listpad setup', 'data-keep': 'tsetup' },
       h('div', { class: 'tn-setup' },
-        h('div', { class: 'tn-col' }, head, ctx.kind === 'act' ? actTeams() : h('div', { class: S.poolsN > 1 ? 'tn-pools' : '' }, P.map(freePool)), preview),
+        h('div', { class: 'tn-col' }, head, srcPick(), useSet(S, ctx) ? actTeams() : h('div', { class: S.poolsN > 1 ? 'tn-pools' : '' }, P.map(freePool)), preview),
         h('div', { class: 'tn-col right' }, summary, essentials, more))) });
 }
 /** « Chaque équipe : 4 matchs, 2 arbitrages, 1 repos » (à 1 près quand c'est impossible autrement). */

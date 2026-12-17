@@ -53,7 +53,7 @@ function oops(e) {
 window.addEventListener('error', (ev) => { if (ev.error) oops(ev.error); }); // les images manquantes n'ont pas d'« error »
 window.addEventListener('unhandledrejection', (ev) => oops(ev.reason));
 
-window.__APP_VERSION = '3.2';
+window.__APP_VERSION = '3.2.1';
 applyDisplay(); // taille du texte / contraste choisis dans les réglages
 const rootEl = document.getElementById('app');
 mount(rootEl);

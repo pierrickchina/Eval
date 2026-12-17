@@ -25,6 +25,12 @@ L'installation en PWA, le mode hors connexion et la connexion Google exigent une
 
 Netlify, Cloudflare Pages ou tout hébergement statique HTTPS conviennent aussi.
 
+### Nouveautés de la version 3.2.1 (ses retours du 17/12)
+- **Onglets Correction** : l'ordre des lignes reste figé pendant la correction (bouton « Retrier ») ; Kivaou : balises trouvées tapées directement.
+- **Tournoi** : rotation équilibrée sur toute la durée (règle de rythme + test automatique sur 900 cas), réglages aérés, nombre d'équipes au choix dans une classe ou à l'AS (« Je choisis le nombre » / « Équipes préparées »).
+- **Montante-descendante** : chrono toujours visible (portrait, téléphone) ; sports en abrégé.
+- **Textes des outils** raccourcis (Chrono, minuteur ; Poules, terrains, temps, table de marque…) ; plus de « Nouveau » / « Nouvelle » sur les cartes.
+
 ### Nouveautés de la version 3.2 (Tournoi refait, Montante-descendante, onglets Correction)
 - **Tournoi** : poules (1 à 3), 1 à 3 terrains toujours remplis, « J'ai X minutes » ou matchs par équipe, jusqu'à 5 rencontres contre la même équipe, matchs dos à dos évités ou permis, phase finale (aucune, finale, petite finale, demi-finales croisées, matchs de classement) ; aperçu avant de créer ; noms d'équipes = couleur du chasuble.
 - **Onglets qui n'arrêtent rien** : Table de marque (chrono commun ou un par terrain, déroulé à droite avec avance / retard), Déroulé, Qui joue où, Classement, Correction ; ⋮ « Ajuster la suite » (équipe en plus ou en moins, temps restant, terrains).

@@ -229,6 +229,10 @@ function orderPool(ids, pool, courts, rng, { rest = 'avoid', hist = null, base =
   const played = Object.fromEntries(ids.map((i) => [i, hist?.played?.[i] ?? 0]));
   const slots = [];
   const b2b = rest === 'avoid' ? 40 : 8;
+  // 3.2.1 · rythme : chaque équipe garde le pas idéal (ses matchs répartis du début à la fin, jamais tout au début)
+  const need = Object.fromEntries(ids.map((i) => [i, 0]));
+  for (const m of pool) { need[m.a]++; need[m.b]++; }
+  const total = Math.max(1, Math.ceil(pool.length / Math.max(1, courts)));
   while (left.length) {
     const slot = [], busy = new Set();
     const s = base + slots.length;
@@ -242,6 +246,7 @@ function orderPool(ids, pool, courts, rng, { rest = 'avoid', hist = null, base =
           const gap = s - last[t];
           sc += gap === 1 ? b2b : gap === 2 ? 2 : 0;
           sc += played[t] * 0.6 - Math.min(gap, 6) * 0.3;
+          if (need[t]) sc += 24 * ((played[t] - (hist?.played?.[t] ?? 0) + 0.5) / need[t] - (s - base + 0.5) / total);
         }
         sc += rng() * 0.5;
         if (sc < bestScore) { bestScore = sc; best = i; }
@@ -314,10 +319,19 @@ export function balance(ids, matches) {
     maxRun = Math.max(maxRun, mr); sumRunSq += mr * mr;
     if (gaps.length) { const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length; idleVar += gaps.reduce((a, g) => a + (g - mean) ** 2, 0) / gaps.length; }
   }
+  // 3.2.1 · rythme : plus long trou de chaque équipe (début, entre deux matchs, fin) comparé au rythme idéal
+  let pace = 0, paceCost = 0;
+  for (const i of ids) {
+    const sl = poule.filter((m) => m.a === i || m.b === i).map((m) => m.slot).sort((a, b) => a - b);
+    if (!sl.length || !nSlots) continue;
+    const gaps = [sl[0], ...sl.slice(1).map((x, k) => x - sl[k] - 1), nSlots - 1 - sl.at(-1)];
+    const r = Math.max(...gaps) / (nSlots / sl.length);
+    pace = Math.max(pace, r); paceCost += Math.max(0, r - 1) ** 2;
+  }
   const spread = (o) => { const v = Object.values(o); return v.length ? Math.max(...v) - Math.min(...v) : 0; };
   const refMissing = poule.filter((m) => !m.ref).length;
-  const cost = spread(plays) * 60 + spread(refs) * 50 + refMissing * 5 + sumRunSq * 2 + idleVar + b2b * 6;
-  return { plays, refs, playSpread: spread(plays), refSpread: spread(refs), maxRun, refMissing, b2b, cost };
+  const cost = spread(plays) * 60 + spread(refs) * 50 + refMissing * 5 + sumRunSq * 2 + idleVar + b2b * 6 + paceCost * 40 + Math.max(0, pace - 1.5) * 200;
+  return { plays, refs, playSpread: spread(plays), refSpread: spread(refs), maxRun, refMissing, b2b, pace: Math.round(pace * 100) / 100, cost };
 }
 
 /** Teams : liste d'identifiants (une poule) ou d'équipes { id, pool, classId }. */

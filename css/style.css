@@ -2774,3 +2774,27 @@ html[data-space="class"] body { background: var(--bg); }
   .kvcorr td:nth-child(8) { flex: 1 1 0; }
   .kvchead .btn { flex: 1 1 auto; }
 }
+
+/* ===== 3.2.1 ===== */
+/* Barre de ronde (Tournoi chrono commun, Montante-descendante) : le chrono garde toujours sa place, les boutons passent dessous s'il faut */
+.tn-roundbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; position: sticky; top: 0; z-index: 3; }
+.tn-roundbar .tn-rlab { flex: 0 0 auto; }
+.tn-roundbar .tn-clock { flex: 1 0 auto; min-width: max-content; align-items: center; }
+.tn-roundbar .tn-clock .clk { font-size: clamp(44px, 6.5vw, 76px); white-space: nowrap; }
+.tn-roundbar .tn-rbtns { flex: 1 1 auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+@media (max-width: 599px) {
+  .tn-roundbar .tn-clock .clk { font-size: 44px; }
+  .tn-roundbar .tn-rbtns { justify-content: center; }
+}
+/* Réglages du Tournoi : lignes aérées et séparées, comme les autres outils */
+.tn-setup { gap: 16px; }
+.tn-setup .tn-col { gap: 16px; }
+.tn-setup .panel { padding: 16px 18px; }
+.tn-setup .panel > h3 { margin: 0 0 6px; }
+.tn-setup .ctrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 14px 0; border-top: 1px solid var(--line); }
+.tn-setup .panel > h3 + .ctrow, .tn-setup summary + .ctrow { border-top: 0; }
+.tn-setup .ctrow > .ctl { flex: 1 1 auto; }
+.tn-setup .ctrow > small { flex-basis: 100%; text-align: right; }
+.tn-setup .tn-more > summary { padding: 4px 0; }
+.tn-setup .tn-more[open] > summary { margin-bottom: 6px; }
+.tn-setup .tn-src .ctrow { border-top: 0; padding: 4px 0; }

@@ -205,6 +205,10 @@ Tout ce qui suit est en ligne et couvert par les tests automatiques (sauf mentio
 - Tournoi et Interclasses refaits (poules, 1 à 3 terrains, temps disponible, rencontres, phase finale, aperçu, onglets qui n'arrêtent pas le chrono, Ajuster la suite, Correction) ; nouvel outil Montante-descendante ; Tables / Rings / Terrains « d'après la dernière MD » ; icône Terrains de bad ; classes de démonstration cachables ; onglet Correction dans Kivaou, Test VMA, Kabaddi, Mario Kart, Tables et Rings.
 - **À vérifier avec lui** : un vrai tournoi à 3 terrains avec chrono commun ; une MD en TT et en bad (règle monter / descendre, 4 à une table) ; la correction Kivaou sur sa séance d'évaluation faite avant la 3.1.
 
+### 5.0 undecies Fait en 3.2.1 (ses retours du 17/12)
+- Correction sans lignes qui bougent ; chrono MD visible en portrait ; réglages du Tournoi aérés ; rotation équilibrée (test automatique) ; nombre d'équipes libre en classe / AS ; textes des outils ; plus de « Nouveau ».
+- **Rappel de sa remarque** : ne jamais ajouter d'écran ou de réglage qui ne respecte pas la charte (aéré, comme les autres outils).
+
 ### 5.0 ter Pour la suite
 - Réglages modifiables en cours pour les outils qui ne l'ont pas encore (vérifier outil par outil).
 - Mode d'emploi court pour les collègues (une page, d'après la charte).

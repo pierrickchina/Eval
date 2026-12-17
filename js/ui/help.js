@@ -44,6 +44,11 @@ export async function showPriseEnMain() {
 }
 /** 2.8 (P3) · Quoi de neuf : 3 lignes, affichées une seule fois après la mise à jour. */
 export const WHATS_NEW = {
+  '3.2.1': [
+    "Onglets Correction : la ligne qu'on corrige ne bouge plus sous le doigt (« Retrier » pour refaire l'ordre) ; Kivaou : le nombre de balises trouvées se tape aussi directement.",
+    "Tournoi : rotation plus équilibrée (chaque équipe joue du début à la fin, même dans une petite poule), réglages plus aérés, et dans une classe ou à l'AS on peut choisir le nombre d'équipes sans passer par l'outil Équipes.",
+    "Montante-descendante : le chrono reste visible en portrait et sur téléphone ; sports en abrégé (TT, Bad…). Textes des outils raccourcis.",
+  ],
   '3.2': [
     "Tournoi : poules (1 à 3) au lieu des deux tournois en parallèle, 1 à 3 terrains toujours remplis, « J'ai X minutes », matchs par équipe, jusqu'à 5 rencontres contre la même équipe, demi-finales croisées ou matchs de classement, aperçu avant de créer.",
     "Tournoi en onglets qui n'arrêtent rien : Table de marque (chrono commun ou un par terrain, déroulé à droite avec avance ou retard), Déroulé, Qui joue où, Classement, Correction ; « Ajuster la suite » si une équipe arrive ou part. Interclasses : les mêmes options.",

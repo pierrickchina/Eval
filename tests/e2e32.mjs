@@ -67,6 +67,26 @@ await page.fill('.kvcorr .kvcin', '9:15'); await page.keyboard.press('Tab'); awa
 assert.equal(await page.inputValue('.kvcorr .kvcin'), '09:15');
 log('Kivaou : passage oublié ajouté, temps corrigé (9:15) et gardé');
 
+// 4 bis (3.2.1). Kivaou : un 2e passage, puis + balise ×3 sur la 2e ligne : elle ne bouge pas sous le doigt
+await page.click('.kvchead .btn >> text=Passage oublié'); await page.waitForSelector('.dlg-body .chipbtn');
+await page.locator('.dlg-body .chipbtn').nth(1).click();
+await page.fill('.dlg-body input[placeholder="12:30"]', '15:00');
+await page.click('.dlg-foot .btn.primary >> text=Ajouter'); await page.waitForTimeout(200);
+await page.click('.kvchead .seg >> text=Classement'); await page.waitForTimeout(150);
+const second = await page.locator('.kvcorr tbody tr').nth(1).locator('td').first().textContent();
+for (let i = 0; i < 3; i++) { await page.locator('.kvcorr tbody tr').nth(1).locator('button[aria-label="Une balise de plus"]').click(); await page.waitForTimeout(120); }
+assert.equal(await page.locator('.kvcorr tbody tr').nth(1).locator('td').first().textContent(), second, 'la ligne reste à sa place');
+await page.locator('.kvcorr tbody tr').nth(1).locator('.kvcfound').fill('5'); await page.keyboard.press('Tab'); await page.waitForTimeout(150);
+assert.equal(await page.locator('.kvcorr tbody tr').nth(1).locator('.kvcfound').inputValue(), '5');
+log('Kivaou : la ligne corrigée ne bouge pas (+ balise ×3, puis « 5 » tapé directement)');
+
+// 4 ter (3.2.1). Tournoi dans une classe sans équipes préparées : nombre d'équipes au choix
+await go('tournoi', A(ids.tt)); await page.waitForSelector('.newtile');
+await page.click('.newtile'); await page.waitForSelector('.tn-src');
+assert.ok(await page.locator('.tn-src button.on:has-text("Je choisis le nombre")').count(), 'sans équipes préparées : nombre au choix');
+assert.equal(await page.locator('.tn-poolpanel .listrow').count(), 4, '4 équipes par défaut');
+log('Tournoi en classe : nombre d\'équipes au choix, sans passer par l\'outil Équipes');
+
 // 5. Test VMA : palier donné à un élève oublié
 await go('vma', A(ids.du, { tab: 'correct' })); await page.waitForSelector('.corrtab');
 await page.locator('.corrtab .tn-sbtn.plus').first().click(); await page.waitForTimeout(150);

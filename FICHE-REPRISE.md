@@ -213,6 +213,12 @@
 - **Divers** : méta `showDemo` (Réglages › Général) et `demoHidden(c)` (drawer.js) ; case « Classe d'essai » (`c.demo`) ; icônes `court` (zone de service raccourcie) et `updown`.
 - Tests : 226 unitaires (`md.test.mjs`, `v32.test.mjs`, `v32b.test.mjs`) ; e2e `tests/e2e32.mjs` (e2e8, 12, 21 adaptés). Captures : tournoi-*, md-*, *-correct.
 
+## 3 septendecies. Ajouts de la 3.2.1
+- **kit.js** : `frozenSort(id, rows, keyOf, cmp)` (ordre figé des onglets Correction, `moved` → bouton « Retrier ») et `resortAll(prefix)` ; utilisé par Kivaou et Mario Kart.
+- **tournament.js** : `orderPool` ajoute un terme de rythme (`need`, `total` : chaque équipe au pas idéal) ; `balance` renvoie `pace` (plus long trou / rythme idéal) et le compte dans le coût. Test `tests/v321.test.mjs` (pace ≤ 1,6 sur ~900 cas, écart de matchs ≤ 1 dans une poule).
+- **tournoiView.js** : `S.src` ('free' / 'set') et `useSet(S, ctx)` ; en classe sans composition, nombre d'équipes au choix. Réglages : CSS `.tn-setup .ctrow` (lignes séparées). Barre de ronde `.tn-roundbar` en flex, collante, chrono jamais coupé.
+- **md.js** : `MD_SPORTS[k].short` (TT, Bad…) pour les titres et le choix du sport. Textes `hint` des outils raccourcis ; carnet.js : plus de « Nouveau / Nouvelle ».
+
 ## 4. Outils (v2.0)
 - **Pour toutes les activités** : Évaluation, Chronomètre, Équipes, Tournoi, Interclasses, Rotation d'ateliers, Certificat de rôle.
   - Interclasses : outil libre, classes A–E (+), deux tournois (Frisbee / Disque ou Filles / Garçons, non nominatifs), cartes orange et violet, sponsor d'un toucher.

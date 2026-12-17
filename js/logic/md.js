@@ -9,15 +9,15 @@ import { uid } from '../util.js';
 
 export const MODES = { solo: 'Individuel', duo: 'Par duo', team: 'Par équipe' };
 export const MD_SPORTS = {
-  tt: { label: 'Tennis de table', mode: 'solo', court: 'Table', min: 3 },
-  bad: { label: 'Badminton', mode: 'solo', court: 'Terrain', min: 4 },
-  lutte: { label: 'Lutte', mode: 'solo', court: 'Tapis', min: 2 },
-  boxe: { label: 'Boxe', mode: 'solo', court: 'Ring', min: 2 },
-  ttd: { label: 'Tennis de table en double', mode: 'duo', court: 'Table', min: 3 },
-  badd: { label: 'Badminton en double', mode: 'duo', court: 'Terrain', min: 4 },
-  basket: { label: 'Basket 3 contre 3', mode: 'team', court: 'Terrain', min: 5 },
-  ulti: { label: 'Ultimate', mode: 'team', court: 'Terrain', min: 5 },
-  autre: { label: 'Autre', mode: null, court: 'Terrain', min: 3 },
+  tt: { label: 'Tennis de table', short: 'TT', mode: 'solo', court: 'Table', min: 3 },
+  bad: { label: 'Badminton', short: 'Bad', mode: 'solo', court: 'Terrain', min: 4 },
+  lutte: { label: 'Lutte', short: 'Lutte', mode: 'solo', court: 'Tapis', min: 2 },
+  boxe: { label: 'Boxe', short: 'Boxe', mode: 'solo', court: 'Ring', min: 2 },
+  ttd: { label: 'Tennis de table en double', short: 'TT double', mode: 'duo', court: 'Table', min: 3 },
+  badd: { label: 'Badminton en double', short: 'Bad double', mode: 'duo', court: 'Terrain', min: 4 },
+  basket: { label: 'Basket 3 contre 3', short: 'Basket 3c3', mode: 'team', court: 'Terrain', min: 5 },
+  ulti: { label: 'Ultimate', short: 'Ultimate', mode: 'team', court: 'Terrain', min: 5 },
+  autre: { label: 'Autre', short: 'Autre', mode: null, court: 'Terrain', min: 3 },
 };
 export const RULES = { up: 'Monter et jouer, descendre et arbitrer', down: 'Descendre et jouer, monter et arbitrer' };
 export const PLACES = { random: 'Au hasard', last: 'D\'après la dernière montante-descendante', list: 'Dans l\'ordre de la liste' };
