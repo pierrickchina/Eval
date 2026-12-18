@@ -37,7 +37,7 @@ assert.match(await page.textContent('.kvduos'), /6 bal\..*5 bal\./s, '11 balises
 assert.equal(await page.locator('.kvduos >> text=GO').count(), 0, 'pas de GO par carte : départ commun');
 await page.click('.toolbar >> text=Nouveau groupe');
 assert.match(await page.locator('.dlg .kvforms button.on').textContent(), /Mass start/, 'préréglé sur la forme du groupe précédent');
-assert.match(await page.locator('.dlg .kvchip.course.on').textContent(), /Parcours 3/);
+assert.match(await page.locator('.dlg .kvchip.course.on').textContent(), /Parcours 1/, '3.3 : parcours proposé (Parcours 3 déjà pris aujourd\'hui)');
 await page.click('.dlg-foot >> text=Annuler');
 await page.click('.toolbar >> text=GO mass start'); await page.waitForSelector('.kvduos .kvduo.out');
 log('mass start : deux duos, balises partagées (6/5), préréglage du groupe suivant, GO commun');

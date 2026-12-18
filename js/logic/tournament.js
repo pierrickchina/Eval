@@ -151,7 +151,7 @@ export function migrateList(list) {
 }
 
 /** Réglages à reprendre du dernier tournoi (pour pré-remplir le suivant). */
-export const SETTING_KEYS = ['sport', 'halves', 'halfMin', 'pauseMin', 'pts', 'courts', 'perTeam', 'meet', 'rest', 'finals', 'changeover', 'clock', 'refs', 'change', 'customButtons', 'board'];
+export const SETTING_KEYS = ['sport', 'halves', 'halfMin', 'pauseMin', 'pts', 'courts', 'perTeam', 'meet', 'rest', 'finals', 'changeover', 'clock', 'refs', 'change', 'customButtons', 'board', 'passes', 'simBtn', 'levels'];
 export const settingsOf = (t) => JSON.parse(JSON.stringify(Object.fromEntries(SETTING_KEYS.filter((k) => k in t).map((k) => [k, t[k]]))));
 /** Composition la plus récente : date de la leçon, puis dernière modification. */
 export const latestSet = (sets) => [...(sets || [])].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0))[0] || null;
@@ -443,9 +443,60 @@ export function addPoint(m, side, v) {
 export function undoPoint(m) {
   const last = (m.log || []).pop();
   if (!last) return false;
+  if (last.p != null) { m.pass[last.s][last.p] = Math.max(0, m.pass[last.s][last.p] - 1); return true; } // 3.3 : une passe
+
   const key = last.s === 'a' ? 'sa' : 'sb';
   m[key] = Math.max(0, m[key] - last.d);
   return true;
+}
+
+// ---------- 3.3 · Passes réussies / ratées (sans effet sur le classement) ----------
+
+/** Une passe réussie (ok) ou ratée pour une équipe du match ; « Annuler le dernier point » l'annule aussi. */
+export function addPass(m, side, ok) {
+  m.pass ||= { a: [0, 0], b: [0, 0] };
+  const i = ok ? 0 : 1;
+  m.pass[side][i]++;
+  (m.log ||= []).push({ s: side, p: i });
+}
+const pct = (ok, ko) => (ok + ko ? Math.round((ok / (ok + ko)) * 100) : null);
+/** Passes d'une équipe dans un match : { ok, ko, pct }. */
+export function matchPasses(m, side) { const [ok, ko] = m.pass?.[side] || [0, 0]; return { ok, ko, pct: pct(ok, ko) }; }
+/** Passes d'une équipe sur tout le tournoi : { ok, ko, pct } (pct null sans aucune passe). */
+export function teamPasses(t, id) {
+  let ok = 0, ko = 0;
+  for (const m of t.matches) for (const sd of ['a', 'b']) if (m[sd] === id && m.pass) { ok += m.pass[sd][0]; ko += m.pass[sd][1]; }
+  return { ok, ko, pct: pct(ok, ko) };
+}
+
+// ---------- 3.3 · Simulation (pour essayer avant la séance) : scores au hasard, marqués sim, effaçables ----------
+
+export function simulate(t, rng = Math.random) {
+  const hi = /basket/.test(t.sport) ? 24 : 10;
+  let n = 0;
+  for (let guard = 0; guard < 10; guard++) {
+    const todo = t.matches.filter((m) => !m.done && m.a && m.b);
+    if (!todo.length) break;
+    for (const m of todo) { m.sa = Math.floor(rng() * (hi + 1)); m.sb = Math.floor(rng() * (hi + 1)); m.done = true; m.sim = true; m.log = []; n++; }
+    resolveFinals(t); // les finales se remplissent, puis se simulent au tour suivant
+  }
+  return n;
+}
+export function clearSim(t) {
+  let n = 0;
+  for (const m of t.matches) if (m.sim) { m.done = false; m.sa = 0; m.sb = 0; m.log = []; delete m.sim; delete m.doneAt; delete m.pass; n++; }
+  for (const m of t.matches) if (m.phase !== 'poule' && m.from && !m.done) { m.a = null; m.b = null; m.ref = null; } // finales remplies d'après des scores simulés
+  resolveFinals(t);
+  return n;
+}
+
+// ---------- 3.3 · Poules d'après le niveau (1 à 3 étoiles) : en serpentin, les meilleures équipes sont réparties ----------
+
+export function levelPools(teams, pools, rng = Math.random) {
+  const order = shuffle(teams, rng).sort((a, b) => (b.stars || 2) - (a.stars || 2));
+  const n = pools.length;
+  order.forEach((x, i) => { const r = Math.floor(i / n), k = i % n; x.pool = pools[r % 2 ? n - 1 - k : k]; });
+  return teams;
 }
 
 // ---------- Classement ----------

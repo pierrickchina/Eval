@@ -122,7 +122,7 @@ export function icRankNode(rec, apply) {
       h('header', null, h('h3', null, p.name), h('span', null, `${nDone}/${nAll} matchs · ${TN.matchMinutes(t)} min`)),
       h('div', { class: 'icrows' }, rows.map((x) => { const tm = t.teams.find((y) => y.id === x.id); const on = !!t.bonus?.[tm.id];
         return h('div', { class: `icrow ${x.played && x.rank === 1 ? 'lead' : ''}` }, medal(x.rank), h('span', { class: 'icname' }, dot(tm.color), tm.name),
-          h('span', { class: 'icmeta' }, `${x.played} j.`), h('b', { class: 'icpts' }, `${x.pts}`),
+          h('span', { class: 'icmeta' }, `${x.played} j.${(({ pct }) => (pct == null ? '' : ` · passes ${pct} %`))(TN.teamPasses(t, x.id))}`), h('b', { class: 'icpts' }, `${x.pts}`),
           h('button', { type: 'button', class: `icsponsor ${on ? 'on' : ''}`, 'aria-pressed': String(on), title: 'Bonus sponsor', onClick: () => apply(() => IC.setSponsor(rec, tm.id, !on)) }, on ? `✓ +${rec.ic.sponsorPts}` : `Sponsor +${rec.ic.sponsorPts}`)); })));
   };
   const ranking = IC.classRanking(rec);

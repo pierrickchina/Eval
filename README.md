@@ -25,6 +25,15 @@ L'installation en PWA, le mode hors connexion et la connexion Google exigent une
 
 Netlify, Cloudflare Pages ou tout hébergement statique HTTPS conviennent aussi.
 
+### Nouveautés de la version 3.3 (lots 1 et 2 de l'audit du corpus, GO du 18/12)
+- **Chronomètre** : minuteur « Jusqu'à une heure » (démarre tout de suite) ; « fin à 10 h 42 » sur tout minuteur qui tourne ; orange au quart du temps (15 min au plus), rouge fixe au dixième (5 min au plus), la fin clignote toujours ; petit témoin gris « écran maintenu allumé » en bas à gauche.
+- **Kivaou** : parcours proposé dans les six formes de course (le moins couru par ces élèves, toutes séances ; puis le moins pris dans la séance) ; un parcours touché à la main n'est plus changé.
+- **Équipes** : « Niveau d'après » propose aussi une compétence (même nom dans les évaluations de l'activité).
+- **Test VMA** : colonne « Plots / min » et encadré « Repère des plots » (180 m → 11 plots tous les 16,4 m : 1 plot par minute ≈ 1 km/h).
+- **Défi de classe** : « Note progressive » (Plus de réglages) : 79 % → 17,8 au lieu de 14.
+- **AS** : import du fichier des licenciés OPUS (classe vide → niveau, droit à l'image « O », plusieurs activités, n° de licence) ; téléphones, dates de naissance, courriels, adresses, photos, parents et santé ignorés.
+- **Tournoi / Interclasses** : passes réussies / ratées (option, ✓ / ✗ sous le score, % au classement sans effet) ; poules par niveau en étoiles (option, Plus de réglages, 2 ou 3 poules) ; bouton 🎲 de simulation (option dans Réglages, scores en gris italique, « Effacer les scores simulés ») ; sur ordinateur, ⋮ › Vidéoprojecteur : fenêtre sans bouton (Qui joue où, classement) qui suit la saisie de cet ordinateur.
+
 ### Nouveautés de la version 3.2.1 (ses retours du 17/12)
 - **Onglets Correction** : l'ordre des lignes reste figé pendant la correction (bouton « Retrier ») ; Kivaou : balises trouvées tapées directement.
 - **Tournoi** : rotation équilibrée sur toute la durée (règle de rythme + test automatique sur 900 cas), réglages aérés, nombre d'équipes au choix dans une classe ou à l'AS (« Je choisis le nombre » / « Équipes préparées »).

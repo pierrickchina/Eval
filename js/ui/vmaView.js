@@ -155,7 +155,7 @@ function classDistances(c) {
       byLap ? null : optRow('Tour de terrain', stepper('Tour', DI.lap, (v) => set('lap', v), { min: 50, max: 500, step: 10, unit: ' m' }))),
     h('p', { class: 'muted small' }, byLap ? `Temps pour faire un tour de ${DI.lap} m à ${DI.pct} % de sa VMA. Même temps = même groupe.` : `Chaque élève court ${DI.sec < 60 ? `${DI.sec} s` : `${DI.sec / 60} min`} à ${DI.pct} % de sa VMA. Même distance = même plot.`),
     h('div', { class: 'vmgroups' }, [...groups.entries()].sort((a, b) => (byLap ? a[0] - b[0] : b[0] - a[0])).map(([d, xs]) => h('div', { class: 'vmgroup' },
-      h('div', { class: 'vmgd' }, byLap ? [h('b', null, fmtSec(d)), h('span', null, 'par tour')] : [h('b', null, `${d} m`), DI.sec >= 60 ? h('span', null, inLaps(d, DI.lap)) : null]),
+      h('div', { class: 'vmgd' }, byLap ? [h('b', null, fmtSec(d)), h('span', null, `par tour · ${VM.plotsText(VM.plotsPerMin((DI.lap / d) * 3.6, DI.lap))} / min`)] : [h('b', null, `${d} m`), DI.sec >= 60 ? h('span', null, inLaps(d, DI.lap)) : null]),
       h('div', { class: 'vmgn' }, xs.map((x) => h('span', null, studentLabel(x), h('small', null, ` ${VM.fmtKmh(res[x.id].vma)}`))))))));
 }
 function allures(c) {
@@ -167,11 +167,20 @@ function allures(c) {
       byLap ? optRow('Tour de terrain', stepper('Tour', DI.lap, (v) => { DI.lap = v; saveDI(); render(); }, { min: 50, max: 500, step: 10, unit: ' m' })) : null),
     c && !c.free ? classDistances(c) : null,
     optRow('VMA', stepper('VMA', T.vma, (v) => { T.vma = v; render(); }, { min: 6, max: 22, step: 0.5, text: `${VM.fmtKmh(T.vma)} km/h` })),
-    byLap ? h('table', { class: 'edit vmtab' }, h('thead', null, h('tr', null, h('th', null, '% VMA'), h('th', null, 'Vitesse'), laps.map((n) => h('th', null, `${n} tour${n > 1 ? 's' : ''} (${n * DI.lap} m)`)))),
-      h('tbody', null, pcts.map((p) => h('tr', { class: p === 100 ? 'hl' : '' }, h('th', null, `${p} %`), h('td', null, `${VM.fmtKmh(Math.round(T.vma * p) / 100)} km/h`), laps.map((n) => h('td', null, fmtSec(lapTime(T.vma, p, n * DI.lap))))))))
+    byLap ? h('table', { class: 'edit vmtab' }, h('thead', null, h('tr', null, h('th', null, '% VMA'), h('th', null, 'Vitesse'), h('th', null, 'Plots / min'), laps.map((n) => h('th', null, `${n} tour${n > 1 ? 's' : ''} (${n * DI.lap} m)`)))),
+      h('tbody', null, pcts.map((p) => h('tr', { class: p === 100 ? 'hl' : '' }, h('th', null, `${p} %`), h('td', null, `${VM.fmtKmh(Math.round(T.vma * p) / 100)} km/h`), h('td', null, VM.plotsText(VM.plotsPerMin((T.vma * p) / 100, DI.lap))), laps.map((n) => h('td', null, fmtSec(lapTime(T.vma, p, n * DI.lap))))))))
       : h('table', { class: 'edit vmtab' }, h('thead', null, h('tr', null, h('th', null, '% VMA'), h('th', null, 'Vitesse'), secs.map(([, l]) => h('th', null, l)))),
         h('tbody', null, pcts.map((p) => h('tr', { class: p === 100 ? 'hl' : '' }, h('th', null, `${p} %`), h('td', null, `${VM.fmtKmh(Math.round(T.vma * p) / 100)} km/h`), secs.map(([sec]) => h('td', null, `${VM.allure(T.vma, p, sec)} m`)))))),
-    h('p', { class: 'muted small' }, byLap ? 'Temps à respecter pour chaque tour (au plot de départ).' : 'Distances arrondies à 5 m.'));
+    h('p', { class: 'muted small' }, byLap ? 'Temps à respecter pour chaque tour (au plot de départ).' : 'Distances arrondies à 5 m.'),
+    byLap ? plotsNote() : null);
+}
+/** 3.3 · Repère des plots : comment poser les plots pour que « plots par minute ≈ km/h ». */
+function plotsNote() {
+  const { n, gap } = VM.plotsOf(DI.lap);
+  const ex = Math.round(T.vma * 70) / 100;
+  return h('div', { class: 'panel vmplots' }, h('h3', null, 'Repère des plots'),
+    h('p', null, `Posez ${n} plots sur votre tour de ${DI.lap} m, un tous les ${VM.fmtKmh(Math.round(gap * 10) / 10)} m. Alors 1 plot passé par minute ≈ 1 km/h.`),
+    h('p', { class: 'muted small' }, `Exemple : VMA ${VM.fmtKmh(T.vma)}, objectif 70 % → ${VM.fmtKmh(ex)} km/h → ${VM.plotsText(VM.plotsPerMin(ex, DI.lap))} par minute. Au coup de sifflet de chaque minute, l'élève compte les plots passés.`));
 }
 
 // ---------- 3.2 · Correction : palier d'un élève corrigé, effacé, ou ajouté s'il a été oublié ----------

@@ -262,6 +262,27 @@ export function loopsDone(K, sid) {
   return out;
 }
 
+/**
+ * 3.3 · Parcours proposé pour un nouveau groupe, dans toutes les formes de course :
+ * d'abord celui que ces élèves ont le moins couru (toutes séances ; en évaluation, par boucle A/B/C),
+ * puis celui où il y a le moins de groupes dans la séance (on répartit), puis l'ordre de la liste. null s'il n'y a aucun parcours.
+ */
+export function suggestCourse(K, s, form, sids = []) {
+  const list = coursesOf(K, form);
+  if (!list.length) return null;
+  const key = (c) => (form === 'eval' && c.loop ? `loop:${c.loop}` : c.id);
+  const ran = {}, here = {};
+  const who = new Set(sids);
+  for (const ses of K.sessions || []) for (const g of ses.groups) {
+    if (formOf(g) !== form || !g.course) continue;
+    const k = key(courseOf(K, g.course));
+    if (ses === s) here[k] = (here[k] || 0) + 1;
+    if (g.start) ran[k] = (ran[k] || 0) + g.sids.filter((x) => who.has(x)).length;
+  }
+  return list.map((c, i) => ({ c, i, a: ran[key(c)] || 0, b: here[key(c)] || 0 }))
+    .sort((x, y) => x.a - y.a || x.b - y.b || x.i - y.i)[0].c.id;
+}
+
 /** Nom du passage d'un coureur (parcours, et spécialité pour un relais). */
 const runName = (K, g, x) => `${courseOf(K, g.course).name}${x.leg ? ` · ${legOf(K, x.leg).label}` : ''}`;
 

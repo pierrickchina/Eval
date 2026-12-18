@@ -279,9 +279,16 @@ function groupDialog(c, s, apply, g = null, pre = null) {
   const st = { form: g ? KV.formOf(g) : (last.form || 'libre'), side: 'a', picks: g ? [...g.sids] : pre ? [pre] : [], picksB: [], course: null, runners: [] };
   if (g?.pair) { const p = KV.partnerOf(s, g); st.picksB = p ? [...p.sids] : []; }
   if (g && KV.isLegRelay(g)) st.runners = g.sids.map((sid, i) => ({ sid, leg: g.order[i] }));
+  // 3.3 : un nouveau groupe reçoit le parcours proposé (le moins couru par ces élèves, puis le moins pris dans la séance) ;
+  // un parcours touché à la main n'est plus changé. « Sans parcours » choisi la dernière fois reste choisi.
   const pickCourse = () => {
     const list = KV.coursesOf(K, st.form);
-    const want = g ? g.course : (last.course?.[st.form]);
+    if (!g && !st.manual) {
+      const want = last.course?.[st.form];
+      st.course = st.form === 'libre' && last.form === 'libre' && want === null ? null : KV.suggestCourse(K, s, st.form, st.form === 'relais' ? st.runners.map((r) => r.sid) : [...st.picks, ...st.picksB]);
+      return;
+    }
+    const want = g ? g.course : st.course;
     st.course = list.some((x) => x.id === want) ? want : (st.form === 'libre' && !want && g ? null : list[0]?.id || null);
   };
   pickCourse();
@@ -292,7 +299,7 @@ function groupDialog(c, s, apply, g = null, pre = null) {
     if (st.form === 'relais') {
       const free = legsOrder().find((k) => !st.runners.some((r) => r.leg === k));
       if (!free) { toast('Relais : trois relayeurs. Touchez un relayeur pour le retirer.'); return; }
-      st.runners.push({ sid: x.id, leg: free }); paint(); return; // un élève peut courir deux fois (absents)
+      st.runners.push({ sid: x.id, leg: free }); pickCourse(); paint(); return; // un élève peut courir deux fois (absents)
     }
     const A = st.form === 'defi' && st.side === 'b' ? st.picksB : st.picks, O = A === st.picks ? st.picksB : st.picks;
     const i = A.indexOf(x.id);
@@ -302,7 +309,7 @@ function groupDialog(c, s, apply, g = null, pre = null) {
       const j = O.indexOf(x.id); if (j >= 0) O.splice(j, 1);
       A.push(x.id);
     }
-    paint();
+    pickCourse(); paint();
   };
   const runsTag = (sid) => { const n = KV.runsOf(s, sid); return h('small', { class: 'kvruns' }, n ? `${n} parcours` : '—'); };
   const chip = (x) => {
@@ -333,12 +340,12 @@ function groupDialog(c, s, apply, g = null, pre = null) {
     const courses = KV.coursesOf(K, st.form);
     body.replaceChildren(...[
       g ? null : h('div', { class: 'seg kvforms' }, KV.FORMS.map((f) => h('button', { type: 'button', class: st.form === f.k ? 'on' : '',
-        onClick: () => { st.form = f.k; st.side = 'a'; st.picksB = []; if (f.k === 'relais') { st.runners = st.picks.slice(0, 3).map((sid, i) => ({ sid, leg: legsOrder()[i] })); } else if (MAX[f.k]) st.picks = st.picks.slice(0, MAX[f.k]); pickCourse(); paint(); } }, f.label))),
+        onClick: () => { st.form = f.k; st.side = 'a'; st.picksB = []; st.manual = false; if (f.k === 'relais') { st.runners = st.picks.slice(0, 3).map((sid, i) => ({ sid, leg: legsOrder()[i] })); } else if (MAX[f.k]) st.picks = st.picks.slice(0, MAX[f.k]); pickCourse(); paint(); } }, f.label))),
       h('p', { class: 'muted small' }, hint[st.form]),
       st.form === 'relais' && st.runners.length ? h('div', { class: 'kvrunners' }, st.runners.map((rr, i) => h('div', { class: 'kvrunner', style: { '--leg': KV.legOf(K, rr.leg).color } },
         h('b', null, `${i + 1}.`), h('span', { class: 'grow' }, c.name(rr.sid)),
         h('div', { class: 'seg sm' }, legsOrder().map((k) => h('button', { type: 'button', class: rr.leg === k ? 'on' : '', onClick: () => { const o = st.runners.find((y) => y.leg === k); if (o) o.leg = rr.leg; rr.leg = k; paint(); } }, KV.legOf(K, k).label))),
-        iconBtn('close', 'Retirer', () => { st.runners.splice(i, 1); paint(); }, 'sm')))) : null,
+        iconBtn('close', 'Retirer', () => { st.runners.splice(i, 1); pickCourse(); paint(); }, 'sm')))) : null,
       st.form === 'defi' ? h('div', { class: 'kvsides' },
         h('button', { type: 'button', class: `kvside ${st.side === 'a' ? 'on' : ''}`, onClick: () => { st.side = 'a'; paint(); } }, h('b', null, `Duo 1 (${st.picks.length})`), h('span', null, st.picks.map(c.name).join(', ') || 'touchez des élèves')),
         h('span', { class: 'kvvs' }, 'contre'),
@@ -346,9 +353,10 @@ function groupDialog(c, s, apply, g = null, pre = null) {
       h('div', { class: 'field' }, st.form === 'defi' ? (st.side === 'a' ? 'Élèves du duo 1' : 'Élèves du duo 2') : 'Élèves', h('div', { class: 'kvpick' }, pool.map(chip))),
       st.form === 'defi' && st.side === 'a' && !g ? btn('Contre', { icon: 'link', cls: 'primary', disabled: !st.picks.length, onClick: () => { st.side = 'b'; paint(); } }) : null,
       h('div', { class: 'field' }, st.form === 'relais' ? 'Circuit' : 'Parcours', h('div', { class: 'kvpick' },
-        st.form === 'libre' ? h('button', { type: 'button', class: `kvchip course ${st.course == null ? 'on' : ''}`, onClick: () => { st.course = null; paint(); } }, 'Sans parcours', h('small', null, ` ${K.settings.maxMin} min`)) : null,
-        courses.map((x) => h('button', { type: 'button', class: `kvchip course ${st.course === x.id ? 'on' : ''}`, onClick: () => { st.course = x.id; paint(); } }, x.name,
-          st.form === 'relais' ? null : h('small', null, ` ${x.balises} bal. · ${x.maxMin} min`)))))].filter(Boolean));
+        st.form === 'libre' ? h('button', { type: 'button', class: `kvchip course ${st.course == null ? 'on' : ''}`, onClick: () => { st.course = null; st.manual = true; paint(); } }, 'Sans parcours', h('small', null, ` ${K.settings.maxMin} min`)) : null,
+        courses.map((x) => h('button', { type: 'button', class: `kvchip course ${st.course === x.id ? 'on' : ''}`, onClick: () => { st.course = x.id; st.manual = true; paint(); } }, x.name,
+          st.form === 'relais' ? null : h('small', null, ` ${x.balises} bal. · ${x.maxMin} min`)))),
+        !g && !st.manual && st.course && courses.length > 1 ? h('small', { class: 'muted' }, 'Parcours proposé : celui que ces élèves ont le moins couru, puis le moins pris aujourd\'hui. Touchez-en un autre pour changer.') : null)].filter(Boolean));
   };
   paint();
   const save = () => {

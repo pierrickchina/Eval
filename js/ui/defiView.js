@@ -10,7 +10,8 @@ import { h, btn, iconBtn, toast } from './dom.js';
 import { uid, todayISO, fmtDate } from '../util.js';
 import { activitiesOf, touchTool } from '../logic/activities.js';
 import { registerPreset, presetOrDefault } from './presets.js';
-import { toolScreen, toolMenu, settingsDialog, stepper, optRow, sessionCards, block, newTile } from './kit.js';
+import { baremeNote } from '../logic/scoring.js';
+import { toolScreen, toolMenu, settingsDialog, stepper, optRow, checkRow, sessionCards, block, newTile } from './kit.js';
 
 const ex = (name, goal) => ({ id: uid(), name, goal });
 export const DEFI_DEFAULT = () => ({
@@ -31,7 +32,7 @@ export function defiResult(S, results) {
   const per = S.exercises.map((e) => { const done = Array.from({ length: S.groups }, (_, g) => Number(results?.[g]?.[e.id]) || 0).reduce((a, b) => a + b, 0); return { e, done, pct: e.goal ? Math.round((done / e.goal) * 100) : 0 }; });
   const total = per.reduce((a, x) => a + x.done, 0);
   const pct = goal ? Math.min(100, Math.floor((total / goal) * 100)) : 0;
-  const note = (S.bareme.find(([min]) => pct >= min) || S.bareme.at(-1))[1];
+  const note = baremeNote(S.bareme, pct, !!S.smooth);
   const level = (S.levels.find(([min]) => pct >= min) || S.levels.at(-1))[1];
   return { goal, total, pct, note, level, per };
 }
@@ -79,7 +80,7 @@ registerView('defi', (r) => {
     const list = [...D.sessions].sort((a, b) => (a.date < b.date ? 1 : -1));
     return screen(h('div', { class: 'scroll grow listpad insthome' },
       sessionCards(list.map((x) => { const Rr = defiResult(S, x.results); return { id: x.id, date: x.date, title: `${Rr.total} / ${Rr.goal} répétitions`, current: x.date === today,
-        lines: [`${Rr.pct} % · ${Rr.note}/20 · ${Rr.level}`], extra: h('div', { class: 'dfbar mini' }, h('i', { style: { width: `${Rr.pct}%` } })), done: Rr.total > 0 ? true : undefined, open: () => open(x.id),
+        lines: [`${Rr.pct} % · ${String(Rr.note).replace('.', ',')}/20 · ${Rr.level}`], extra: h('div', { class: 'dfbar mini' }, h('i', { style: { width: `${Rr.pct}%` } })), done: Rr.total > 0 ? true : undefined, open: () => open(x.id),
         menu: [{ label: 'Supprimer ce défi', danger: true, onClick: async () => { const i = D.sessions.indexOf(x); D.sessions = D.sessions.filter((y) => y.id !== x.id); await INST.removeInstance('defi', r, R, x.id); apply(() => {}); toast('Défi supprimé.', { action: 'Annuler', ms: 8000, onAction: () => apply(() => { D.sessions.splice(i, 0, x); }) }); } }] }; }),
       { empty: 'Pas encore de défi : touchez « Nouveau défi ».', add: newTile('Nouveau défi', `${S.groups} groupes · ${S.exercises.length} exercices · objectif ${S.exercises.reduce((a, e) => a + (Number(e.goal) || 0), 0)} répétitions`, newSession) })));
   }
@@ -97,7 +98,7 @@ registerView('defi', (r) => {
     h('div', { class: 'dfbig' }, `${Rs.pct} %`),
     h('div', { class: 'dfbar' }, h('i', { style: { width: `${Rs.pct}%` } })),
     h('div', { class: 'dfline' }, h('b', null, `${Rs.total}`), ` / ${Rs.goal} répétitions`),
-    h('div', { class: 'dfnote' }, h('b', null, `${Rs.note}/20`), h('span', null, Rs.level)),
+    h('div', { class: 'dfnote' }, h('b', null, `${String(Rs.note).replace('.', ',')}/20`), h('span', null, Rs.level)),
     h('p', { class: 'muted small' }, `${S.groups} groupes · ${S.work} s par élève · ${S.transition} s de transition`));
   return screen(h('div', { class: 'dflayout' }, h('div', { class: 'scroll dfscroll', 'data-keep': 'df' }, table), summary));
 });
@@ -122,6 +123,7 @@ function defiEdit(S, repaint) {
     h('div', { class: 'row wrap' }, S.bareme.map((b) => h('span', { class: 'dfbrow' },
       h('input', { type: 'number', value: b[0], style: { width: '70px' }, onChange: (ev) => { b[0] = parseInt(ev.target.value, 10) || 0; S.bareme.sort((x, y) => y[0] - x[0]); } }), ' % → ',
       h('input', { type: 'number', value: b[1], style: { width: '64px' }, onChange: (ev) => { b[1] = parseFloat(ev.target.value) || 0; } })))),
+    checkRow(`Note progressive entre deux paliers (79 % → ${String(baremeNote(S.bareme, 79, true)).replace('.', ',')} au lieu de ${baremeNote(S.bareme, 79)})`, !!S.smooth, (v) => { S.smooth = v; repaint(); }),
   ], { more: true })];
 }
 registerPreset('defi', { def: DEFI_DEFAULT, edit: defiEdit,

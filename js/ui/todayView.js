@@ -159,7 +159,7 @@ export function todayTab(cls) {
   const chronoRoute = { name: 'chrono', from: 'classPage', classId: cls.id };
   const mcApply = (fn) => { fn(); if (MC.running()) MC.float(chronoRoute, (rt) => rt.name === 'classPage' && rt.tab === 'today'); render(); };
   if (mp) heartbeat(() => { const el = document.querySelector('.tdmc b.mcd'); if (el) { setText(el, MC.text(mp)); el.parentElement.dataset.st = MC.state(mp); } }, 300);
-  const runningMc = mp && (MC.state(mp) === 'run' || MC.state(mp) === 'warn');
+  const runningMc = mp && ['run', 'warn', 'alert'].includes(MC.state(mp));
   const mini = mp ? h('div', { class: 'tdmc tdb-chrono', 'data-st': MC.state(mp) },
     h('b', { class: 'mcd' }, MC.text(mp)),
     iconBtn(runningMc ? 'pause' : 'play', runningMc ? 'Pause' : 'Démarrer', () => mcApply(() => MC.toggle(mp)), 'sm'),

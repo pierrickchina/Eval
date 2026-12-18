@@ -53,7 +53,7 @@ function oops(e) {
 window.addEventListener('error', (ev) => { if (ev.error) oops(ev.error); }); // les images manquantes n'ont pas d'« error »
 window.addEventListener('unhandledrejection', (ev) => oops(ev.reason));
 
-window.__APP_VERSION = '3.2.1';
+window.__APP_VERSION = '3.3';
 applyDisplay(); // taille du texte / contraste choisis dans les réglages
 const rootEl = document.getElementById('app');
 mount(rootEl);
@@ -75,6 +75,9 @@ async function boot() {
   app.repo = repo;
   app.sync = new SyncController(repo);
   window.__app = app; // utile pour le dépannage et les tests
+  if (PROJ) { startProjection(repo); return; }
+  // 3.3 : une fenêtre « vidéoprojecteur » ouverte sur cet ordinateur suit chaque enregistrement (tournois, interclasses)
+  try { const bc = new window.BroadcastChannel('peps-proj'); repo.onChange(({ store, id }) => { const rec = store === 'classes' || store === 'freetools' ? repo.get(store, id) : null; if (rec) bc.postMessage({ store, rec }); }); } catch { /* navigateur sans BroadcastChannel */ }
 
   navigator.storage?.persist?.().catch(() => {});
 
@@ -148,6 +151,18 @@ async function boot() {
   window.addEventListener('appinstalled', () => { window.__installPrompt = null; });
 
   registerServiceWorker();
+}
+
+// 3.3 · Fenêtre du vidéoprojecteur (ordinateur) : lecture seule, rien n'est enregistré ici ; elle reçoit les changements de la fenêtre principale.
+const PROJ = (() => { try { const q = new window.URLSearchParams(location.search).get('proj'); return q ? JSON.parse(q) : null; } catch { return null; } })();
+function startProjection(repo) {
+  repo.save = () => Promise.resolve(); // jamais d'écriture depuis cette fenêtre
+  repo.setMeta = () => Promise.resolve();
+  document.body.classList.add('proj');
+  document.title = 'PEPS · vidéoprojecteur';
+  try { new window.BroadcastChannel('peps-proj').onmessage = (e) => { const { store, rec } = e.data || {}; if (repo.data[store] && rec?.id) { repo.data[store].set(rec.id, rec); render(); } }; } catch { /* */ }
+  app.route = PROJ;
+  render();
 }
 
 function registerServiceWorker() {

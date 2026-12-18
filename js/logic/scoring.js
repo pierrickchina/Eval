@@ -194,3 +194,16 @@ export function proposeAll(ev, stamp = now()) {
   }
   return n;
 }
+
+/**
+ * 3.3 · Note d'un barème en paliers [[min %, note], …] (du plus haut au plus bas).
+ * smooth : note progressive entre deux paliers (80 % → 18, 60 % → 14 : 79 % → 17,8 ; 70 % → 16), au dixième.
+ */
+export function baremeNote(bareme, pct, smooth = false) {
+  const B = [...bareme].sort((a, b) => b[0] - a[0]);
+  const i = B.findIndex(([min]) => pct >= min);
+  if (i < 0) return B.at(-1)[1];
+  if (!smooth || i === 0) return B[i][1];
+  const [m0, n0] = B[i], [m1, n1] = B[i - 1];
+  return Math.round((n0 + ((pct - m0) / (m1 - m0)) * (n1 - n0)) * 10) / 10;
+}

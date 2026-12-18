@@ -2,6 +2,7 @@
 // Sans DOM : testé en Node. Une « composition » (set) = les équipes d'une leçon ; on la duplique pour la leçon suivante.
 import { uid, now, clone } from '../util.js';
 import { classNotes } from './classes.js';
+import { getCell, getStatus } from './scoring.js';
 
 /** Couleurs de chasuble (id stable, nom affiché, teinte, couleur du texte lisible dessus). */
 export const VEST_COLORS = [
@@ -256,7 +257,15 @@ export function levelScores(cls, evals, source = 'mean') {
   const cellScore = (c) => (!c || c.status !== 'present' ? null : c.final != null ? c.final / 20 : c.maxFilled ? c.points / c.maxFilled : null);
   for (const r of data.rows) {
     let v = null;
-    if (source === 'mean') {
+    if (String(source).startsWith('comp:')) { // 3.3 : une compétence (même nom dans les évaluations de la classe)
+      const name = compKey(source.slice(5)), xs = [];
+      for (const ev of data.evals) for (const c of ev.model?.competences || []) {
+        if (compKey(c.name) !== name || !c.max || getStatus(ev, r.student.id) !== 'present') continue;
+        const sc = getCell(ev, r.student.id, c.id)?.score;
+        if (sc != null) xs.push(sc / c.max);
+      }
+      v = xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
+    } else if (source === 'mean') {
       const xs = r.cells.map(cellScore).filter((x) => x != null);
       v = xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
     } else {
@@ -267,6 +276,10 @@ export function levelScores(cls, evals, source = 'mean') {
   }
   return out;
 }
+
+const compKey = (n) => String(n || '').trim().toLowerCase();
+/** 3.3 · Compétences des évaluations (noms uniques, dans l'ordre), pour « Niveau d'après ». */
+export const competenceNames = (evals) => [...new Map(evals.flatMap((e) => e.model?.competences || []).filter((c) => c.name).map((c) => [compKey(c.name), c.name.trim()])).values()];
 
 /** Élèves sans résultat : placés au milieu du classement (valeur médiane des autres, ou 0,5 s'il n'y en a aucun). */
 export function fillScores(ids, scores) {

@@ -34,3 +34,15 @@ export const resultAt = (stage, date) => ({ stage, vma: vmaOf(stage), dist: PLAN
 /** Allure : mètres à parcourir en `sec` secondes à `pct` % de la VMA (arrondi à 5 m). */
 export const allure = (vma, pct, sec) => Math.round((vma / 3.6) * (pct / 100) * sec / 5) * 5;
 export const fmtKmh = (v) => String(v).replace('.', ',');
+/**
+ * 3.3 · Repère des plots sur le tour de terrain : un plot tous les ~16,7 m (180 m → 11 plots tous les 16,4 m).
+ * Alors 1 plot passé par minute ≈ 1 km/h : les élèves suivent leur allure en comptant les plots.
+ */
+export function plotsOf(lap) {
+  const n = Math.max(4, Math.round(lap / (1000 / 60)));
+  return { n, gap: lap / n };
+}
+/** Plots passés par minute à une vitesse (km/h), au demi-plot près. */
+export const plotsPerMin = (kmh, lap) => Math.round(((kmh * 1000) / 60 / plotsOf(lap).gap) * 2) / 2;
+/** « 8 plots et demi », « 9 plots » */
+export const plotsText = (x) => `${Math.floor(x)} plot${Math.floor(x) > 1 ? 's' : ''}${x % 1 ? ' et demi' : ''}`;

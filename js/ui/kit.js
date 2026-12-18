@@ -36,13 +36,19 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 let lock = null, wanted = false, asked = false;
 async function acquire() {
   if (lock || !wanted || !navigator.wakeLock || document.visibilityState !== 'visible') return;
-  try { lock = await navigator.wakeLock.request('screen'); lock.addEventListener?.('release', () => { lock = null; }); } catch { /* sans importance */ }
+  try { lock = await navigator.wakeLock.request('screen'); awakeChip(true); lock.addEventListener?.('release', () => { lock = null; awakeChip(false); }); } catch { /* sans importance */ }
+}
+/** 3.3 · Petit témoin gris discret en bas à gauche : l'écran est maintenu allumé. */
+function awakeChip(on) {
+  let el = document.querySelector('.awakechip');
+  if (on && !el) document.body.append(el = h('div', { class: 'awakechip', title: 'Écran maintenu allumé', 'aria-label': 'Écran maintenu allumé' }, icon('sun', 16)));
+  el?.classList.toggle('on', on);
 }
 export function keepAwake(on = true) {
   if (on) asked = true;
   wanted = on;
   if (on) acquire();
-  else { try { lock?.release?.(); } catch { /* */ } lock = null; }
+  else { try { lock?.release?.(); } catch { /* */ } lock = null; awakeChip(false); }
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') acquire(); });
 // À chaque rendu, l'écran redemande l'écran allumé s'il en a besoin (un chrono qui tourne) ; sinon on le relâche.

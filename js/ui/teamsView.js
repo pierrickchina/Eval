@@ -14,7 +14,7 @@ import { activitiesOf, activityEvals, touchTool, evTitle } from '../logic/activi
 import {
   VEST_COLORS, vestOf, DEFAULT_ROLES, newSet, addTeam, addClub, removeTeam, removeClub, teamsOnly, teamColorId, teamLabel,
   studentsOf, syncStudents, unplaced, moveStudent, setStatus, statusOf, toggleRole, visibleRole, toggleLock, duplicateSet, rotateRoles,
-  generate, levelScores, constraintText, copyIntoEvaluation, teamOfStudent, roleColor, setBasketClubs, BASKET_ROLES, teamsToClubs, clubsToTeams,
+  generate, levelScores, competenceNames, constraintText, copyIntoEvaluation, teamOfStudent, roleColor, setBasketClubs, BASKET_ROLES, teamsToClubs, clubsToTeams,
   kindOf, kindLabel, GROUP_KINDS, convertSet,
 } from '../logic/teams.js';
 import { printNode } from './printView.js';
@@ -392,7 +392,8 @@ function generateDialog(r, ctx, set, students, apply, undoableFn) {
       h('p', { class: 'muted small', style: { margin: 0 } }, 'Un seul des deux suffit. Avec les deux, le nombre d\'équipes prime et les tailles s\'équilibrent au plus près.')],
     st.mode === 'balanced' || st.mode === 'levels' || st.mode === 'tutor' ? h('label', { class: 'field' }, 'Niveau d\'après',
       h('select', { onChange: (e) => { st.source = e.target.value; } }, h('option', { value: 'mean', selected: st.source === 'mean' }, 'La moyenne des évaluations'),
-        evals.map((ev) => h('option', { value: ev.id, selected: st.source === ev.id }, `Évaluation : ${ev.title || ev.model.name} (${fmtDate(ev.date)})`)))) : null,
+        evals.map((ev) => h('option', { value: ev.id, selected: st.source === ev.id }, `Évaluation : ${ev.title || ev.model.name} (${fmtDate(ev.date)})`)),
+        competenceNames(evals).length ? h('optgroup', { label: 'Une compétence' }, competenceNames(evals).map((n) => h('option', { value: `comp:${n}`, selected: st.source === `comp:${n}` }, n))) : null)) : null,
     st.mode !== 'tutor' && hasGender(students) ? h('div', { class: 'field' }, 'Mixité', kSeg(MIX, st.mix, (k) => { st.mix = k; paint(); }, 'wrap')) : null,
     h('p', { class: 'muted small' }, 'Les élèves absents ou inaptes ne sont pas placés ; les élèves verrouillés gardent leur place.')].flat(Infinity).filter(Boolean));
   paint();

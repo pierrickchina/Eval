@@ -25,3 +25,15 @@ export const clk = {
   /** Décompte de `total` ms : s'arrête pile à zéro. Vrai au moment où le temps est atteint. */
   ended(c, total, t) { if (c.startedAt && clk.ms(c, t) >= total) { c.base = total; c.startedAt = null; return true; } return false; },
 };
+
+/** 3.3 · Seuils proportionnels à la durée : orange à 15 min ou au quart (le plus court), rouge à 5 min ou au dixième. */
+export const warnAt = (duration) => Math.min(15 * 60000, duration * 0.25);
+export const alertAt = (duration) => Math.min(5 * 60000, duration * 0.1);
+/** Minuteur jusqu'à une heure (« 10:42 ») : durée = heure visée − maintenant ; null si l'heure est passée. */
+export function untilMs(hhmm, t = Date.now()) {
+  const [H, M] = String(hhmm || '').split(':').map((x) => parseInt(x, 10));
+  if (!Number.isFinite(H) || !Number.isFinite(M)) return null;
+  const d = new Date(t); d.setHours(H, M, 0, 0);
+  const ms = d.getTime() - t;
+  return ms > 0 ? ms : null;
+}

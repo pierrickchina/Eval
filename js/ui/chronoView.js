@@ -2,11 +2,12 @@
 // Utilisable seul (onglet Outils) ou comme raccourci dans une activité : même écran dans les deux cas.
 // Préréglage (2.0) : les durées rapides proposées et le pas du bouton « + min ».
 import { registerView, render } from '../app.js';
-import { h, btn, icon, iconBtn, openDialog } from './dom.js';
+import { h, btn, icon, iconBtn, openDialog, toast } from './dom.js';
 import { uid } from '../util.js';
 import { buzz } from './foundations.js';
 import { floatSet, floatClear } from './floatTimer.js';
 import { registerPreset, presetOrDefault } from './presets.js';
+import { warnAt, alertAt, untilMs } from '../logic/clock.js';
 import { clk, clockText, setText, heartbeat, keepAwake, toolScreen, toolMenu, stepper, optRow, settingsDialog, presetSave, block } from './kit.js';
 
 export { clockText } from './kit.js'; // compatibilité (anciens imports)
@@ -17,15 +18,20 @@ const C = { panels: [], display: false };
 export const elapsed = (p, t = Date.now()) => clk.ms(p, t);
 export const remaining = (p, t = Date.now()) => p.duration - elapsed(p, t);
 
-/** État visuel d'un panneau : 'idle' | 'run' | 'warn' (≤ 10 s, orange) | 'done' (zéro, rouge qui clignote). */
+/** État visuel d'un panneau : 'idle' | 'run' | 'warn' (orange) | 'alert' (rouge fixe) | 'done' (zéro, rouge qui clignote). */
 export function panelState(p, t = Date.now()) {
   if (p.mode === 'timer') {
     const r = remaining(p, t);
     if (r <= 0) return 'done';
-    if (r <= 10000 && (clk.on(p) || elapsed(p, t) > 0)) return 'warn';
+    if (clk.on(p) || elapsed(p, t) > 0) {
+      if (r <= alertAt(p.duration)) return 'alert';
+      if (r <= warnAt(p.duration)) return 'warn';
+    }
   }
   return clk.on(p) ? 'run' : 'idle';
 }
+/** « 10 h 42 » */
+export const hhmmText = (ms) => { const d = new Date(ms); return `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`; };
 const newPanel = (mode, ms = 0) => { const n = C.panels.length + 1; return { id: uid(), name: mode === 'timer' ? `Minuteur ${n}` : `Chrono ${n}`, mode, duration: ms, ...clk.make() }; };
 const start = (p, t = Date.now()) => { if (!(p.mode === 'timer' && remaining(p, t) <= 0)) clk.start(p, t); };
 const add = (mode, ms, dlg) => { C.panels.push(newPanel(mode, ms)); dlg?.close(); render(); };
@@ -37,7 +43,7 @@ function tick() {
     if (!p) continue;
     setText(el.querySelector('.cdigits'), p.mode === 'timer' ? clockText(remaining(p, t), false) : clockText(elapsed(p, t)));
     const st = panelState(p, t);
-    if (el.dataset.st !== st) { if (st === 'done' && (el.dataset.st === 'run' || el.dataset.st === 'warn')) buzz('end'); el.dataset.st = st; el.className = `cpanel ${st}`; }
+    if (el.dataset.st !== st) { if (st === 'done' && ['run', 'warn', 'alert'].includes(el.dataset.st)) buzz('end'); el.dataset.st = st; el.className = `cpanel ${st}`; }
   }
 }
 
@@ -45,7 +51,7 @@ function tick() {
 function addDialog() {
   if (C.panels.length >= MAX) return;
   const P = presetOrDefault('chrono');
-  let mm = '', ss = '';
+  let mm = '', ss = '', until = '';
   const dlg = openDialog({
     title: 'Ajouter un panneau',
     body: [
@@ -55,7 +61,14 @@ function addDialog() {
       h('div', { class: 'row wrap', style: { alignItems: 'flex-end' } },
         h('label', { class: 'field', style: { width: '110px' } }, 'Minutes', h('input', { type: 'number', inputmode: 'numeric', min: 0, max: 600, placeholder: '0', onInput: (e) => { mm = e.target.value; } })),
         h('label', { class: 'field', style: { width: '110px' } }, 'Secondes', h('input', { type: 'number', inputmode: 'numeric', min: 0, max: 59, placeholder: '0', onInput: (e) => { ss = e.target.value; } })),
-        btn('Minuteur de cette durée', { onClick: () => { const s = (parseInt(mm, 10) || 0) * 60 + (parseInt(ss, 10) || 0); if (s > 0) add('timer', s * 1000, dlg); } }))],
+        btn('Minuteur de cette durée', { onClick: () => { const s = (parseInt(mm, 10) || 0) * 60 + (parseInt(ss, 10) || 0); if (s > 0) add('timer', s * 1000, dlg); } })),
+      h('div', { class: 'row wrap', style: { alignItems: 'flex-end' } },
+        h('label', { class: 'field', style: { width: '140px' } }, 'Jusqu\'à', h('input', { type: 'time', 'aria-label': 'Heure de fin', onInput: (e) => { until = e.target.value; } })),
+        btn('Minuteur jusqu\'à cette heure', { onClick: () => {
+          const ms = untilMs(until);
+          if (!ms) { toast(until ? 'Cette heure est déjà passée.' : 'Choisissez l\'heure de fin.'); return; }
+          const p = newPanel('timer', ms); C.panels.push(p); start(p); dlg.close(); render(); // l'heure de fin est fixe : il démarre tout de suite
+        } }))],
     actions: [{ label: 'Annuler' }],
   });
 }
@@ -74,7 +87,7 @@ function panelEl(p, plus) {
     btn('Zéro', { icon: 'reset', cls: 'bigbtn', onClick: () => { clk.reset(p); render(); } }),
     iconBtn('trash', 'Supprimer ce panneau', () => { C.panels = C.panels.filter((x) => x.id !== p.id); render(); }, 'boxed'));
   return h('section', { class: `cpanel ${st}`, 'data-pid': p.id, 'data-st': st },
-    h('button', { type: 'button', class: 'cname', onClick: () => renameDialog(p), 'aria-label': `Renommer ${p.name}` }, p.name, h('span', { class: 'cmode' }, p.mode === 'timer' ? ` · minuteur ${clockText(p.duration)}` : ' · chronomètre')),
+    h('button', { type: 'button', class: 'cname', onClick: () => renameDialog(p), 'aria-label': `Renommer ${p.name}` }, p.name, h('span', { class: 'cmode' }, p.mode === 'timer' ? (clk.on(p) && remaining(p) > 0 ? ` · fin à ${hhmmText(Date.now() + remaining(p))}` : ` · minuteur ${clockText(p.duration)}`) : ' · chronomètre')),
     h('div', { class: 'cdigits' }, p.mode === 'timer' ? clockText(remaining(p), false) : clockText(elapsed(p))),
     C.display ? null : ctrl);
 }

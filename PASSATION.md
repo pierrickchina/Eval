@@ -126,7 +126,7 @@ Tout ce qui suit est en ligne et couvert par les tests automatiques (sauf mentio
 - Coaching et fiche Stratégie : reprises **à l'identique** de ses documents (termes, couleurs, symboles).
 - Mises à jour : « Rechercher une mise à jour » + numéro de version gardés ; test guidé retiré.
 
-**Refusé par l'enseignant (ne pas reproposer)** : séance du jour automatique selon l'emploi du temps ; appréciations générées à partir des niveaux ; musique hors connexion ; inventaire général du matériel (seul celui des raquettes existe) ; échauffement guidé ; relevés jeux athlétiques ; outil cross ; bouton Partager pour les équipes AS ; mode « tablette prêtée » ; copie entre classes ; projection ; intégrer ses séquences dans l'appli (il les importe lui-même).
+**Refusé par l'enseignant (ne pas reproposer)** : séance du jour automatique selon l'emploi du temps ; appréciations générées à partir des niveaux ; musique hors connexion ; inventaire général du matériel (seul celui des raquettes existe) ; échauffement guidé ; relevés jeux athlétiques ; outil cross ; bouton Partager pour les équipes AS ; mode « tablette prêtée » ; copie entre classes ; projection sur la tablette (sur ordinateur, autorisée depuis la 3.3 : Tournoi et Interclasses) ; intégrer ses séquences dans l'appli (il les importe lui-même).
 
 ---
 
@@ -208,6 +208,11 @@ Tout ce qui suit est en ligne et couvert par les tests automatiques (sauf mentio
 ### 5.0 undecies Fait en 3.2.1 (ses retours du 17/12)
 - Correction sans lignes qui bougent ; chrono MD visible en portrait ; réglages du Tournoi aérés ; rotation équilibrée (test automatique) ; nombre d'équipes libre en classe / AS ; textes des outils ; plus de « Nouveau ».
 - **Rappel de sa remarque** : ne jamais ajouter d'écran ou de réglage qui ne respecte pas la charte (aéré, comme les autres outils).
+
+### 5.0 duodecies Fait en 3.3 (lots 1 et 2 de l'audit du corpus, GO du 18/12) — à vérifier par lui
+- Chronomètre (jusqu'à, fin à, alertes proportionnelles, témoin écran allumé), Kivaou parcours proposé, Équipes par compétence, plots VMA, note progressive du Défi, import OPUS, passes, poules par niveau, simulation, vidéoprojecteur (ordinateur).
+- Interclasses : les poules sont fixes (Frisbee / Disque, Filles / Garçons) : « poules par niveau » ne s'y applique pas ; passes et simulation oui.
+- **Lot 3 à discuter** : cartes de tirs basket et hand, Tour du monde (TT, bad, boxe ; jamais le mot « handicap »), Défis Ultimate 6e. **Lot 4 ensuite** : Acrosport (photos du DNB libres de droits, 10 exigences modifiables dans la séquence).
 
 ### 5.0 ter Pour la suite
 - Réglages modifiables en cours pour les outils qui ne l'ont pas encore (vérifier outil par outil).

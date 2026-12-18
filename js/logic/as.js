@@ -99,9 +99,20 @@ export function asPresence(cls, sid) {
 }
 
 // ---------- Import du tableau des inscriptions (export .xlsx / .csv du tableur) ----------
-const yes = (v) => /^(true|vrai|oui|x|1|✓)$/i.test(String(v || '').trim());
-/** rows : lignes du tableur (1re = titres). Garde prénom + initiale, classe, catégorie, activité, droit à l'image, diplômes.
- *  Ignore téléphone, date de naissance, paiement, liste de diffusion, maillots. */
+const yes = (v) => /^(true|vrai|oui|o|x|1|✓)$/i.test(String(v || '').trim()); // « O » : export OPUS (3.3)
+/** 3.3 · Activités écrites « Cross country, Futsal, Handball » (OPUS) → activités de l'AS ; le cross est ignoré. */
+const ACT_MAP = [[/futsal/, 'Futsal'], [/hand/, 'Handball'], [/tennis de table|ping/, 'Tennis de table'], [/boxe/, 'Boxe'], [/yoga/, 'Yoga'], [/multi/, 'Multi-sport']];
+export function activitiesFrom(text) {
+  const raw = String(text || '').trim();
+  const list = [...new Set(raw.split(/[,;/]/).map((x) => ACT_MAP.find(([re]) => re.test(norm(x)))?.[1]).filter(Boolean))];
+  const coll = list.filter((x) => x === 'Futsal' || x === 'Handball'), other = list.filter((x) => !coll.includes(x));
+  if (coll.length) return { main: 'Sport collectif', sec: [...coll, ...other] };
+  if (list.length) return { main: list[0], sec: list.slice(1) };
+  return { main: /cross/i.test(raw) ? '' : raw, sec: [] }; // activité inconnue : gardée telle quelle (comme avant)
+}
+/** rows : lignes du tableur (1re = titres). Garde prénom + initiale, classe, catégorie, activité, droit à l'image, diplômes, numéro de licence.
+ *  Ignore téléphone, date de naissance, courriel, adresse, photo, parents, santé ou handicap, paiement, liste de diffusion, maillots.
+ *  3.3 : lit aussi l'export des licenciés d'OPUS (classe vide → niveau « 4ème », droit à l'image « O », plusieurs activités). */
 /** 2.9 : fausse ligne (titre recopié, exemple « Prénom Nom ») : ni ajoutée à l'import, ni comptée. */
 export const isPlaceholder = (s) => /^(pr[ée]nom|nom|[ée]l[èe]ve|exemple|x+)$/i.test(String(s.first || '').trim()) || /^(nom|n)$/i.test(String(s.nom || '').trim());
 export function parseInscriptions(rows) {
@@ -109,19 +120,19 @@ export function parseInscriptions(rows) {
   if (hi < 0) throw new Error('Colonnes « Nom » et « Prénom » introuvables : choisissez l\'onglet des inscriptions.');
   const H = rows[hi].map((c) => norm(c));
   const col = (re) => H.findIndex((x) => re.test(x));
-  const iN = col(/^nom$/), iP = col(/^prenom/), iC = col(/^classe/), iCat = col(/^categorie/), iA = col(/^activite/), iImg = col(/droit.*image/), iD = col(/diplome|qualification|role/);
+  const iN = col(/^nom$/), iP = col(/^prenom/), iC = col(/^classe/), iCat = col(/^categorie/), iA = col(/^activite/), iImg = col(/droit.*image/), iD = col(/diplome|qualification|role/), iLic = col(/licence/), iLvl = col(/^niveau.*classe/);
   const out = [];
   for (const r of rows.slice(hi + 1)) {
     const first = String(r[iP] || '').trim(), nom = String(r[iN] || '').trim();
     if (!first || !nom || isPlaceholder({ first, nom })) continue; // 2.9 : lignes d'en-tête répétées ou d'exemple
     const cat = String(r[iCat] || '').trim().toUpperCase();
     const gender = /^[BM]F$/.test(cat) ? 'F' : /^[BM]G$/.test(cat) ? 'G' : undefined;
-    const act = String(r[iA] || '').trim();
-    const coll = /futsal|hand/i.test(act);
-    const classe = String(r[iC] || '').trim() || (/adulte/i.test(cat) ? 'Adulte' : '');
-    const st = { first, initial: nom[0].toUpperCase(), classe, ...(gender ? { gender } : {}),
-      main: coll ? 'Sport collectif' : act || '', sec: coll ? [/futsal/i.test(act) ? 'Futsal' : 'Handball'] : [],
-      image: iImg >= 0 ? yes(r[iImg]) : true, diplomes: iD >= 0 ? String(r[iD] || '').trim() : '' };
+    const lvl = gradeOf(iLvl >= 0 ? r[iLvl] : '');
+    const classe = String(r[iC] || '').trim() || (/adulte/i.test(cat) ? 'Adulte' : '') || (lvl ? `${lvl}e` : '');
+    const lic = iLic >= 0 ? String(r[iLic] || '').trim() : '';
+    const st = { first, initial: nom[0].toUpperCase(), classe, ...(gender ? { gender } : {}), ...activitiesFrom(r[iA]),
+      image: iImg >= 0 ? yes(r[iImg]) : true, diplomes: iD >= 0 ? String(r[iD] || '').trim() : '', ...(lic ? { licence: lic } : {}),
+      ...(!String(r[iC] || '').trim() && lvl ? { fromLevel: true } : {}) };
     // catégorie écrite dans le tableau, gardée seulement si elle contredit la classe
     const c0 = /^B/.test(cat) ? 'B' : /^M/.test(cat) ? 'M' : /ADULTE/.test(cat) ? 'A' : null;
     if (c0 && c0 !== catOf(st)) st.cat = c0;
@@ -137,9 +148,11 @@ export function mergeInscriptions(cls, list) {
   let added = 0, updated = 0;
   for (const x of list) {
     const s = have.get(key(x));
-    if (s) { Object.assign(s, { classe: x.classe || s.classe, gender: x.gender || s.gender, main: x.main || s.main, image: x.image, diplomes: x.diplomes || s.diplomes });
-      if (!(s.sec || []).length) s.sec = x.sec; if (x.cat) s.cat = x.cat; updated++; }
-    else { cls.students.push({ id: uid(), active: true, ...x }); added++; }
+    const { fromLevel, ...y } = x; // niveau seul (« 4e ») : ne remplace jamais une classe déjà connue (« 4B »)
+    if (s) { Object.assign(s, { classe: fromLevel ? s.classe || y.classe : y.classe || s.classe, gender: y.gender || s.gender, main: y.main || s.main, image: y.image, diplomes: y.diplomes || s.diplomes, licence: y.licence || s.licence });
+      if (!s.licence) delete s.licence;
+      if (!(s.sec || []).length) s.sec = y.sec; if (y.cat) s.cat = y.cat; updated++; }
+    else { cls.students.push({ id: uid(), active: true, ...y }); added++; }
   }
   cls.students.sort((a, b) => collator.compare(a.first, b.first));
   return { added, updated };

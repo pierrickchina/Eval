@@ -721,7 +721,7 @@ html[data-gym="1"] .tn-board[data-st="run"] .clk, html[data-gym="1"] .cpanel.run
 html[data-gym="1"] .bxclock, html[data-gym="1"] .ctdigits, html[data-gym="1"] .vmbig, html[data-gym="1"] .tn-score { color: #fff; }
 html[data-gym="1"] .rarrows { color: #c8ccd6; }
 html[data-gym="1"] .bxdial.run .rarrows { color: #5cc8ec; }
-html[data-gym="1"] .cpanel:not(.warn):not(.done) { background: #1f232a; border-color: #8c7a2e; }
+html[data-gym="1"] .cpanel:not(.warn):not(.done):not(.alert) { background: #1f232a; border-color: #8c7a2e; }
 html[data-gym="1"] .muted { color: var(--muted); }
 html[data-theme="dark"] .tooltile .tact { background: color-mix(in srgb, var(--tc) 40%, var(--panel)); color: var(--ink); }
 /* Police très lisible (DejaVu Sans, embarquée : fonctionne hors connexion) */
@@ -743,7 +743,7 @@ html[data-theme="dark"] .tcard header { background: color-mix(in srgb, var(--v, 
 .warnbg { background: #fff7e0; color: #2f3440; }
 .warnrow, .cpanel, .schip.st-dispense, .schip .sb, .selfdone, .selfname.done { color: #2f3440; }
 html[data-theme="dark"] .warnbg, html[data-theme="dark"] .warnrow { background: #3b3626; color: var(--ink); }
-html[data-theme="dark"] .cpanel:not(.warn):not(.done) { background: #3a3626; border-color: #6b5f2e; color: var(--ink); }
+html[data-theme="dark"] .cpanel:not(.warn):not(.done):not(.alert) { background: #3a3626; border-color: #6b5f2e; color: var(--ink); }
 html[data-theme="dark"] .cpanel.run { background: #2f3d31; border-color: #4f7a52; }
 html[data-theme="dark"] .schip.st-dispense { background: #2b3540; color: var(--ink); }
 html[data-theme="dark"] .backupchip.warn { filter: saturate(.8); }
@@ -2798,3 +2798,35 @@ html[data-space="class"] body { background: var(--bg); }
 .tn-setup .tn-more > summary { padding: 4px 0; }
 .tn-setup .tn-more[open] > summary { margin-bottom: 6px; }
 .tn-setup .tn-src .ctrow { border-top: 0; padding: 4px 0; }
+
+/* ===== 3.3 ===== */
+/* Chronomètre : rouge fixe avant la fin (seuil proportionnel), la fin clignote toujours */
+.cpanel.alert, .floattimer.alert { background: #e5484d; border-color: #b52a2e; color: #fff; }
+.tdmc[data-st="alert"] { background: #e5484d; color: #fff; }
+/* Témoin discret « écran maintenu allumé » */
+.awakechip { position: fixed; left: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 55; color: #9aa0aa; opacity: 0; pointer-events: none; transition: opacity .3s; display: flex; }
+.awakechip.on { opacity: .75; }
+/* Tournoi : passes réussies / ratées, sous le score, à place fixe */
+.tn-pass { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'pc pc' 'ok ko'; align-items: center; gap: 2px 4px; padding: 0 6px 6px; }
+.tn-pass .ok { grid-area: ok; } .tn-pass .ko { grid-area: ko; }
+.tn-pass button { min-height: 40px; border-radius: 12px; border: 2px solid rgba(0,0,0,.15); background: var(--panel); color: var(--ink); font: inherit; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; min-width: 0; padding: 0 4px; white-space: nowrap; overflow: hidden; }
+.tn-pass button.ok { color: #1f6b3a; } .tn-pass button.ko { color: #a3302f; }
+.tn-pass .pc { grid-area: pc; font-size: var(--t-petit); text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
+/* Tournoi : niveau d'une équipe pour faire les poules (étoiles) */
+.tn-stars { min-height: 40px; min-width: 64px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: #d69a00; font: inherit; letter-spacing: 1px; cursor: pointer; flex: none; }
+.tn-stars i { font-style: normal; color: var(--line); }
+/* Scores simulés : gris italique, reconnaissables */
+.mrow .mv.sim, .rs-score.sim, b.sim, .tn-corr tr.sim input { font-style: italic; color: #9aa0aa !important; font-weight: 500; }
+/* Fenêtre du vidéoprojecteur (ordinateur) : rien à toucher, lisible de loin */
+body.proj .floattimers, body.proj .awakechip, body.proj #toasts { display: none !important; }
+.projscreen { height: 100vh; display: flex; flex-direction: column; padding: 1.2vw 1.6vw; gap: 1vw; background: var(--bg); pointer-events: none; overflow: hidden; }
+.projhead { display: flex; justify-content: space-between; align-items: baseline; gap: 2vw; }
+.projhead h1 { margin: 0; font-size: 2.6vw; }
+.projhead span { font-size: 1.6vw; color: var(--muted); }
+.projgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1.4vw; }
+.projgrid > section { min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+.projscreen .tn-qui { padding: 0; font-size: 1.4vw; }
+.projscreen .tn-quicol > header { font-size: 1.8vw; }
+.projscreen .tn-quicol > header .clk { font-size: 3.6vw; }
+.projscreen .ranktab { font-size: 1.3vw; width: 100%; }
+.projscreen .icsponsor { display: none; }

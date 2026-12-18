@@ -146,6 +146,7 @@ function tnTabs(r, ctx) {
 registerView('tournoi', (r) => {
   const ctx = ctxFor(r);
   if (!ctx) { queueMicrotask(() => go('home')); return h('div'); }
+  if (r.proj) { const t = ctx.list().find((x) => x.id === r.tid); return t ? projView(r, ctx, TN.normalize(t)) : h('div', { class: 'projscreen' }, h('h1', null, 'Tournoi introuvable')); }
   if (r.setup && K.setup) return setupView(r, ctx);
   if (r.scope !== 'ic') INST.openToday(r, 'tid', ctx.list());
   if (r.tid) { const t = ctx.list().find((x) => x.id === r.tid); if (t) return playView(r, ctx, TN.normalize(t)); }
@@ -234,7 +235,7 @@ function setPools(S, ctx, n) {
   S.poolsN = n;
   const P = POOL_IDS.slice(0, n);
   const list = useSet(S, ctx) ? S.rows.filter((x) => x.include) : S.teams;
-  list.forEach((x, i) => { x.pool = P[i % n]; });
+  if (S.levels && n > 1) TN.levelPools(list, P); else list.forEach((x, i) => { x.pool = P[i % n]; }); // 3.3 : en serpentin d'après les étoiles
   if (!useSet(S, ctx)) for (const p of P) { const k = S.teams.filter((x) => x.pool === p).length; if (k < 2) S.teams.push(...defaultTeams(2 - k, p, S.teams)); }
   if (S.finals !== 'none' && !TN.finalsFor(n).includes(S.finals)) S.finals = 'none';
   TN.colorNames(list);
@@ -270,6 +271,9 @@ function setupView(r, ctx) {
   const pickColor = (tm, list) => (e) => popMenu(e.currentTarget, VEST_COLORS.map((c) => ({ label: `${c.id === tm.color ? '✓ ' : ''}${c.label}`, active: c.id === tm.color, onClick: () => { tm.color = c.id; TN.colorNames(list); re(); } })));
   const colorBtn = (tm, list) => h('button', { type: 'button', class: 'vestbtn', 'aria-label': `Couleur du chasuble de ${tm.name}`, style: { background: vestOf(tm.color).hex }, onClick: pickColor(tm, list) });
   const poolSeg = (x, list) => (S.poolsN > 1 ? seg(P.map((p) => [p, p]), x.pool, (k) => { x.pool = k; TN.colorNames(list); re(); }, 'sm') : null);
+  // 3.3 : niveau de l'équipe (1 à 3 étoiles), seulement si « Tenir compte du niveau » est coché ; les poules se refont en serpentin
+  const starBtn = (x) => (S.levels && S.poolsN > 1 ? h('button', { type: 'button', class: 'tn-stars', 'aria-label': `Niveau de ${x.name} : ${x.stars || 2} sur 3`,
+    onClick: () => { x.stars = ((x.stars || 2) % 3) + 1; setPools(S, ctx, S.poolsN); re(); } }, '★'.repeat(x.stars || 2), h('i', null, '★'.repeat(3 - (x.stars || 2)))) : null);
 
   // --- équipes ---
   const freePool = (p) => {
@@ -287,7 +291,7 @@ function setupView(r, ctx) {
       kStepper(`Nombre d'équipes${S.poolsN > 1 ? ` de la poule ${p}` : ''}`, list.length, setCount, { min: 2, max: 12 })),
       h('div', { class: 'tn-teamgrid' }, list.map((tm) => h('div', { class: 'listrow' }, colorBtn(tm, S.teams),
         h('input', { type: 'text', value: tm.name, style: { flex: 1, minWidth: 0 }, 'aria-label': `Nom de l'équipe ${tm.name}`, onChange: (e) => { const v = e.target.value.trim(); tm.name = v; tm.auto = !v; TN.colorNames(S.teams); re(); } }),
-        poolSeg(tm, S.teams),
+        starBtn(tm), poolSeg(tm, S.teams),
         list.length > 2 ? iconBtn('trash', `Retirer ${tm.name}`, () => { S.teams.splice(S.teams.indexOf(tm), 1); TN.colorNames(S.teams); re(); }, 'sm') : null))));
   };
   const sets = ctx.kind === 'act' ? ctx.act.equipes?.sets || [] : [];
@@ -303,7 +307,7 @@ function setupView(r, ctx) {
       h('div', { class: 'tn-teamgrid acts' }, S.rows.map((x) => h('div', { class: `listrow ${x.include ? '' : 'off'}` },
         h('input', { type: 'checkbox', checked: x.include, class: 'bigchk', 'aria-label': `Inclure ${x.name}`, onChange: (e) => { x.include = e.target.checked; re(); } }),
         colorBtn(x, S.rows), h('b', { class: 'grow ell' }, x.name), h('span', { class: 'muted small' }, `${x.members.length} él.`),
-        x.include ? poolSeg(x, S.rows) : null))),
+        x.include ? [starBtn(x), poolSeg(x, S.rows)] : null))),
       S.poolsN > 1 ? h('div', { class: 'row wrap', style: { gap: '8px', marginTop: '8px' } }, S.pools.slice(0, S.poolsN).map((p) => h('label', { class: 'row', style: { gap: '6px' } }, h('span', { class: `icchip sm side-${p.id}` }, p.id),
         h('input', { type: 'text', value: p.name, placeholder: `Poule ${p.id}`, style: { width: '150px' }, 'aria-label': `Nom de la poule ${p.id}`, onChange: (e) => { p.name = e.target.value; re(); } })))) : null);
   };
@@ -336,6 +340,8 @@ function setupView(r, ctx) {
     optRow('Arbitrage', seg([['team', 'Une équipe libre'], ['none', 'Sans arbitre']], S.refs, (k) => set('refs', k), 'wrap')),
     optRow('Points de tournoi', h('div', { class: 'row wrap' }, [['w', 'V'], ['d', 'N'], ['l', 'D']].map(([k, l]) => h('span', { class: 'row', style: { gap: '4px' } }, h('b', null, l), kStepper(`Points ${l}`, S.pts[k], (v) => { S.pts[k] = v; re(); }, { min: 0, max: 20 }))))),
     checkRow('Indicateur « Changement : » sur le chrono', S.change.on, (v) => { S.change.on = v; re(); }),
+    S.board !== 'suivi' ? checkRow('Compter les passes réussies / ratées (sans effet sur le classement)', !!S.passes, (v) => { S.passes = v; re(); }) : null,
+    S.poolsN > 1 ? checkRow('Tenir compte du niveau pour faire les poules (étoiles)', !!S.levels, (v) => { S.levels = v; setPools(S, ctx, S.poolsN); re(); }) : null,
     S.change.on ? optRow('Moment du changement', h('select', { 'aria-label': 'Moment du changement', onChange: (e) => { S.change.mode = e.target.value; re(); } }, [['mid', 'À la moitié'], ['thirds', 'Au tiers et aux deux tiers'], ['custom', 'À des temps choisis']].map(([k, l]) => h('option', { value: k, selected: S.change.mode === k }, l))),
       S.change.mode === 'custom' ? h('input', { type: 'text', placeholder: '1:30, 3:00', value: S.change.custom, style: { width: '120px' }, 'aria-label': 'Temps écoulés des changements', onChange: (e) => { S.change.custom = e.target.value; re(); } }) : null) : null);
   const preview = valid ? h('div', { class: 'panel tn-preview' }, h('h3', null, 'Aperçu du déroulé'),
@@ -344,7 +350,7 @@ function setupView(r, ctx) {
   const create = () => {
     if (!valid) return toast('Chaque poule doit avoir de 2 à 12 équipes.');
     const t = TN.newTournament({ name: S.name.trim() || TN.defaultName(S.date), date: S.date, teams: teams.map((x) => JSON.parse(JSON.stringify(x))), pools: setupPools(S),
-      settings: Object.fromEntries(TN.SETTING_KEYS.map((k) => [k, JSON.parse(JSON.stringify(S[k]))])), scope: ctx.kind,
+      settings: Object.fromEntries(TN.SETTING_KEYS.filter((k) => S[k] !== undefined).map((k) => [k, JSON.parse(JSON.stringify(S[k]))])), scope: ctx.kind,
       ctx: ctx.kind === 'act' ? { classId: ctx.cls.id, actId: ctx.act.id, setId: useSet(S, ctx) ? S.setId : null } : {}, seed: S.seed });
     ctx.add(t); persist(ctx, t);
     K.setup = null;
@@ -408,7 +414,10 @@ function playView(r, ctx, t) {
     { label: 'Imprimer l’ordre des matchs (A4 élèves)', onClick: () => printOrder(t, ic ? ctx.rec.ic.name : t.name) },
     { label: 'Imprimer calendrier et classement', onClick: () => printTournoi(t) },
     ic ? { label: 'Exporter (tableur)', onClick: () => shareXlsx(ctx.rec.ic.name, interclassesSheets(ctx.rec)) } : null,
-    ic ? null : { label: 'Renommer…', onClick: () => renameDialog(ctx, t) }],
+    ic ? null : { label: 'Renommer…', onClick: () => renameDialog(ctx, t) },
+    t.simBtn ? { label: '🎲 Simuler les scores des matchs à jouer', onClick: () => apply(() => toast(`${TN.simulate(t)} scores simulés (en gris italique).`)) } : null,
+    t.matches.some((m) => m.sim) ? { label: 'Effacer les scores simulés', onClick: () => apply(() => toast(`${TN.clearSim(t)} scores simulés effacés.`)) } : null,
+    projItem(r, t)],
   settings: () => liveSettings(ctx, t),
   preset: ic ? null : { tool: 'tournoi', value: () => { const { sport: _s, ...p } = TN.settingsOf(t); return p; } },
   help: ic ? 'interclasses' : 'tournoi' });
@@ -480,7 +489,17 @@ function teamBox(t, m, sd) {
   const id = sd === 'a' ? m.a : m.b, v = vest(t, id);
   return h('div', { class: `tn-team ${v.id === 'sans' ? 'novest' : ''}`, style: { '--v': v.hex, '--vi': v.ink } },
     h('div', { class: 'tn-tname' }, h('span', { class: 'vdot' }), h('span', null, nameOf(t, id))),
-    h('div', { class: 'tn-score fit' }, sd === 'a' ? m.sa : m.sb));
+    h('div', { class: 'tn-score fit' }, sd === 'a' ? m.sa : m.sb),
+    t.passes ? passRow(t, m, sd) : null);
+}
+/** 3.3 · Passes : ✓ et ✗ à place fixe sous le score, avec le pourcentage du match. */
+function passRow(t, m, sd) {
+  const p = TN.matchPasses(m, sd);
+  const tap = (ok) => () => { TN.addPass(m, sd, ok); buzz('tap'); render(); persist(K.ctx, t); };
+  return h('div', { class: 'tn-pass' },
+    h('button', { type: 'button', class: 'ok', 'aria-label': `Passe réussie ${nameOf(t, sd === 'a' ? m.a : m.b)}`, onClick: tap(true) }, '✓ ', h('b', null, String(p.ok))),
+    h('span', { class: 'pc' }, p.pct == null ? 'Passes' : `Passes ${p.pct} %`),
+    h('button', { type: 'button', class: 'ko', 'aria-label': `Passe ratée ${nameOf(t, sd === 'a' ? m.a : m.b)}`, onClick: tap(false) }, '✗ ', h('b', null, String(p.ko))));
 }
 function ptsBox(t, m, sd, save) {
   const id = sd === 'a' ? m.a : m.b, v = vest(t, id);
@@ -555,7 +574,7 @@ function scoreCard(ctx, t, m) {
   const known = m.a && m.b;
   return h('button', { type: 'button', class: `rscard big ${m.done ? 'done' : 'next'}`, 'data-mid': m.id, onClick: () => (known ? resultDialog(ctx, t, m) : toast('Ce match sera complété dès que possible.')) },
     h('span', { class: 'rs-top' }, h('b', null, courtLab(t, m)), poolChip(t, m.pool), m.ref ? refPill(t, m.ref, 'sm') : null),
-    known ? h('span', { class: 'rs-mid' }, h('span', { class: 'rs-side a' }, teamChip(t, m.a)), h('b', { class: 'rs-score' }, m.done ? `${m.sa} – ${m.sb}` : '–'), h('span', { class: 'rs-side b' }, teamChip(t, m.b)))
+    known ? h('span', { class: 'rs-mid' }, h('span', { class: 'rs-side a' }, teamChip(t, m.a)), h('b', { class: `rs-score ${m.sim ? 'sim' : ''}` }, m.done ? `${m.sa} – ${m.sb}` : '–'), h('span', { class: 'rs-side b' }, teamChip(t, m.b)))
       : h('span', { class: 'rs-mid muted' }, fromText(t, m)),
     h('em', null, m.done ? 'Corriger' : 'Noter le résultat'));
 }
@@ -603,7 +622,7 @@ function mrow(ctx, t, m, isCur, compact = false) {
     h('span', { class: 'mn', title: matchTitle(t, m) }, shortLab(t, m)),
     courtsOf(t).length > 1 ? h('span', { class: 'mc' }, `T${m.court + 1}`) : null, compact ? null : poolChip(t, m.pool),
     known ? [h('span', { class: 'mt a', title: nameOf(t, m.a) }, h('span', null, tinyName(t, m.a)), dot(vest(t, m.a).hex)),
-      h('span', { class: 'mv' }, shown ? `${m.sa}–${m.sb}` : '–'),
+      h('span', { class: `mv ${m.sim ? 'sim' : ''}` }, shown ? `${m.sa}–${m.sb}` : '–'),
       h('span', { class: 'mt b', title: nameOf(t, m.b) }, dot(vest(t, m.b).hex), h('span', null, tinyName(t, m.b)))]
       : h('span', { class: 'mt muted' }, `${matchTitle(t, m)} : ${fromText(t, m)}`),
     h('span', { class: 'mr' }, m.ref ? refPill(t, m.ref) : known ? '—' : ''));
@@ -640,18 +659,20 @@ function quiNode(t) {
 // ---------- Classement ----------
 
 function rankTable(t, rows) {
-  return h('table', { class: 'edit ranktab' }, h('thead', null, h('tr', null, ['#', 'Équipe', 'J', 'V', 'N', 'D', '+', '−', 'Diff', 'Pts'].map((x) => h('th', null, x)))),
+  const ps = t.matches.some((m) => m.pass); // 3.3 : passes réussies, pour information
+  return h('table', { class: 'edit ranktab' }, h('thead', null, h('tr', null, ['#', 'Équipe', 'J', 'V', 'N', 'D', '+', '−', 'Diff', 'Pts', ps ? 'Passes' : null].filter(Boolean).map((x) => h('th', null, x)))),
     h('tbody', null, rows.map((x) => h('tr', { class: x.out ? 'off' : '' }, h('td', null, x.out ? '–' : x.rank), h('td', null, dot(vest(t, x.id).hex), nameOf(t, x.id), x.out ? h('small', { class: 'muted' }, ' (retirée)') : null),
-      [x.played, x.w, x.d, x.l, x.pf, x.pa, x.diff > 0 ? `+${x.diff}` : x.diff].map((v) => h('td', null, v)), h('td', null, h('b', null, x.pts))))));
+      [x.played, x.w, x.d, x.l, x.pf, x.pa, x.diff > 0 ? `+${x.diff}` : x.diff].map((v) => h('td', null, v)), h('td', null, h('b', null, x.pts)),
+      ps ? h('td', { class: 'muted' }, (({ pct }) => (pct == null ? '–' : `${pct} %`))(TN.teamPasses(t, x.id))) : null))));
 }
 function rankNode(t) {
   const fin = t.matches.filter((m) => m.phase !== 'poule');
   const pools = t.pools.map((p) => h('section', { class: `panel ${multi(t) ? `tn-rpool side-${p.id}` : ''}` }, h('h3', null, multi(t) ? p.name || `Poule ${p.id}` : 'Classement de la poule'), rankTable(t, TN.standings(t, { pool: p.id }))));
   const finals = fin.length ? h('section', { class: 'panel' }, h('h3', null, 'Phase finale'), fin.sort((a, b) => a.slot - b.slot).map((m) => h('div', { class: 'listrow' },
     h('b', { style: { minWidth: '150px' } }, matchTitle(t, m)), poolChip(t, m.pool),
-    m.a ? h('span', { class: 'grow' }, teamChip(t, m.a), m.done ? h('b', null, ` ${m.sa} – ${m.sb} `) : ' contre ', teamChip(t, m.b)) : h('span', { class: 'grow muted' }, fromText(t, m))))) : null;
+    m.a ? h('span', { class: 'grow' }, teamChip(t, m.a), m.done ? h('b', { class: m.sim ? 'sim' : '' }, ` ${m.sa} – ${m.sb} `) : ' contre ', teamChip(t, m.b)) : h('span', { class: 'grow muted' }, fromText(t, m))))) : null;
   const overall = TN.globalFinals(t) ? h('section', { class: 'panel' }, h('h3', null, 'Classement général'), rankTable(t, TN.finalStandings(t))) : null;
-  return h('div', { class: 'tn-ranks' }, overall, pools, finals, h('p', { class: 'muted small' }, 'Égalité : points de tournoi, puis différence, points marqués, résultat entre les équipes. En phase finale, une égalité donne la victoire à l\'équipe la mieux classée en poule.'));
+  return h('div', { class: 'tn-ranks' }, overall, pools, finals, h('p', { class: 'muted small' }, 'Égalité : points de tournoi, puis différence, points marqués, résultat entre les équipes. En phase finale, une égalité donne la victoire à l\'équipe la mieux classée en poule.', t.matches.some((m) => m.pass) ? ' Passes réussies : pour information, sans effet sur le classement.' : '', t.matches.some((m) => m.sim) ? ' Scores en gris italique : simulés (⋮ › Effacer les scores simulés).' : ''));
 }
 
 // ---------- Correction (après la séance, ou en cours) ----------
@@ -663,7 +684,7 @@ function correctNode(ctx, t) {
   if (CK.pool !== 'all') list = list.filter((m) => m.pool === CK.pool);
   if (CK.team) list = list.filter((m) => [m.a, m.b, m.ref].includes(CK.team));
   const num = (m, k) => h('input', { type: 'number', inputmode: 'numeric', min: 0, value: m[k], class: 'tn-cnum', 'aria-label': 'Score', disabled: !m.a || !m.b,
-    onChange: (e) => { m[k] = Math.max(0, parseInt(e.target.value, 10) || 0); m.log = []; if (!m.done) { m.done = true; m.doneAt = Date.now(); } save(); } });
+    onChange: (e) => { m[k] = Math.max(0, parseInt(e.target.value, 10) || 0); m.log = []; delete m.sim; if (!m.done) { m.done = true; m.doneAt = Date.now(); } save(); } });
   const refSel = (m) => h('select', { 'aria-label': 'Arbitre', onChange: (e) => { m.ref = e.target.value || null; save(); } }, h('option', { value: '' }, '—'),
     t.teams.filter((x) => !x.out && x.id !== m.a && x.id !== m.b).map((x) => h('option', { value: x.id, selected: x.id === m.ref }, x.name)));
   const slots = TN.roundsOf(t);
@@ -674,7 +695,7 @@ function correctNode(ctx, t) {
     btn('Ajuster la suite…', { icon: 'reset', onClick: () => adjustDialog(ctx, t) }), btn('Réglages…', { onClick: () => liveSettings(ctx, t) }));
   const table = h('div', { style: { overflowX: 'auto' } }, h('table', { class: 'edit tn-corr' },
     h('thead', null, h('tr', null, ['Ronde', 'N°', multi(t) ? 'Poule' : null, 'Équipe', 'Score', '', 'Équipe', 'Arbitre', 'Joué'].filter((x) => x !== null).map((x) => h('th', null, x)))),
-    h('tbody', null, list.map((m) => h('tr', { class: m.done ? '' : 'todo' },
+    h('tbody', null, list.map((m) => h('tr', { class: `${m.done ? '' : 'todo'} ${m.sim ? 'sim' : ''}` },
       h('td', null, String(slots.indexOf(m.slot) + 1)), h('td', null, shortLab(t, m)), multi(t) ? h('td', null, poolChip(t, m.pool) || '—') : null,
       h('td', { class: 'r' }, m.a ? teamChip(t, m.a) : h('span', { class: 'muted' }, fromText(t, m))), h('td', null, num(m, 'sa')), h('td', null, num(m, 'sb')),
       h('td', null, m.b ? teamChip(t, m.b) : ''), h('td', null, m.a ? refSel(m) : ''),
@@ -708,7 +729,7 @@ function resultDialog(ctx, t, m) {
       btn('Échanger avec un autre match…', { cls: 'small', onClick: () => { dlg.close(); swapDialog(ctx, t, m); } }), btn('Changer l\'arbitre…', { cls: 'small', onClick: () => { dlg.close(); refDialog(ctx, t, m); } })) : null],
   actions: [{ label: 'Annuler' },
     m.done ? { label: 'Remettre à jouer', onClick: () => { m.done = false; m.sa = 0; m.sb = 0; delete m.doneAt; finish(); } } : null,
-    { label: m.done ? 'Corriger' : 'Valider le résultat', primary: true, onClick: () => { m.sa = sa; m.sb = sb; m.log = []; if (!m.done) { m.done = true; m.doneAt = Date.now(); } finish(); } }].filter(Boolean) });
+    { label: m.done ? 'Corriger' : 'Valider le résultat', primary: true, onClick: () => { m.sa = sa; m.sb = sb; m.log = []; delete m.sim; if (!m.done) { m.done = true; m.doneAt = Date.now(); } finish(); } }].filter(Boolean) });
 }
 function matchMenu(ctx, t, m, anchor = null) {
   const items = [{ label: 'Noter ou corriger le résultat…', onClick: () => resultDialog(ctx, t, m) }];
@@ -764,7 +785,7 @@ function adjustDialog(ctx, t) {
 /** Réglages modifiés en cours : durée, mi-temps, changement, chrono, table de marque, points (sponsor pour un interclasse). */
 function liveSettings(ctx, t) {
   const ic = ctx.kind === 'ic';
-  settingsDialog({ title: ic ? 'Réglages de l\'interclasse' : 'Réglages du tournoi', value: { halves: t.halves || 1, halfMin: t.halfMin, changeover: t.changeover || 2, board: t.board || 'table', clock: t.clock || 'common', pts: { ...t.pts }, change: !!t.change?.on, sponsor: ic ? ctx.rec.ic.sponsorPts ?? 1 : 0 },
+  settingsDialog({ title: ic ? 'Réglages de l\'interclasse' : 'Réglages du tournoi', value: { halves: t.halves || 1, halfMin: t.halfMin, changeover: t.changeover || 2, board: t.board || 'table', clock: t.clock || 'common', pts: { ...t.pts }, change: !!t.change?.on, passes: !!t.passes, simBtn: !!t.simBtn, sponsor: ic ? ctx.rec.ic.sponsorPts ?? 1 : 0 },
     edit: (S, repaint) => { const set = (k) => (v) => { S[k] = v; repaint(); };
       return [block('Matchs', [
         optRow('Mi-temps', seg([[1, 'Une'], [2, 'Deux']], S.halves, set('halves'))),
@@ -773,17 +794,43 @@ function liveSettings(ctx, t) {
         optRow('Chrono', seg([['common', 'Commun à tous les terrains'], ['court', 'Un par terrain']], S.clock, set('clock'), 'wrap')),
         optRow('Table de marque', seg([['table', 'Sur la tablette'], ['suivi', 'Sans (résultats seulement)']], S.board, set('board'), 'wrap')),
         checkRow('Indicateur « Changement : » sur le chrono', S.change, (v) => { S.change = v; }),
+        S.board !== 'suivi' ? checkRow('Compter les passes réussies / ratées (sans effet sur le classement)', S.passes, (v) => { S.passes = v; repaint(); }) : null,
+        checkRow('Bouton 🎲 pour simuler des scores (essai avant la séance)', S.simBtn, (v) => { S.simBtn = v; repaint(); }),
       ]), block('Points', [h('div', { class: 'row wrap' }, [['w', 'Victoire'], ['d', 'Nul'], ['l', 'Défaite']].map(([k, l]) => h('span', { class: 'row', style: { gap: '4px' } }, h('b', null, l),
         kStepper(`Points ${l}`, S.pts[k], (v) => { S.pts[k] = v; repaint(); }, { min: 0, max: 10 })))),
       ic ? optRow('Bonus sponsor', kStepper('Bonus sponsor', S.sponsor, set('sponsor'), { min: 0, max: 10, unit: ' pt' })) : null,
       h('p', { class: 'muted small' }, 'Les matchs déjà joués et le chrono en cours sont gardés. Équipes, terrains et temps restant : ⋮ › Ajuster la suite.')])]; },
     onSave: (S) => {
       if (S.clock !== t.clock) t.live = {};
-      Object.assign(t, { halves: S.halves, halfMin: S.halfMin, changeover: S.changeover, board: S.board, clock: S.clock, pts: { ...S.pts }, change: { ...(t.change || {}), on: S.change } });
+      Object.assign(t, { halves: S.halves, halfMin: S.halfMin, changeover: S.changeover, board: S.board, clock: S.clock, pts: { ...S.pts }, change: { ...(t.change || {}), on: S.change }, passes: S.passes, simBtn: S.simBtn });
       for (const p of t.pools) delete p.halfMin;
       if (ic) IC.applySettings(ctx.rec, { ...IC.settingsOfRec(ctx.rec), halfMin: S.halfMin, board: S.board, clock: S.clock, w: S.pts.w, d: S.pts.d, l: S.pts.l, sponsor: S.sponsor });
       persist(ctx, t); toast('Réglages appliqués.');
     } });
+}
+
+// ---------- 3.3 · Vidéoprojecteur (ordinateur seulement) ----------
+
+/** Seulement sur un ordinateur (souris, grand écran) : jamais proposé sur la tablette ni le téléphone. */
+const projOk = () => matchMedia('(pointer: fine)').matches && innerWidth >= 1024;
+function projItem(r, t) {
+  if (!projOk()) return null;
+  return { label: 'Vidéoprojecteur : ouvrir l\'affichage (Qui joue où, classement)', onClick: () => {
+    const { tab: _t, from: _f, ...p } = r;
+    window.open(`${location.pathname}?proj=${encodeURIComponent(JSON.stringify({ ...p, name: 'tournoi', proj: 1 }))}`, `peps-proj-${t.id}`, 'popup,width=1280,height=720');
+    toast('Glissez la nouvelle fenêtre sur l\'écran du vidéoprojecteur, puis plein écran (F11). Elle suit ce qui est saisi sur cet ordinateur.', { ms: 9000 });
+  } };
+}
+/** Fenêtre du vidéoprojecteur : aucun bouton ; Qui joue où (avec le chrono) et le classement, mis à jour tout seuls. */
+function projView(r, ctx, t) {
+  K.active = t; K.ctx = ctx;
+  heartbeat(tick, 500); keepAwake();
+  const ic = r.scope === 'ic';
+  const played = t.matches.filter((m) => m.done).length;
+  return h('div', { class: `projscreen ${ic ? 'interclasses' : ''}` },
+    h('header', { class: 'projhead' }, h('h1', null, ic ? ctx.rec.ic.name : t.name), h('span', null, `${played} / ${t.matches.length} matchs joués`)),
+    h('div', { class: 'projgrid' }, h('section', { class: 'projqui' }, quiNode(t)),
+      h('section', { class: 'projrank' }, ic ? icRankNode(ctx.rec, () => {}) : rankNode(t))));
 }
 
 // ---------- Impression ----------

@@ -219,6 +219,19 @@
 - **tournoiView.js** : `S.src` ('free' / 'set') et `useSet(S, ctx)` ; en classe sans composition, nombre d'équipes au choix. Réglages : CSS `.tn-setup .ctrow` (lignes séparées). Barre de ronde `.tn-roundbar` en flex, collante, chrono jamais coupé.
 - **md.js** : `MD_SPORTS[k].short` (TT, Bad…) pour les titres et le choix du sport. Textes `hint` des outils raccourcis ; carnet.js : plus de « Nouveau / Nouvelle ».
 
+## 3 duodevicies. Ajouts de la 3.3 (lots 1 et 2 de l'audit)
+- **logic/clock.js** : `warnAt`, `alertAt` (seuils proportionnels), `untilMs('10:42')`. **chronoView.js** : état `alert` (rouge fixe) dans `panelState`, `hhmmText`, « Jusqu'à » dans `addDialog`. CSS `.cpanel.alert`, `.floattimer.alert`, `.tdmc[data-st=alert]`.
+- **kit.js** : `awakeChip(on)` (témoin `.awakechip`, icône `sun` de dom.js) quand le Wake Lock est tenu.
+- **kivaou.js** : `suggestCourse(K, s, form, sids)` ; `groupDialog` : `st.manual` (choix à la main), `pickCourse` relancé quand les élèves changent.
+- **teams.js** : source `comp:<nom>` dans `levelScores`, `competenceNames(evals)` ; teamsView : optgroup « Une compétence ».
+- **vma.js** : `plotsOf(lap)`, `plotsPerMin(kmh, lap)`, `plotsText` ; vmaView : colonne et `plotsNote()`.
+- **scoring.js** : `baremeNote(bareme, pct, smooth)` ; Défi : `S.smooth`.
+- **as.js** : `activitiesFrom(text)`, colonnes `licence` et « Niveau Classe » (`fromLevel` : ne remplace jamais une classe connue), `yes()` accepte « O » ; asView : champ « N° de licence ».
+- **tournament.js** : `addPass`, `matchPasses`, `teamPasses` (`m.pass = {a:[ok,ko], b:[ok,ko]}`, annulable par `undoPoint` via `m.log {s, p}`), `simulate` / `clearSim` (`m.sim`), `levelPools` (serpentin d'après `team.stars`) ; SETTING_KEYS + `passes`, `simBtn`, `levels`.
+- **tournoiView.js** : `passRow`, `starBtn`, colonne Passes de `rankTable`, classe `sim` (gris italique), `projItem` / `projView` (route `proj`).
+- **main.js** : fenêtre vidéoprojecteur `?proj=<route JSON>` : `startProjection` (repo en lecture seule, BroadcastChannel « peps-proj » qui reçoit chaque enregistrement classes / freetools de la fenêtre principale). Proposé seulement si `(pointer: fine)` et largeur ≥ 1024.
+- Tests : `tests/v33.test.mjs`, `tests/e2e33.mjs` ; e2e31 : le parcours proposé remplace « même parcours que le groupe précédent ».
+
 ## 4. Outils (v2.0)
 - **Pour toutes les activités** : Évaluation, Chronomètre, Équipes, Tournoi, Interclasses, Rotation d'ateliers, Certificat de rôle.
   - Interclasses : outil libre, classes A–E (+), deux tournois (Frisbee / Disque ou Filles / Garçons, non nominatifs), cartes orange et violet, sponsor d'un toucher.
@@ -251,5 +264,5 @@
   - appréciations proposées à partir des niveaux ;
   - musique hors connexion (il utilise Spotify) ;
   - inventaire général du matériel (seul celui des raquettes existe, demandé en 2.4), échauffement guidé, relevés jeux athlétiques, outil cross (il n'en fait pas au collège), bouton Partager pour les équipes AS ;
-  - mode « tablette prêtée », copie entre classes, projection ; intégrer ses séquences dans l'appli (il les importe lui-même) ;
+  - mode « tablette prêtée », copie entre classes, projection sur la tablette (ordinateur : autorisée en 3.3 pour Tournoi et Interclasses) ; intégrer ses séquences dans l'appli (il les importe lui-même) ;
   - séparation « sur le moment / en amont » des réglages (il préfère : préréglage + personnalisation sur la page de l'outil).

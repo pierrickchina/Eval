@@ -105,7 +105,8 @@ function studentDialog(cls, s, isNew = false) {
     h('div', { class: 'row wrap' },
       h('label', { class: 'field', style: { flex: 1 } }, 'Prénom', h('input', { type: 'text', value: S.first, onChange: (e) => { S.first = e.target.value.trim() || S.first; } })),
       h('label', { class: 'field' }, 'Initiale du nom', h('input', { type: 'text', maxlength: 2, value: S.initial || '', style: { width: '80px' }, onChange: (e) => { S.initial = e.target.value.trim().slice(0, 1).toUpperCase(); } })),
-      h('label', { class: 'field' }, 'Classe', h('input', { type: 'text', value: S.classe || '', placeholder: '4A', style: { width: '90px' }, onChange: (e) => { S.classe = e.target.value.trim(); paint(); } }))),
+      h('label', { class: 'field' }, 'Classe', h('input', { type: 'text', value: S.classe || '', placeholder: '4A', style: { width: '90px' }, onChange: (e) => { S.classe = e.target.value.trim(); paint(); } })),
+      h('label', { class: 'field' }, 'N° de licence', h('input', { type: 'text', value: S.licence || '', inputmode: 'numeric', style: { width: '150px' }, onChange: (e) => { S.licence = e.target.value.trim() || undefined; } }))),
     h('div', { class: 'row wrap' },
       h('div', { class: 'field' }, 'Genre', seg([['G', GENDERS.G?.label || 'Garçon'], ['F', GENDERS.F?.label || 'Fille'], ['A', GENDERS.A?.label || 'Autre']], S.gender, (k) => { S.gender = k; paint(); }, 'sm')),
       h('div', { class: 'field' }, `Catégorie (${AS.catCode({ ...S, cat: null }) || 'selon la classe'})`, seg([['', 'Selon la classe'], ['B', 'Benjamin'], ['M', 'Minime'], ['A', 'Adulte']], S.cat || '', (k) => { S.cat = k || undefined; paint(); }, 'sm'))),
@@ -128,7 +129,7 @@ function studentDialog(cls, s, isNew = false) {
   paint();
   openDialog({ title: isNew ? 'Nouvel inscrit' : studentLabel(s), wide: true, body: box, actions: [
     { label: 'Retirer de l\'AS', danger: true, onClick: async () => { s.active = false; await save(cls); render(); toast(`${studentLabel(s)} retiré(e) de l'AS.`, { action: 'Annuler', ms: 8000, onAction: async () => { s.active = true; await save(cls); render(); } }); } },
-    { label: 'Annuler' }, { label: 'Enregistrer', primary: true, onClick: async () => { AS.fixCollectif(S); Object.assign(s, S); if (!S.cat) delete s.cat; await save(cls); render(); } }] });
+    { label: 'Annuler' }, { label: 'Enregistrer', primary: true, onClick: async () => { AS.fixCollectif(S); Object.assign(s, S); if (!S.cat) delete s.cat; if (!S.licence) delete s.licence; await save(cls); render(); } }] });
 }
 
 async function importInscriptions(cls) {
@@ -142,7 +143,7 @@ async function importInscriptions(cls) {
   let list = null, lastErr = null;
   for (const sh of sheets) { try { list = AS.parseInscriptions(sh.rows); break; } catch (e) { lastErr = e; } }
   if (!list) { toast(lastErr?.message || 'Aucun inscrit trouvé.'); return; }
-  if (!(await confirmDialog(`${list.length} inscrits trouvés. Seuls le prénom, l'initiale du nom, la classe, la catégorie, l'activité, le droit à l'image et les diplômes sont gardés (ni téléphone, ni date de naissance, ni paiement). Les inscrits déjà présents sont mis à jour.`, 'Importer'))) return;
+  if (!(await confirmDialog(`${list.length} inscrits trouvés. Seuls le prénom, l'initiale du nom, la classe (ou le niveau), la catégorie, les activités, le droit à l'image, les diplômes et le numéro de licence sont gardés (ni téléphone, ni date de naissance, ni courriel, ni adresse, ni photo, ni santé). Fichier des licenciés d'OPUS accepté. Les inscrits déjà présents sont mis à jour.`, 'Importer'))) return;
   const { added, updated } = AS.mergeInscriptions(cls, list);
   await save(cls); render();
   toast(`Inscriptions : ${added} ajouté(s), ${updated} mis à jour.`);
