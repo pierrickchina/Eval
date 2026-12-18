@@ -73,3 +73,24 @@ test('Acrosport : difficulté, pénalités et degrés proposés', () => {
   assert.equal(AC.parseDur('95 s'), 95);
   assert.deepEqual(AC.targetComps({ model: { competences: [{ id: 'x', name: 'Gymnaste / Acrobate' }, { id: 'y', name: 'Chorégraphe' }, { id: 'z', name: 'Gymnaste en groupe' }] } }), { gym: 'x', choreo: 'y' });
 });
+
+test('3.6 · Acrosport : joker, figures liées, flèches, thème / musique / durée demandés', () => {
+  const g = AC.newGroup('G', ['a', 'b', 'c', 'd']);
+  const f1 = AC.addFigure(g, 'DH1'), f2 = AC.addFigure(g, 'DR1'), f3 = AC.addFigure(g, 'QH1');
+  assert.equal(AC.cycleMember(f1, 'a'), 'fait'); assert.equal(AC.cycleMember(f2, 'a'), 'fait');
+  assert.deepEqual(AC.linkConflicts(g), [], 'pas liées : pas de conflit');
+  f1.link = true; f1.after = 'Roue';
+  assert.deepEqual(AC.linkConflicts(g), [{ sid: 'a', a: 0, b: 1 }]);
+  assert.equal(AC.cycleMember(f2, 'a'), 'jok'); assert.deepEqual(AC.linkConflicts(g), [], 'joker permis');
+  assert.equal(AC.cycleMember(f2, 'a'), null); assert.deepEqual(f2.jok, []);
+  assert.ok(AC.moveFigure(g, 1, 1)); assert.deepEqual(g.figures.map((x) => x.code), ['DH1', 'QH1', 'DR1']);
+  assert.equal(g.figures[0].link, true, 'la chaîne reste entre les places 1 et 2'); assert.ok(!AC.moveFigure(g, 2, 1));
+  void f3;
+  const A = AC.acroOf({});
+  AC.setAsk(A, 'theme', false); assert.equal(A.rules.find((r) => r.id === 'theme').on, true);
+  AC.setAsk(A, 'music', false); assert.equal(A.rules.find((r) => r.id === 'theme').on, false);
+  AC.setAsk(A, 'duration', false); assert.equal(A.rules.find((r) => r.id === 'duree').on, false);
+  AC.setAsk(A, 'music', true); g.music = '';
+  const th = AC.checkRules(A.rules, g, () => null, (x) => x, A.ask).find((x) => x.rule.id === 'theme');
+  assert.equal(th.ok, false); assert.equal(th.detail, 'Manque : musique');
+});

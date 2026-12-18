@@ -1,9 +1,8 @@
-// 3.4 — Lot 3 : Carte de tirs, Tour du monde, Défis Ultimate 6e (logique pure).
+// 3.4 — Lot 3 : Carte de tirs, Tour du monde (logique pure).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../js/logic/tirs.js';
 import * as TM from '../js/logic/tour.js';
-import * as U6 from '../js/logic/ult6.js';
 import { toolsForActivity, toolFits } from '../js/logic/activities.js';
 
 test('Tirs : zones du basket et du hand, bilan par tireur et par zone', () => {
@@ -40,36 +39,10 @@ test('Tour du monde : points à marquer 1 → max, couleur, annuler, correction,
   assert.deepEqual(TM.ranking(s).map((x) => [x.sid, x.rank]), [['a', 1], ['c', 2], ['b', 3]]);
 });
 
-test('Défis Ultimate 6e : niveau suivant, défi conseillé, dernière fiche, validation', () => {
-  assert.equal(U6.nextLvl(1, 7), 2);
-  assert.equal(U6.nextLvl(1, 5), 1);
-  assert.equal(U6.nextLvl(0, 2), 0);
-  assert.equal(U6.nextLvl(3, 9), 3);
-  assert.equal(U6.suggestDefi(0, 4), 0); // niveau 0 non réussi → Défi 1
-  assert.equal(U6.suggestDefi(0, 8), 1); // niveau 0 réussi → Défi 2
-  assert.equal(U6.suggestDefi(2, 8), 3); // niveaux 2 et 3 réussis → Défi 4
-  const act = { name: 'Ultimate' };
-  const U = U6.ultOf(act);
-  const s1 = U6.newSession('2026-12-01'), s2 = U6.newSession('2026-12-08');
-  U.sessions.push(s1, s2);
-  s1.fiches.a = { ...U6.blankFiche(U, 'a'), p1: 8 };          // temps 1 réussi au niveau 0 → niveau 1
-  assert.equal(U6.l2Of(s1.fiches.a), 1);
-  s1.fiches.a.p2 = 7;                                          // temps 2 réussi au niveau 1 → niveau 2
-  assert.equal(U6.proposedOf(s1.fiches.a), 2);
-  assert.equal(U6.levelOf(U, 'a'), 0);                         // rien ne change sans validation
-  U.levels.a = 2;
-  s2.fiches.a = U6.blankFiche(U, 'a');
-  assert.equal(s2.fiches.a.l1, 2);
-  assert.equal(U6.lastFiche(U, 'a').s, s1);                    // fiche vide ignorée
-  s2.fiches.a.p1 = 3;
-  assert.equal(U6.lastFiche(U, 'a').s, s2);
-  assert.equal(U6.proposedOf(s2.fiches.a), 1);
-});
-
 test('Lot 3 : outils proposés selon l\'activité', () => {
   assert.ok(toolsForActivity('Basket-ball').includes('tirs'));
   assert.ok(toolsForActivity('Handball').includes('tirs'));
-  assert.ok(toolsForActivity('Ultimate').includes('ult6'));
+  assert.ok(!toolsForActivity('Ultimate').includes('ult6'), 'Défis Ultimate 6e retirés (3.6)');
   for (const a of ['Tennis de table', 'Badminton', 'Boxe française']) assert.ok(toolsForActivity(a).includes('tour'), a);
   assert.ok(!toolFits('tirs', 'Badminton'));
   assert.ok(toolFits('tour', 'Badminton'));

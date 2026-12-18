@@ -414,10 +414,8 @@ function playView(r, ctx, t) {
     { label: 'Imprimer l’ordre des matchs (A4 élèves)', onClick: () => printOrder(t, ic ? ctx.rec.ic.name : t.name) },
     { label: 'Imprimer calendrier et classement', onClick: () => printTournoi(t) },
     ic ? { label: 'Exporter (tableur)', onClick: () => shareXlsx(ctx.rec.ic.name, interclassesSheets(ctx.rec)) } : null,
-    ic ? null : { label: 'Renommer…', onClick: () => renameDialog(ctx, t) },
-    t.simBtn ? { label: '🎲 Simuler les scores des matchs à jouer', onClick: () => apply(() => toast(`${TN.simulate(t)} scores simulés (en gris italique).`)) } : null,
-    t.matches.some((m) => m.sim) ? { label: 'Effacer les scores simulés', onClick: () => apply(() => toast(`${TN.clearSim(t)} scores simulés effacés.`)) } : null,
     projItem(r, t)],
+  main: { label: 'Boutons de simulation', on: !!t.simBtn, toggle: () => apply(() => { t.simBtn = !t.simBtn; }) }, // 3.6
   settings: () => liveSettings(ctx, t),
   preset: ic ? null : { tool: 'tournoi', value: () => { const { sport: _s, ...p } = TN.settingsOf(t); return p; } },
   help: ic ? 'interclasses' : 'tournoi' });
@@ -431,7 +429,13 @@ function playView(r, ctx, t) {
         : tab === 'titles' ? icTitlesNode(ctx.rec, apply)
           : tab === 'correct' ? h('div', { class: 'scroll grow listpad', 'data-keep': `tco-${t.id}` }, correctNode(ctx, t))
             : playNode(ctx, t);
-  return toolScreen(r, { cls: `tplay ${ic ? 'is-ic interclasses' : ''}`, title, menu: more, tabs,
+  // 3.6 : simulation dans la barre des onglets, dès que le réglage est coché
+  const left = t.matches.some((m) => !m.done && m.a && m.b);
+  const simTools = t.simBtn ? [left ? btn('Simuler la ronde', { icon: 'shuffle', cls: 'small soft tn-sim', onClick: () => apply(() => toast(`${TN.simulate(t, Math.random, true)} scores simulés (en gris italique).`)) }) : null,
+    left ? btn('Tout simuler', { icon: 'shuffle', cls: 'small soft tn-sim', onClick: () => apply(() => toast(`${TN.simulate(t)} scores simulés (en gris italique).`)) }) : null,
+    t.matches.some((m) => m.sim) ? btn('Effacer', { icon: 'trash', cls: 'small ghost tn-sim', title: 'Effacer les scores simulés', onClick: () => apply(() => toast(`${TN.clearSim(t)} scores simulés effacés.`)) }) : null] : [];
+  return toolScreen(r, { cls: `tplay ${ic ? 'is-ic interclasses' : ''}`, title, menu: more, tabs, tools: simTools,
+    onRename: ic ? null : () => renameDialog(ctx, t),
     onBack: (leave) => { persist(ctx, t); leave(); },
     tabsNode: tnTabs(r, ctx), bar: ic ? null : INST.pinButton(r, { type: 'tournoi', iid: t.id, label: t.name, params: { tid: t.id } }),
     sub: `${TN.SPORTS[t.sport]?.label} · ${played}/${t.matches.length} matchs joués${tm.end ? ` · fin vers ${hhmm(tm.end)}` : ''}${late}`,
@@ -603,11 +607,13 @@ function rundownNode(ctx, t, { compact = false, big = false } = {}) {
     const ms = roundOf(t, s);
     const done = ms.every((m) => m.done);
     if (solo) { const row = mrow(ctx, t, ms[0], s === cur, compact); row.dataset.slot = s; rows.push(row); return; }
-    rows.push(h('div', { class: `tn-rhead ${s === cur ? 'cur' : done ? 'done' : ''}`, 'data-slot': s },
-      h('b', null, `Ronde ${i + 1}`), tm.at[s] ? h('span', null, done ? `jouée ${hhmm(tm.at[s])}` : s === cur ? 'en cours' : `vers ${hhmm(tm.at[s])}`) : null));
-    for (const m of ms) rows.push(mrow(ctx, t, m, s === cur, compact));
+    const rhead = h('div', { class: `tn-rhead ${s === cur ? 'cur' : done ? 'done' : ''}`, 'data-slot': s },
+      h('b', null, `Ronde ${i + 1}`), tm.at[s] ? h('span', null, done ? `jouée ${hhmm(tm.at[s])}` : s === cur ? 'en cours' : `vers ${hhmm(tm.at[s])}`) : null);
     const rest = big ? resting(t, s) : [];
-    if (rest.length) rows.push(h('div', { class: 'tn-rest' }, 'Au repos : ', rest.map((x) => teamChip(t, x.id))));
+    const restNode = rest.length ? h('div', { class: 'tn-rest' }, 'Au repos : ', rest.map((x) => teamChip(t, x.id))) : null;
+    // 3.6 : onglet Déroulé — une carte par ronde, les équipes dans la couleur de leur chasuble
+    if (big) rows.push(h('section', { class: `tn-rcard ${s === cur ? 'cur' : done ? 'done' : ''}`, 'data-slot': s }, rhead, ms.map((m) => mrow(ctx, t, m, s === cur, compact)), restNode));
+    else { rows.push(rhead); for (const m of ms) rows.push(mrow(ctx, t, m, s === cur, compact)); }
   });
   const head = big ? h('div', { class: 'tn-drhead' }, h('b', null, `${slots.length} rondes · ${t.matches.length} matchs`),
     tm.end ? h('span', null, `fin prévue vers ${hhmm(tm.end)}${tm.delay ? ` · ${tm.delay > 0 ? `retard ${tm.delay} min` : `avance ${-tm.delay} min`}` : ''}`) : h('span', null, 'tout est joué')) : null;
@@ -621,9 +627,9 @@ function mrow(ctx, t, m, isCur, compact = false) {
   const row = h('div', { class: `mrow ${m.done ? 'done' : ''} ${isCur && !m.done ? 'cur' : ''} ${compact && multi(t) && m.pool ? `pool side-${m.pool}` : ''}`, 'data-mid': m.id, role: 'button', tabindex: 0, onClick: () => (known ? (t.board === 'suivi' || m.done ? resultDialog(ctx, t, m) : matchMenu(ctx, t, m, row)) : toast('Ce match sera complété dès que possible.')) },
     h('span', { class: 'mn', title: matchTitle(t, m) }, shortLab(t, m)),
     courtsOf(t).length > 1 ? h('span', { class: 'mc' }, `T${m.court + 1}`) : null, compact ? null : poolChip(t, m.pool),
-    known ? [h('span', { class: 'mt a', title: nameOf(t, m.a) }, h('span', null, tinyName(t, m.a)), dot(vest(t, m.a).hex)),
+    known ? [h('span', { class: 'mt a', title: nameOf(t, m.a), style: { '--v': vest(t, m.a).hex, '--vi': vest(t, m.a).ink } }, h('span', null, tinyName(t, m.a)), dot(vest(t, m.a).hex)),
       h('span', { class: `mv ${m.sim ? 'sim' : ''}` }, shown ? `${m.sa}–${m.sb}` : '–'),
-      h('span', { class: 'mt b', title: nameOf(t, m.b) }, dot(vest(t, m.b).hex), h('span', null, tinyName(t, m.b)))]
+      h('span', { class: 'mt b', title: nameOf(t, m.b), style: { '--v': vest(t, m.b).hex, '--vi': vest(t, m.b).ink } }, dot(vest(t, m.b).hex), h('span', null, tinyName(t, m.b)))]
       : h('span', { class: 'mt muted' }, `${matchTitle(t, m)} : ${fromText(t, m)}`),
     h('span', { class: 'mr' }, m.ref ? refPill(t, m.ref) : known ? '—' : ''));
   return row;
@@ -795,7 +801,7 @@ function liveSettings(ctx, t) {
         optRow('Table de marque', seg([['table', 'Sur la tablette'], ['suivi', 'Sans (résultats seulement)']], S.board, set('board'), 'wrap')),
         checkRow('Indicateur « Changement : » sur le chrono', S.change, (v) => { S.change = v; }),
         S.board !== 'suivi' ? checkRow('Compter les passes réussies / ratées (sans effet sur le classement)', S.passes, (v) => { S.passes = v; repaint(); }) : null,
-        checkRow('Bouton 🎲 pour simuler des scores (essai avant la séance)', S.simBtn, (v) => { S.simBtn = v; repaint(); }),
+        checkRow('Boutons « Simuler la ronde » et « Tout simuler » dans la barre (essai avant la séance)', S.simBtn, (v) => { S.simBtn = v; repaint(); }),
       ]), block('Points', [h('div', { class: 'row wrap' }, [['w', 'Victoire'], ['d', 'Nul'], ['l', 'Défaite']].map(([k, l]) => h('span', { class: 'row', style: { gap: '4px' } }, h('b', null, l),
         kStepper(`Points ${l}`, S.pts[k], (v) => { S.pts[k] = v; repaint(); }, { min: 0, max: 10 })))),
       ic ? optRow('Bonus sponsor', kStepper('Bonus sponsor', S.sponsor, set('sponsor'), { min: 0, max: 10, unit: ' pt' })) : null,

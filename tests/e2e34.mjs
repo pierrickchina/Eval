@@ -28,20 +28,21 @@ const cls = () => page.evaluate((id) => window.__app.repo.get('classes', id), id
 
 // 1. Carte de tirs : réussi puis raté pour un élève, compteur, correction
 await go('tirs', A(ids.bk)); await page.waitForSelector('.newtile');
-await page.click('.newtile'); await page.waitForSelector('.tscourt');
-await page.click('.tswho button >> text=Ali Z.');
-const box = await page.locator('.tsbox .tscourt').boundingBox();
-await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.85); // sous le panier : raquette
+await page.click('.newtile'); await page.click('.tssport >> text=Hand'); await page.waitForSelector('.tscourt.hand'); await page.waitForSelector('.backdrop', { state: 'detached' }); // 3.6 : sport choisi à la création
+const box = await page.locator('.tsbox .tsfloor.a').boundingBox(); // moitié gauche (équipe A)
+await page.mouse.click(box.x + box.width * 0.2, box.y + box.height / 2); // équipe A, devant le but : 6 à 9 m
 await page.click('.tsm.ko');
-await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.15); // loin : 3 points
-assert.match(await page.locator('.tscount').innerText(), /1 \/ 2 · 50 %/);
-assert.equal(await page.locator('.tsbox .tsshot').count(), 2);
+await page.mouse.click(box.x + box.width * 0.6, box.y + box.height / 2); // équipe A, loin : 9 m et plus
+await page.mouse.click(box.x + box.width * 1.5, box.y + box.height / 2); // équipe B
+assert.match(await page.locator('.tsteambox.a').innerText(), /1 \/ 2[\s\S]*50 %/);
+assert.match(await page.locator('.tsteambox.b').innerText(), /0 \/ 1/);
+assert.equal(await page.locator('.tsbox .tsshot').count(), 3);
 await page.click('.toolbar .seg >> text=Correction'); await page.waitForSelector('.tsbilan');
 const bil = await page.locator('.tsbilan tbody tr').first().innerText();
-assert.match(bil, /Ali Z\.[\s\S]*1 \/ 2 · 50 %[\s\S]*1 \/ 1 · 100 %[\s\S]*0 \/ 1 · 0 %/);
+assert.match(bil, /Équipe A[\s\S]*1 \/ 2 · 50 %[\s\S]*1 \/ 1 · 100 %[\s\S]*0 \/ 1 · 0 %/);
 await page.click('.tsforgot .btn >> text=Ajouter');
-assert.equal(await page.locator('.tslist tbody tr').count(), 3);
-log('Carte de tirs : réussi / raté sur le terrain, compteur, bilan par zone, tir oublié');
+assert.equal(await page.locator('.tslist tbody tr').count(), 4);
+log('Carte de tirs : sport choisi, une moitié par équipe, réussi / raté, bilan par équipe et par zone, tir oublié');
 
 // 2. Tour du monde : toucher un prénom fait monter les points et la couleur
 await go('tour', A(ids.tt)); await page.waitForSelector('.newtile');
@@ -51,29 +52,15 @@ const t0 = page.locator('.tmtile').first();
 assert.equal(await t0.locator('.tmpts').innerText(), '1');
 await t0.click(); await page.locator('.tmtile').first().click();
 assert.equal(await page.locator('.tmtile').first().locator('.tmpts').innerText(), '3');
+await page.locator('.tmcell').first().locator('.tmminus').click(); // 3.6 : pastille « − 1 »
+assert.equal(await page.locator('.tmtile').first().locator('.tmpts').innerText(), '2');
+assert.equal(await page.locator('.tmcell').nth(1).locator('.tmminus').count(), 0, 'pas de pastille sans tour');
+assert.ok(await page.locator('.toolbar .tmmax .stepper').count(), 'points max sur l\'écran');
 assert.ok(!(await page.locator('main, body').innerText()).toLowerCase().includes('handicap'), 'jamais le mot');
 await page.click('.toolbar .seg >> text=Correction'); await page.waitForSelector('.tmtable');
 await page.locator('.tmtable tbody tr').first().locator('.stepper button').first().click();
-assert.equal((await cls()).activities[1].tour.sessions[0].tours[ids.first], 1);
-log('Tour du monde : 1 → 3 points en deux tours, correction des tours');
-
-// 3. Défis Ultimate 6e : consignes en grand, fiche d'observation, niveau proposé puis validé
-await go('ult6', A(ids.ul)); await page.waitForSelector('.newtile');
-await page.click('.newtile'); await page.waitForSelector('.u6card');
-await page.click('.u6pick button >> text=Niveau 2');
-assert.match(await page.locator('.u6card').innerText(), /Le défenseur intercepte ou touche le disque/);
-await page.click('.toolbar .seg >> text=Fiches'); await page.waitForSelector('.u6who');
-await page.click('.u6who >> text=Ali Z.'); await page.waitForSelector('.u6fiche');
-await page.locator('.u6ten').first().locator('button >> text=8').click();
-assert.match(await page.locator('.u6fiche').innerText(), /Vert · passe au niveau au-dessus/);
-await page.click('.dlg .btn >> text=Enregistrer');
-assert.match(await page.locator('.u6who.done').innerText(), /→ N1/);
-await page.click('.toolbar .seg >> text=Suivi'); await page.waitForSelector('.u6table');
-assert.equal((await cls()).activities[2].ult6.levels[ids.first], undefined, 'rien ne change sans validation');
-await page.click('.u6val');
-assert.equal((await cls()).activities[2].ult6.levels[ids.first], 1);
-await page.click('.toolbar .seg >> text=Correction'); await page.waitForSelector('.u6corr table');
-log('Défis Ultimate 6e : consignes, fiche, niveau proposé, validé par le professeur');
+assert.equal((await cls()).activities[1].tour.sessions[0].tours[ids.first], 0);
+log('Tour du monde : 1 → 3 points en deux tours, − 1 en un toucher, points max à l\'écran, correction des tours');
 
 assert.deepEqual(errors, [], 'aucune erreur');
 await browser.close();

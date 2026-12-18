@@ -25,6 +25,15 @@ L'installation en PWA, le mode hors connexion et la connexion Google exigent une
 
 Netlify, Cloudflare Pages ou tout hébergement statique HTTPS conviennent aussi.
 
+### Nouveautés de la version 3.6
+- **Partout** : le nom d'un tournoi ou d'un groupe d'Acrosport se change en le touchant en haut (plus de « Renommer » dans ⋮) ; le réglage le plus important d'un outil se coche directement dans ⋮ (Prénom du tireur, Boutons de simulation) ; fenêtres de réglages revues en portrait et paysage.
+- **Carte de tirs** : basket ou hand choisi à la création ; terrain entier, moitié gauche = équipe A, droite = équipe B (noms modifiables, score de tirs de chaque côté) ; panier, raquette, demi-cercles et rond central redessinés ; Correction par équipe ; icône en vrai panier.
+- **Tournoi et Interclasses** : Déroulé en cartes de ronde, équipes dans la couleur de leur chasuble ; « Simuler la ronde » et « Tout simuler » dans la barre dès que le réglage est coché.
+- **Tour du monde** : jusqu'à 10 points (une chasuble par palier), pastille « − 1 » sur chaque case, « Points max » à droite des onglets.
+- **Acrosport** : ⋮ › Réglages pour tous les groupes (thème, musique, durée demandés ou non, règle liée suivie ; règles de création dépliables) ; élèves repliables ; flèches ↑ ↓ ; deuxième toucher = joker ; entre deux figures, 🔗 (en même temps : pas le même élève, sauf joker) et + (liaison écrite, propositions) ; photos entières ; nouvelle icône.
+- **Défi de classe** : note progressive activée par défaut. **Évaluation sur téléphone** : une compétence à la fois (choisie en haut), prénoms plus étroits, cases plus hautes.
+- **Défis Ultimate 6e retirés.**
+
 ### Nouveautés de la version 3.5 (lot 4 de l'audit du corpus : Acrosport)
 - **Outil Acrosport** (carnet d'une classe), bâti sur l'évaluation Acrosport 5e et l'appli DNB de l'équipe : une carte par groupe (ou tous les groupes d'un coup depuis l'outil Équipes).
 - **Enchaînement** : 36 figures en photo (duo, trio, quatuor × horizontale, redressée, équerre, ATR × A, B, C) et 12 figures dynamiques ; sous chaque figure, on touche les élèves qui la font ; thème, musique, durée.

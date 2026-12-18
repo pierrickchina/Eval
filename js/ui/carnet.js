@@ -56,7 +56,7 @@ function foldedFrame(cls, act) {
 
 function activityFrame(cls, act, isCurrent = false) {
   const evals = app.repo.list('evaluations');
-  const { shown, hidden } = visibleTools(act.tools);
+  const { shown, hidden } = visibleTools(act.tools.filter((t) => TOOLS[t.type])); // 3.6 : un outil retiré (Défis Ultimate 6e) ne s'affiche plus
   const showAll = true; // 1.13 : activité dépliée = toutes ses cartes
   // 2.2 : Évaluation et Séquence sont dans le bandeau de l'activité, pas parmi les outils
   const tools = (showAll ? [...shown, ...hidden] : shown).filter((t) => t.type !== 'evaluation' && t.type !== 'sequence');

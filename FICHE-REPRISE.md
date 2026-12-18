@@ -241,6 +241,16 @@
 - **activities.js** : TOOLS `tirs` (#f9d3b4), `tour` (#e8d4ea), `ult6` (#c9ebe6) ; `toolsForActivity`, `TOOL_GROUPS` (« Basket et hand », « Ultimate », `tour` dans Badminton, Boxe, TT), `TOOL_ACTS`.
 - Tests : `tests/v34.test.mjs`, `tests/e2e34.mjs` ; harness : `tirs-*`, `tour-*`, `ult6-*`, `dlg-ult6-fiche`.
 
+## 3 unvicies. Ajouts de la 3.6
+- **kit.js** : `toolScreen({ onRename })` (titre touchable, classe `evedit`) ; `toolMenu({ main: { label, on, toggle } })` (réglage principal ☑/☐ au-dessus de Réglages…).
+- **tirs** : `newSession` → `teams`, `names` ; tir `side` (0 = A à gauche, 1 = B à droite), `x, y` toujours dans le demi-terrain visé ; `byTeam`, `sideOf` ; vue : `courtSvg(s, shots, onTap)` terrain entier (deux demi-terrains tournés par `matrix`), `sportDialog`, `renameTeam`.
+- **tournament.js** : `simulate(t, rng, onlyRound)` ; tournoiView : `.tn-sim` dans la barre, Déroulé `.tn-rcard` (onglet Déroulé seulement), `.mt` à `--v` / `--vi` (chasuble).
+- **tour.js** : `TOUR_DEFAULT.max` 10, `lose(s, sid)` ; vue : `.tmcell > .tmminus`, `.tmmax` (stepper dans la barre), plus de fenêtre Réglages.
+- **acro.js** : `A.ask` + `setAsk` (règles `duree`, `theme` suivies), `checkRules(…, ask)`, `LIAISONS`, figure `jok`, `link`, `after`, `cycleMember`, `moveFigure` (chaîne et liaison restent en place), `linkConflicts` ; vue : `toolSettings` (remplace la fenêtre Règles), `joinNode`, `.acmembers` (details, `K.memOpen`).
+- **evalView.js** : `V.pc`, `.evpcbar` et `.pcoff` (masqués seulement sous 600 px).
+- **Défis Ultimate 6e retirés** (ult6.js, ult6View.js, icône `disc`) ; carnet : `visibleTools(act.tools.filter((t) => TOOLS[t.type]))` cache un outil inconnu. Défi : `S.smooth !== false`.
+- harness : `dlg-set-<écran>` ouvre ⋮ › Réglages… de chaque outil ; `tirs-basket`.
+
 ## 3 vicies. Ajouts de la 3.5 (lot 4 : Acrosport)
 - **img/acro/** : les 36 photos de `Acrosport_DNB_Enchainement.html` (libres de droits, confirmé par lui), `<code>.jpg` (DH1 … QATR3), dans ASSETS.
 - **logic/acro.js** : `FIGS`, `FAM`, `EFF`, `LV`, `DYN`, `DEFAULT_RULES` (les 10 exigences, `auto` = vérifiée), `PENALTIES`, `acroOf(act)` → `act.acro = { rules, groups: [{ id, name, members, theme, music, duration, figures: [{ id, code | dyn, sids }], checks, pen, sent }] }`, `checkRules`, `participation`, `diffPoints` (barème DNB sur 6), `penTotal`, `proposeGym` (≥ 5 de, ≥ 3,5 ac, ≥ 2 ec), `proposeChoreo` (toutes ac, ≥ moitié ec), `targetComps(ev)`.

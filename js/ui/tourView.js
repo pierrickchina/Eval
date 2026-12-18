@@ -12,7 +12,7 @@ import { vestOf } from '../logic/teams.js';
 import * as TM from '../logic/tour.js';
 import { buzz } from './foundations.js';
 import { registerPreset, presetOrDefault } from './presets.js';
-import { toolScreen, toolMenu, stepper, optRow, block, settingsDialog, sessionCards, newTile } from './kit.js';
+import { toolScreen, toolMenu, stepper, optRow, block, sessionCards, newTile } from './kit.js';
 
 function ctxFor(r) {
   if (r.scope === 'act') {
@@ -44,7 +44,7 @@ registerView('tour', (r) => {
   const open = (x) => { const { name: _n, tab: _t, ...p } = r; go('tour', { ...p, iid: x.id }); };
   const add = newTile('Nouveau tour du monde', 'Chaque tour gagné : un point de plus à marquer, une autre couleur de chasuble', () => {
     const P = presetOrDefault('tour');
-    const max = c.D.sessions.at(-1)?.max || P.max || 6;
+    const max = c.D.sessions.at(-1)?.max || P.max || 10;
     let x;
     if (c.kind === 'act') x = TM.newSession(todayISO(), c.students.filter((st) => practices(c.cls, st.id)).map((st) => st.id), max);
     else { const ids = Array.from({ length: 12 }, (_, i) => `J${i + 1}`); x = TM.newSession(todayISO(), ids, max); x.names = Object.fromEntries(ids.map((id, i) => [id, `Joueur ${i + 1}`])); }
@@ -68,11 +68,12 @@ function sessionView(r, c, s, tabsNode) {
   const menu = toolMenu({ items: [
     s.log.length ? { label: `Annuler le dernier tour (${c.name(s, s.log.at(-1))})`, onClick: () => apply(() => TM.undo(s)) } : null,
     c.kind === 'act' ? { label: 'Ajouter un élève en retard…', onClick: () => addDialog(c, s, apply) } : { label: 'Ajouter un joueur', onClick: () => apply(() => { const id = `J${s.players.length + 1}`; s.players.push(id); s.names[id] = `Joueur ${s.players.length}`; }) }],
-  settings: () => settingsDialog({ title: 'Réglages · Tour du monde', value: { max: s.max }, edit: tourEdit, preset: 'tour', onSave: (v) => apply(() => { s.max = v.max; }) }),
   preset: { tool: 'tour', value: () => ({ max: s.max }) },
   danger: s.log.length ? [{ label: 'Tout remettre à zéro', danger: true, onClick: async () => { if (await confirmDialog('Remettre tous les joueurs à 1 point ?', 'Remettre à zéro')) apply(() => { s.tours = {}; s.log = []; }); } }] : [],
   help: 'tour' });
-  return toolScreen(r, { cls: 'tour', title: titleOf(s), sub: c.sub, menu, tabsNode,
+  // 3.6 : le seul réglage est sur l'écran, discret, à droite des onglets
+  const maxCtl = h('div', { class: 'tmmax' }, h('small', null, 'Points max'), stepper('Points au plus', s.max, (v) => apply(() => { s.max = v; }), { min: 2, max: TM.LEVEL_COLORS.length }));
+  return toolScreen(r, { cls: 'tour', title: titleOf(s), sub: c.sub, menu, tabsNode, tools: [maxCtl],
     tabs: [['play', 'Tours'], ['correct', 'Correction']],
     fallback: () => { const { iid: _i, tab: _t, name: _n, ...p } = r; go('tour', p); },
     body: h('div', { class: 'scroll grow listpad', 'data-keep': `tour-${tab}-${s.id}` }, tab === 'correct' ? correctNode(c, s, apply) : playNode(c, s, apply)) });
@@ -86,9 +87,10 @@ const legend = (max) => h('div', { class: 'tmlegend', 'aria-label': 'Couleurs de
 function playNode(c, s, apply) {
   const tile = (sid) => {
     const n = s.tours[sid] || 0, p = TM.pointsFor(n, s.max), v = vestOf(TM.colorFor(n, s.max));
-    return h('button', { type: 'button', class: `tmtile ${p === s.max ? 'top' : ''}`, style: { '--v': v.hex, '--vi': v.ink }, 'aria-label': `${c.name(s, sid)} gagne un tour`,
+    const minus = n ? h('button', { type: 'button', class: 'tmminus', 'aria-label': `${c.name(s, sid)} : retirer un tour`, onClick: () => apply(() => TM.lose(s, sid)) }, '− 1') : null;
+    return h('div', { class: 'tmcell' }, minus, h('button', { type: 'button', class: `tmtile ${p === s.max ? 'top' : ''}`, style: { '--v': v.hex, '--vi': v.ink }, 'aria-label': `${c.name(s, sid)} gagne un tour`,
       onClick: () => { apply(() => TM.win(s, sid)); buzz('tap'); toast(`${c.name(s, sid)} : ${ptsText(TM.pointsFor(s.tours[sid], s.max))} à marquer.`, { action: 'Annuler', ms: 5000, onAction: () => apply(() => TM.undo(s)) }); } },
-    h('span', { class: 'tmname fit' }, c.name(s, sid)), h('b', { class: 'tmpts' }, p), h('small', null, `${p > 1 ? 'points' : 'point'} · ${n} tour${n > 1 ? 's' : ''}`));
+    h('span', { class: 'tmname fit' }, c.name(s, sid)), h('b', { class: 'tmpts' }, p), h('small', null, `${p > 1 ? 'points' : 'point'} · ${n} tour${n > 1 ? 's' : ''}`)));
   };
   return h('div', { class: 'tmplay' }, legend(s.max),
     h('p', { class: 'muted small' }, 'Touchez le prénom de celui qui gagne un tour : il devra marquer un point de plus, avec la chasuble de la couleur.'),
@@ -105,7 +107,7 @@ function correctNode(c, s, apply) {
         h('td', null, stepper('Tours gagnés', tours, (n) => apply(() => TM.setTours(s, sid, n)), { min: 0, max: 99 })),
         h('td', null, h('span', { class: 'tmchip', style: { '--v': v.hex, '--vi': v.ink } }, ptsText(TM.pointsFor(tours, s.max)))),
         h('td', null, btn('', { icon: 'trash', cls: 'small ghost', title: 'Retirer ce joueur', onClick: () => { const i = s.players.indexOf(sid), t = s.tours[sid]; apply(() => { s.players.splice(i, 1); }); toast(`${c.name(s, sid)} retiré.`, { action: 'Annuler', ms: 8000, onAction: () => apply(() => { s.players.splice(i, 0, sid); s.tours[sid] = t; }) }); } }))); })))),
-  h('p', { class: 'muted small' }, 'Les places se calculent sur les tours gagnés ; changer le nombre de points maximal (⋮ › Réglages) ne change pas les tours.'));
+  h('p', { class: 'muted small' }, 'Les places se calculent sur les tours gagnés ; changer les points max (en haut à droite) ne change pas les tours.'));
 }
 
 function addDialog(c, s, apply) {
@@ -118,9 +120,9 @@ function addDialog(c, s, apply) {
 
 function tourEdit(S, repaint) {
   return [block('Points', [
-    optRow('Points au plus', stepper('Points au plus', S.max || 6, (v) => { S.max = v; repaint(); }, { min: 2, max: 10 })),
-    legend(S.max || 6),
+    optRow('Points au plus', stepper('Points au plus', S.max || 10, (v) => { S.max = v; repaint(); }, { min: 2, max: TM.LEVEL_COLORS.length })),
+    legend(S.max || 10),
     h('p', { class: 'muted small' }, 'Au départ, 1 point suffit pour gagner un tour ; chaque tour gagné en ajoute un, jusqu\'à ce nombre.'),
   ])];
 }
-registerPreset('tour', { def: () => ({ ...TM.TOUR_DEFAULT }), edit: tourEdit, summary: (p) => `1 à ${p.max || 6} points` });
+registerPreset('tour', { def: () => ({ ...TM.TOUR_DEFAULT }), edit: tourEdit, summary: (p) => `1 à ${p.max || 10} points` });

@@ -69,19 +69,17 @@ for (const [w, hgt, tag] of sizes) {
     const bd = newActivity('Badminton', ['evaluation', 'terrains', 'raquettes', 'volant'], Date.now() - 9700); c.activities.push(bd);
     const ct = newActivity('Circuit training', ['evaluation', 'circuit', 'defi'], Date.now() - 9800); c.activities.push(ct);
     // 3.4 : Carte de tirs (hand), Tour du monde (TT), Défis Ultimate 6e — données inventées
-    const ul = newActivity('Ultimate', ['evaluation', 'ult6'], Date.now() - 9900); c.activities.push(ul);
-    { const TI = await import('./js/logic/tirs.js'); const TM = await import('./js/logic/tour.js'); const U6 = await import('./js/logic/ult6.js');
-      const ts = TI.newSession('2026-12-18', 'hand'); for (let i = 0; i < 30; i++) TI.addShot(ts, ((i * 37) % 100) / 100, ((i * 53) % 70) / 100, i % 3 !== 0, c.students[i % 4].id); ts.who = c.students[0].id; hb.tirs = { sessions: [ts] }; hb.tools.push({ type: 'tirs', addedAt: 1, lastUsed: 1 });
+    { const TI = await import('./js/logic/tirs.js'); const TM = await import('./js/logic/tour.js');
+      const ts = TI.newSession('2026-12-18', 'hand'); for (let i = 0; i < 30; i++) TI.addShot(ts, ((i * 37) % 100) / 100, ((i * 53) % 70) / 100, i % 3 !== 0, c.students[i % 4].id, i % 2); ts.who = c.students[0].id; ts.names = true; ts.teams = ['Rouges', 'Bleus'];
+      const tb = TI.newSession('2026-12-11', 'basket'); for (let i = 0; i < 24; i++) TI.addShot(tb, ((i * 41) % 100) / 100, ((i * 29) % 80) / 100, i % 3 !== 0, null, i % 2); hb.tirs = { sessions: [ts, tb] }; hb.tools.push({ type: 'tirs', addedAt: 1, lastUsed: 1 });
       const tm = TM.newSession('2026-12-18', c.students.slice(0, 14).map((x) => x.id), 6); c.students.slice(0, 14).forEach((x, i) => { tm.tours[x.id] = i % 7; }); tt.tour = { sessions: [tm] }; tt.tools.push({ type: 'tour', addedAt: 1, lastUsed: 1 });
-      const U = U6.ultOf(ul); const s1 = U6.newSession('2026-12-11'), s2 = U6.newSession('2026-12-18'); U.sessions.push(s1, s2);
-      c.students.slice(0, 16).forEach((x, i) => { s1.fiches[x.id] = { ...U6.blankFiche(U, x.id), ex1: 18 + i % 10, p1: (i * 3) % 11, p2: (i * 7) % 11, pts: 20 + i * 2 }; if (i % 3) U.levels[x.id] = 1; if (i < 10) s2.fiches[x.id] = { ...U6.blankFiche(U, x.id), p1: (i * 5) % 11 }; });
-      window.__u6 = { s1: s1.id, s2: s2.id, tm: tm.id, ts: ts.id }; }
+      window.__u6 = { tm: tm.id, ts: ts.id, tb: tb.id }; }
     // 3.5 : Acrosport — deux groupes, enchaînement, pénalités (données inventées)
     const acA = newActivity('Acrosport', ['evaluation', 'acro', 'sequence'], Date.now() - 9950); c.activities.push(acA);
     { const AC = await import('./js/logic/acro.js'); const SQ = await import('./js/logic/sequence.js'); const A = AC.acroOf(acA); acA.sequence = SQ.newSequence(6);
       const g1 = AC.newGroup('Groupe 1', c.students.slice(0, 4).map((x) => x.id)); const m = g1.members; g1.theme = 'Le cirque'; g1.music = 'Valse'; g1.duration = '1:50'; g1.checks = { orient: true, liaisons: true };
       [['QH1', m], ['QR2', m], ['TE3', m.slice(0, 3)], ['TATR2', m.slice(1)], ['DH2', m.slice(0, 2)], ['DR3', m.slice(2)], ['Roue', [m[0]]], ['Pirouette', [m[1]]]].forEach(([code, sids]) => { AC.addFigure(g1, code).sids = sids; });
-      g1.pen = { chute: 1, tenu: 1 };
+      g1.pen = { chute: 1, tenu: 1 }; g1.figures[4].link = true; g1.figures[3].after = 'Roulade avant'; g1.figures[0].after = 'Montage'; g1.figures[6].jok = [m[2]];
       const g2 = AC.newGroup('Groupe 2', c.students.slice(4, 9).map((x) => x.id)); AC.addFigure(g2, 'DE1').sids = g2.members.slice(0, 2);
       A.groups.push(g1, g2); window.__acro = { g1: g1.id }; }
     tt.strategie = { v: Object.fromEntries(c.students.slice(0, 10).map((x, i) => [x.id, { reg: 1 + (i % 5), place: 1 + ((i + 2) % 5), fort: 1 + ((i + 3) % 5), serv: 3, effet: 1 + ((i * 2) % 5) }])), faible: { [c.students[0].id]: 'serv' } };
@@ -110,7 +108,7 @@ for (const [w, hgt, tag] of sizes) {
     ft.matches.filter((m) => m.slot === 0).forEach((m) => { m.done = true; m.sa = 2; m.sb = 1; });
     await r.save('freetools', { id: uid(), type: 'tournoi', t: ft });
     Date.now = realNow;
-    return { ev: window.__evId, as: window.__asId, bd: bd.id, ct: ct.id, ul: ul.id, ...window.__u6, acA: acA.id, ...window.__acro, c: c.id, hb: hb.id, tt: tt.id, bx: bx.id, du: du.id, co: co.id, mk: mk.id, tn: tn.id, md: md.id, ic: ic.id, ic2: ic2.id, ict: made.t.id, ic2t: made2.t.id, ft: ft.id };
+    return { ev: window.__evId, as: window.__asId, bd: bd.id, ct: ct.id, ...window.__u6, acA: acA.id, ...window.__acro, c: c.id, hb: hb.id, tt: tt.id, bx: bx.id, du: du.id, co: co.id, mk: mk.id, tn: tn.id, md: md.id, ic: ic.id, ic2: ic2.id, ict: made.t.id, ic2t: made2.t.id, ft: ft.id };
   });
   const A = (act, more = {}) => ({ from: 'classPage', classId: ids.c, scope: 'act', actId: ids[act], ...more });
   const routes = [
@@ -128,11 +126,10 @@ for (const [w, hgt, tag] of sizes) {
     ['kabaddi', ['kabaddi', A('bx')]], ['mariokart', ['mariokart', A('mk')]], ['kivaou', ['kivaou', A('co')]], ['kivaou-plein', ['kivaou', A('co')]], ['kivaou-correct', ['kivaou', A('co', { tab: 'correct' })]], ['vma-correct', ['vma', A('du', { tab: 'correct' })]], ['tables-correct', ['tables', A('tt')], async () => { await page.click('button:has-text("Nouvelle séance")'); await page.click('.dlg-foot .btn.primary'); await page.waitForTimeout(200); await page.click('.toolbar .seg >> text=Correction'); await page.waitForTimeout(200); }], ['kivaou-accueil', ['kivaou', A('co', { tab: 'seances' })]], ['montee-accueil', ['montee', A('tt', { tab: 'seances' })]], ['vma-accueil', ['vma', A('du', { tab: 'seances' })]], ['terrains-accueil', ['terrains', A('bd', { tab: 'seances' })]],
     ['tables', ['tables', A('tt')]], ['tables-seance', ['tables', A('tt')], async () => { await page.click('button:has-text("Nouvelle séance")'); await page.click('.dlg-foot .btn.primary'); await page.waitForTimeout(200); const cf = page.locator('.topbar > button:visible:has-text("Classement final")'); if (await cf.count()) await cf.click(); else { await page.locator('.topbar > .iconbtn.boxed').last().click(); await page.click('.popmenu >> text=Classement final'); } }], ['rings', ['rings', A('bx')]], ['montee', ['montee', A('tt')]], ['arbitre', ['arbitre', A('hb')]], ['duathlon', ['duathlon', A('du')]],
     ['sequence', ['sequence', A('hb')]], ['sequence-seances', ['sequence', A('hb', { tab: 'seances' })]], ['notes', ['classPage', { id: ids.c, tab: 'notes' }]], ['actmodel', ['actModel', { act: 'Tennis de table' }], async () => { await page.click('text=Rôles (Certificat de rôle)'); }],
-    ['tirs-jeu', ['tirs', A('hb', { iid: ids.ts })]], ['tirs-correct', ['tirs', A('hb', { iid: ids.ts, tab: 'correct' })]], ['tirs-accueil', ['tirs', A('hb')]],
+    ['tirs-jeu', ['tirs', A('hb', { iid: ids.ts })]], ['tirs-correct', ['tirs', A('hb', { iid: ids.ts, tab: 'correct' })]], ['tirs-accueil', ['tirs', A('hb')]], ['tirs-basket', ['tirs', A('hb', { iid: ids.tb })]],
     ['tour-jeu', ['tour', A('tt', { iid: ids.tm })]], ['tour-correct', ['tour', A('tt', { iid: ids.tm, tab: 'correct' })]],
-    ['ult6-consignes', ['ult6', A('ul', { iid: ids.s2 })], async () => { await page.click('.u6pick button >> text=Niveau 3'); }], ['ult6-defi', ['ult6', A('ul', { iid: ids.s2 })], async () => { await page.click('.u6pick button >> text=Défi 2'); }], ['ult6-fiches', ['ult6', A('ul', { iid: ids.s2, tab: 'fiches' })]], ['dlg-ult6-fiche', ['ult6', A('ul', { iid: ids.s2, tab: 'fiches' })], async () => { await page.locator('.u6who').nth(2).click(); }], ['ult6-suivi', ['ult6', A('ul', { iid: ids.s2, tab: 'suivi' })]], ['ult6-correct', ['ult6', A('ul', { iid: ids.s1, tab: 'correct' })]],
     ['acro-accueil', ['acro', A('acA')]], ['acro-ench', ['acro', A('acA', { iid: ids.g1 })]], ['acro-passage', ['acro', A('acA', { iid: ids.g1, tab: 'passage' })]], ['acro-correct', ['acro', A('acA', { iid: ids.g1, tab: 'correct' })]],
-    ['dlg-acro-catalogue', ['acro', A('acA', { iid: ids.g1 })], async () => { await page.click('.acaddfig'); await page.waitForTimeout(400); }], ['dlg-acro-regles', ['acro', A('acA')], async () => { await page.click('.topbar .iconbtn.boxed'); await page.click('.popmenu >> text=Règles de création…'); }],
+    ['dlg-acro-catalogue', ['acro', A('acA', { iid: ids.g1 })], async () => { await page.click('.acaddfig'); await page.waitForTimeout(400); }], ['dlg-acro-regles', ['acro', A('acA')], async () => { await page.click('.topbar .iconbtn.boxed'); await page.click('.popmenu >> text=Réglages…'); await page.click('.acsetrules summary'); }],
     ['acro-sequence', ['sequence', A('acA')], async () => { await page.click('.sqhead:has-text("Règles de création")'); await page.locator('.sec-acro').scrollIntoViewIfNeeded(); }],
     ['terrains', ['terrains', A('bd')]], ['raquettes', ['raquettes', A('bd')]], ['volant', ['volant', A('bd')]], ['defi', ['defi', A('ct')]], ['defi-play', ['defi', A('ct')], async () => { await page.click('button:has-text("Nouveau défi")'); await page.locator('.dfin').first().fill('120'); await page.locator('.dfin').first().blur(); await page.locator('.dfin').nth(1).fill('80'); await page.locator('.dfin').nth(1).blur(); }], ['vma-allures', ['vma', { from: 'home', scope: 'free', tab: 'allures' }]], ['ct-seance', ['circuit', { from: 'home', scope: 'free', tab: 'seance' }]], ['ct-conseils', ['circuit', { from: 'home', scope: 'free', tab: 'conseils' }]], ['ct-circuits', ['circuit', { from: 'home', scope: 'free', tab: 'circuits' }]], ['ct-coach', ['circuit', A('ct', { tab: 'seance' })], async () => { await page.click('text=À remplir'); await page.locator('.ctfill select').first().selectOption({ index: 1 }); await page.click('button:has-text("Vérifier")'); }], ['ct-chrono-circ', ['circuit', A('ct')], async () => { await page.locator('.ctpicker').selectOption({ index: 1 }); }],
     ['as-appel', ['classPage', { id: ids.as, tab: 'appel' }]], ['dlg-as-inscrit', ['classPage', { id: ids.as, tab: 'inscrits' }], async () => { await page.click('button:has-text("Ajouter un élève")'); }], ['dlg-as-appel', ['classPage', { id: ids.as, tab: 'appel' }], async () => { await page.click('.asappelbar .btn'); }], ['as-inscrits', ['classPage', { id: ids.as, tab: 'inscrits' }]], ['as-compet', ['classPage', { id: ids.as, tab: 'competitions' }]], ['as-hub', ['classPage', { id: ids.as, tab: 'hub' }]],
@@ -140,6 +137,11 @@ for (const [w, hgt, tag] of sizes) {
     ['evaluation', ['eval', { id: ids.ev }]], ['evaluation-saisie', ['eval', { id: ids.ev }], async () => { await page.locator('table.grid tbody tr').nth(2).locator('td.cell').nth(1).click(); }],
     ['reglages', ['settings', {}]], ['reglages-presets', ['settings', { tab: 'presets' }]], ['reglages-general', ['settings', { tab: 'general' }]], ['reglages-classes', ['settings', { tab: 'classes' }]],
   ];
+  // 3.6 : revue de toutes les fenêtres Réglages (⋮ › Réglages…), « dlg-set-<écran> »
+  for (const n of ['tournoi-jeu', 'ic-jeu', 'md-jeu', 'chrono', 'rotation', 'boxefps', 'vma', 'circuit', 'kabaddi', 'mariokart', 'kivaou', 'tables-seance', 'rings', 'montee', 'arbitre', 'duathlon', 'tirs-jeu', 'tour-jeu', 'acro-accueil', 'terrains', 'raquettes', 'volant', 'defi', 'strategie', 'equipes']) {
+    const r = routes.find((x) => x[0] === n);
+    if (r) routes.push([`dlg-set-${n}`, r[1], async () => { if (r[2]) await r[2](); await page.click('.topbar .iconbtn.boxed'); await page.click('.popmenu >> text=Réglages…', { timeout: 1500 }); }]);
+  }
   for (const [name, target, act] of routes) {
     if (FILTER && !FILTER.split('|').some((f) => name.includes(f))) continue;
     try {

@@ -52,7 +52,7 @@ log('Acrosport : figure choisie en photo, élèves qui la font');
 // 3. Règle à cocher, puis règles modifiées (désactiver, ajouter)
 await page.locator('.accheck:has-text("Espace orienté") input').check();
 assert.equal((await cls()).activities[0].acro.groups[0].checks.orient, true);
-await page.click('.topbar .iconbtn.boxed'); await page.click('.popmenu >> text=Règles de création…');
+await page.click('.topbar .iconbtn.boxed'); await page.click('.popmenu >> text=Réglages…'); await page.click('.acsetrules summary'); // 3.6 : dans les réglages de l'outil
 await page.locator('.dlg .acrule').nth(9).locator('input[type=checkbox]').uncheck(); // 10e : utilisation de l'espace
 await page.fill('.acrule.add input', 'Salut au public'); await page.click('.acrule.add .btn');
 await page.click('.dlg-foot .btn >> text=Fermer');
@@ -60,6 +60,32 @@ const rules = (await cls()).activities[0].acro.rules;
 assert.equal(rules.find((x) => x.id === 'espace').on, false);
 assert.ok(rules.some((x) => x.label === 'Salut au public'));
 assert.ok(await page.locator('.accheck:has-text("Salut au public")').count());
+// 3.6 : thème et musique non demandés → cases absentes, règle liée décochée
+await page.click('.topbar .iconbtn.boxed'); await page.click('.popmenu >> text=Réglages…');
+await page.locator('.dlg .checkrow:has-text("Un thème") input').uncheck();
+assert.equal((await cls()).activities[0].acro.rules.find((x) => x.id === 'theme').on, true, 'musique encore demandée');
+await page.locator('.dlg .checkrow:has-text("Une musique") input').uncheck();
+assert.equal((await cls()).activities[0].acro.rules.find((x) => x.id === 'theme').on, false, 'règle liée décochée');
+await page.click('.dlg-foot .btn >> text=Fermer');
+assert.equal(await page.locator('.acfields input[data-fid^="ac-theme"]').count(), 0, 'plus de case Thème');
+log('Acrosport : réglages de l\'outil, thème et musique non demandés');
+
+// 3.6 : deux duos liés (en même temps), joker, liaison, flèches
+for (const code of ['DH1', 'DR1']) { await page.click('.acaddfig'); await page.locator('.accatfig').filter({ has: page.locator('img[alt="' + code + '"]') }).click(); await page.waitForSelector('.backdrop', { state: 'detached' }); }
+await page.locator('.acfig').nth(1).locator('.acwho button >> text=Ali Z.').click();
+await page.locator('.acfig').nth(2).locator('.acwho button >> text=Ali Z.').click();
+await page.locator('.acjoin').nth(1).locator('.acchain').click();
+assert.match(await page.locator('.acfig').nth(2).innerText(), /aussi dans la figure liée/);
+await page.locator('.acfig').nth(2).locator('.acwho button >> text=Ali Z.').click(); // 2e toucher : joker
+assert.match(await page.locator('.acfig').nth(2).locator('.acs.jok').innerText(), /Ali Z\. · J/);
+assert.doesNotMatch(await page.locator('.acfig').nth(2).innerText(), /aussi dans la figure liée/);
+await page.locator('.acjoin').nth(0).locator('.acliai').click(); await page.click('.dlg .chipbtn >> text=Roue');
+let g = (await cls()).activities[0].acro.groups[0];
+assert.equal(g.figures[0].after, 'Roue'); assert.equal(g.figures[1].link, true);
+await page.locator('.acfig').nth(0).locator('.iconbtn[title="Reculer la figure"]').click();
+g = (await cls()).activities[0].acro.groups[0];
+assert.equal(g.figures[1].code[0], 'Q', 'quatuor descendu'); assert.equal(g.figures[0].after, 'Roue', 'la liaison reste à sa place');
+log('Acrosport : figures liées, joker, liaison proposée, flèche vers le bas');
 log('Acrosport : règle cochée, règles désactivée et ajoutée');
 
 // 4. Passage : pénalités + / − à place fixe

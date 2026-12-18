@@ -44,6 +44,11 @@ export async function showPriseEnMain() {
 }
 /** 2.8 (P3) · Quoi de neuf : 3 lignes, affichées une seule fois après la mise à jour. */
 export const WHATS_NEW = {
+  '3.6': [
+    "Carte de tirs : basket ou hand au choix, terrain entier (une moitié par équipe), panier et raquette redessinés. Tournoi : Déroulé aux couleurs des chasubles, « Simuler la ronde » / « Tout simuler » dans la barre.",
+    "Acrosport : réglages pour tous les groupes (thème, musique, durée, règles), élèves repliables, flèches ↑ ↓, joker, figures liées 🔗 et liaisons écrites. Tour du monde : jusqu'à 10 points, « − 1 », points max à l'écran.",
+    "Nom changé en le touchant en haut, réglage principal dans ⋮, note progressive par défaut, Évaluation sur téléphone une compétence à la fois ; Défis Ultimate 6e retirés.",
+  ],
   '3.5': [
     "Nouvel outil Acrosport : un groupe = ses élèves, son enchaînement choisi parmi les 36 figures en photo (et des figures dynamiques), son thème, sa musique, sa durée.",
     "Les 10 règles de création se vérifient seules ou se cochent ; vous les activez, reformulez ou complétez dans la Séquence (ou ⋮). Passage : figures en grand, pénalités + / −, chrono de la durée.",

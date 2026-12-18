@@ -129,6 +129,11 @@ function tableMode() {
   if (V.toPlace && !toPlaceN) V.toPlace = false;
   const list = V.toPlace ? all.filter((x) => toPlaceCount(ev, x.id) > 0) : all;
   const stats = classStats(ev);
+  // 3.6 : sur téléphone, une compétence à la fois (choisie en haut) ; les autres colonnes sont masquées par le CSS
+  const pc = comps.some((c) => c.id === V.pc) ? V.pc : comps[0]?.id;
+  const off = (c) => (comps.length > 1 && c.id !== pc ? 'pcoff' : '');
+  const pcBar = comps.length > 1 ? h('div', { class: 'evpcbar', role: 'group', 'aria-label': 'Compétence affichée' }, comps.map((c) => h('button', { type: 'button', class: `evpc ${c.id === pc ? 'on' : ''}`, 'aria-pressed': String(c.id === pc),
+    onClick: () => { V.pc = c.id; if (V.sel) V.sel = { ...V.sel, cid: c.id }; render(); } }, h('b', null, c.name), h('small', null, `${ev.model.noScore ? '' : `/${fmt(c.max)} · `}${stats.perComp[c.id].n}/${ev.students.length}`)))) : null;
 
   // 2.2 : plus d'onglets de tri ; on trie avec la flèche de « Élève » ou en touchant le titre d'une colonne
   const toolbar = h('div', { class: 'toolbar' },
@@ -145,21 +150,21 @@ function tableMode() {
 
   const head = h('tr', null,
     h('th', { class: 'sticky' }, sortMenuBtn()),
-    comps.map((c) => h('th', { title: c.name + (c.afc ? ` — ${c.afc}` : ''), class: 'sorth', onClick: () => sortBy(c.id) }, h('div', { class: 'cn' }, c.name, sortMark(c.id)), h('div', { class: 'cm' }, ev.model.noScore ? '' : `/${fmt(c.max)}`))),
+    comps.map((c) => h('th', { title: c.name + (c.afc ? ` — ${c.afc}` : ''), class: `sorth ${off(c)}`, onClick: () => sortBy(c.id) }, h('div', { class: 'cn' }, c.name, sortMark(c.id)), h('div', { class: 'cm' }, ev.model.noScore ? '' : `/${fmt(c.max)}`))),
     h('th', { class: 'totalh sorth', onClick: () => sortBy('total') }, h('div', { class: 'cn' }, ev.model.noScore ? 'Niveaux' : 'Note', sortMark('total')), h('div', { class: 'cm' }, ev.model.noScore ? '' : scaleNote(comps))));
 
   const foot = h('tr', null,
     h('th', { class: 'sticky' }, h('div', { style: { padding: '0 6px' } }, 'Moyenne de classe')),
     comps.map((c) => { const p = stats.perComp[c.id];
-      return h('td', null, p.n ? [h('b', null, `${fmt(p.mean)}/${fmt(c.max)}`), h('div', { class: 'muted' }, `n = ${p.n}`)] : '–'); }),
+      return h('td', { class: off(c) }, p.n ? [h('b', null, `${fmt(p.mean)}/${fmt(c.max)}`), h('div', { class: 'muted' }, `n = ${p.n}`)] : '–'); }),
     h('td', null, stats.overall.n ? [h('b', null, `${fmt(stats.overall.mean)}/20`), h('div', { class: 'muted' }, `n = ${stats.overall.n}`)] : '–'));
 
   const wrap = h('div', { class: 'tablewrap', 'data-keep': 'evtable' },
     list.length
-      ? h('table', { class: 'grid' }, h('thead', null, head), h('tbody', null, list.map((s) => studentRow(s, comps))), h('tfoot', null, foot))
+      ? h('table', { class: 'grid' }, h('thead', null, head), h('tbody', null, list.map((s) => studentRow(s, comps, off))), h('tfoot', null, foot))
       : h('div', { class: 'empty' }, ev.students.length ? 'Aucun élève dans ce filtre.' : [h('h2', null, 'Pas encore d’élève'), h('p', null, 'Ajoutez des élèves avec le bouton « Élève ».')]));
   ensureVisible();
-  return h('div', { class: 'main' }, toolbar, wrap, sheet());
+  return h('div', { class: 'main' }, toolbar, pcBar, wrap, sheet());
 }
 
 /** 3.0 : barème libre ramené sur 20 ; si le total n'est pas 20, on le dit (« /20, barème sur 15 »). */
@@ -191,7 +196,7 @@ const sortMark = (key) => (V.sort === 'results' && V.key === key ? h('span', { c
 
 /** Activité de l'évaluation (pour le sifflet d'arbitre à côté du prénom). */
 function evAct(ev) { const c = app.repo.get('classes', ev.classId); return c?.activities?.find((a) => a.id === ev.activityId) || null; }
-function studentRow(s, comps) {
+function studentRow(s, comps, off = () => '') {
   const ev = V.ev;
   const t = studentTotals(ev, s.id);
   const team = groupOf(ev, s.id, 'team'), lvl = groupOf(ev, s.id, 'level');
@@ -208,10 +213,10 @@ function studentRow(s, comps) {
       const cell = getCell(ev, s.id, c.id);
       const state = cellState(cell);
       const selected = V.sel?.sid === s.id && V.sel?.cid === c.id;
-      if (!t.usable) return h('td', { class: 'cell', onClick: () => toast(`${s.first} est « ${statusInfo(t.status).label} » : changez son statut pour saisir des notes.`, { ms: 3000 }) });
+      if (!t.usable) return h('td', { class: `cell ${off(c)}`, onClick: () => toast(`${s.first} est « ${statusInfo(t.status).label} » : changez son statut pour saisir des notes.`, { ms: 3000 }) });
       const obs = cell?.obs || [];
-      return h('td', { class: `cell ${state} ${state !== 'empty' && cell.level ? 'lv-' + cell.level : ''} ${selected ? 'sel' : ''} ${obs.length ? 'hasobs' : ''} ${V.flash === `${s.id}:${c.id}` ? 'pulse' : ''}`,
-        'aria-label': `${label}, ${c.name}`, onClick: () => { V.sel = { sid: s.id, cid: c.id }; render(); } },
+      return h('td', { class: `cell ${off(c)} ${state} ${state !== 'empty' && cell.level ? 'lv-' + cell.level : ''} ${selected ? 'sel' : ''} ${obs.length ? 'hasobs' : ''} ${V.flash === `${s.id}:${c.id}` ? 'pulse' : ''}`,
+        'aria-label': `${label}, ${c.name}`, onClick: () => { V.sel = { sid: s.id, cid: c.id }; V.pc = c.id; render(); } },
       state === 'empty' ? '' : ev.model.noScore ? h('span', { class: 'lvword' }, levelInfo(cell.level)?.label || '') : fmt(cell.score),
       state !== 'empty' && cell.level ? h('span', { class: 'sym' }, levelInfo(cell.level).symbol) : null,
       obs.length ? h('span', { class: 'obs', title: 'Observations brouillon' }, obs.map((k) => levelInfo(k).symbol).join('')) : null,

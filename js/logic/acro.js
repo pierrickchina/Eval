@@ -11,6 +11,8 @@ export const FIGS = ['D', 'T', 'Q'].flatMap((eff) => Object.keys(FAM).flatMap((f
 const FIGBY = Object.fromEntries(FIGS.map((f) => [f.code, f]));
 export const figOf = (code) => FIGBY[code] || null;
 export const figImg = (code) => `img/acro/${code}.jpg`;
+/** Liaisons proposées entre deux figures (on peut aussi écrire la sienne). */
+export const LIAISONS = ['Roulade avant', 'Roulade arrière', 'Roue', 'Rondade', 'Saut de chat', 'Saut extension', 'Pirouette', 'Élément chorégraphié', 'Déplacement en musique', 'Passage au sol', 'Montage', 'Démontage', 'Course', 'Marche'];
 export const DYN = ['Roulade avant', 'Roulade arrière', 'Roue', 'Saut de chat', 'Saut extension', 'Pirouette', 'Arabesque', 'Chandelle', 'Planche faciale', 'Équilibre sur une jambe', 'Pont', 'Rondade'];
 
 /** Les 10 exigences (règles de création) de l'appli DNB ; `auto` : vérifiée par PEPS, sinon cochée à la main. */
@@ -38,12 +40,51 @@ export const PENALTIES = [
 export const acroOf = (act) => {
   act.acro ??= { groups: [] };
   act.acro.rules ??= DEFAULT_RULES.map((r) => ({ ...r }));
+  act.acro.ask ??= { theme: true, music: true, duration: true }; // 3.6 : ce que chaque groupe doit renseigner
   return act.acro;
 };
+/** 3.6 : demander (ou non) thème, musique, durée à tous les groupes ; la règle de création liée suit. */
+export function setAsk(A, k, v) {
+  A.ask[k] = v;
+  const rule = (auto) => A.rules.find((r) => r.auto === auto);
+  if (k === 'duration' && rule('duree')) rule('duree').on = v;
+  if ((k === 'theme' || k === 'music') && rule('theme')) rule('theme').on = A.ask.theme || A.ask.music;
+}
 export const newRule = (label) => ({ id: uid(), label, on: true, custom: true });
 export const newGroup = (name, members = []) => ({ id: uid(), name, members: [...members], theme: '', music: '', duration: '', figures: [], checks: {}, pen: {}, createdAt: Date.now() });
-/** Figure ajoutée à l'enchaînement : statique (code) ou dynamique (nom). `sids` : élèves qui la font. */
-export const addFigure = (g, x) => { const f = { id: uid(), ...(figOf(x) ? { code: x } : { dyn: x }), sids: [] }; g.figures.push(f); return f; };
+/**
+ * Figure ajoutée à l'enchaînement : statique (code) ou dynamique (nom). `sids` : élèves qui la font ; `jok` : jokers (aident, parent) ;
+ * `link` : faite en même temps que la suivante (3.6) ; `after` : liaison écrite entre elle et la suivante.
+ */
+export const addFigure = (g, x) => { const f = { id: uid(), ...(figOf(x) ? { code: x } : { dyn: x }), sids: [], jok: [] }; g.figures.push(f); return f; };
+/** Toucher un élève sous une figure : il la fait → il est joker → il n'y est plus. */
+export function cycleMember(f, sid) {
+  f.jok ??= [];
+  if (f.sids.includes(sid)) { f.sids = f.sids.filter((x) => x !== sid); f.jok.push(sid); return 'jok'; }
+  if (f.jok.includes(sid)) { f.jok = f.jok.filter((x) => x !== sid); return null; }
+  f.sids.push(sid); return 'fait';
+}
+/** Déplace une figure d'un cran (d = -1 ou +1) ; la chaîne et la liaison restent à leur place dans l'enchaînement. */
+export function moveFigure(g, i, d) {
+  const j = i + d;
+  if (j < 0 || j >= g.figures.length) return false;
+  const [a, b] = [g.figures[i], g.figures[j]];
+  for (const k of ['link', 'after']) [a[k], b[k]] = [b[k], a[k]];
+  g.figures[i] = b; g.figures[j] = a;
+  return true;
+}
+/** Figures liées (faites en même temps) : un élève ne peut pas en faire deux, sauf en joker. → [{ sid, a, b }] (indices). */
+export function linkConflicts(g) {
+  const out = [];
+  let start = 0;
+  g.figures.forEach((f, i) => {
+    if (f.link && i < g.figures.length - 1) return;
+    const chain = g.figures.slice(start, i + 1);
+    for (let a = 0; a < chain.length; a++) for (let b = a + 1; b < chain.length; b++) for (const sid of chain[a].sids) if (chain[b].sids.includes(sid)) out.push({ sid, a: start + a, b: start + b });
+    start = i + 1;
+  });
+  return out;
+}
 export const isDyn = (f) => !!f.dyn;
 export const figLabel = (f) => (isDyn(f) ? f.dyn : `${EFF[figOf(f.code).eff].n} ${FAM[figOf(f.code).fam].toLowerCase()} ${LV[figOf(f.code).lvl]}`);
 
@@ -72,7 +113,7 @@ export function participation(g, withDyn = true) {
  * (et celles ajoutées par le professeur) se cochent à la main (g.checks[id]).
  * genderOf(sid) → 'F' | 'G' | autre ; name(sid) → prénom + initiale.
  */
-export function checkRules(rules, g, genderOf = () => null, name = (x) => x) {
+export function checkRules(rules, g, genderOf = () => null, name = (x) => x, ask = { theme: true, music: true, duration: true }) {
   return rules.filter((r) => r.on).map((rule) => {
     const manual = !rule.auto;
     let ok = !!g.checks[rule.id], detail = ok ? 'Validé' : 'À cocher quand c\'est fait';
@@ -88,8 +129,9 @@ export function checkRules(rules, g, genderOf = () => null, name = (x) => x) {
       const s = parseDur(g.duration); ok = s != null && s >= 90 && s <= 150;
       detail = s == null ? 'Durée non renseignée' : `${durText(s)}${ok ? '' : ' : hors de 1\'30 à 2\'30'}`;
     } else if (rule.auto === 'theme') {
-      ok = !!(g.theme.trim() && g.music.trim());
-      detail = ok ? 'Thème et musique renseignés' : `Manque : ${[!g.theme.trim() && 'thème', !g.music.trim() && 'musique'].filter(Boolean).join(' et ')}`;
+      const miss = [ask.theme && !g.theme.trim() && 'thème', ask.music && !g.music.trim() && 'musique'].filter(Boolean); // 3.6 : seulement ce qui est demandé
+      ok = !miss.length;
+      detail = ok ? 'C\'est renseigné' : `Manque : ${miss.join(' et ')}`;
     } else if (rule.auto === 'partic') {
       const p = participation(g).filter((x) => x.miss.length);
       ok = !!g.members.length && !p.length;

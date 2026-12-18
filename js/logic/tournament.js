@@ -471,11 +471,13 @@ export function teamPasses(t, id) {
 
 // ---------- 3.3 · Simulation (pour essayer avant la séance) : scores au hasard, marqués sim, effaçables ----------
 
-export function simulate(t, rng = Math.random) {
+/** Simule les matchs à jouer ; onlyRound : seulement la ronde en cours (3.6). */
+export function simulate(t, rng = Math.random, onlyRound = false) {
   const hi = /basket/.test(t.sport) ? 24 : 10;
   let n = 0;
-  for (let guard = 0; guard < 10; guard++) {
-    const todo = t.matches.filter((m) => !m.done && m.a && m.b);
+  const slot = onlyRound ? currentSlot(t) : null;
+  for (let guard = 0; guard < (onlyRound ? 1 : 10); guard++) {
+    const todo = t.matches.filter((m) => !m.done && m.a && m.b && (slot == null || m.slot === slot));
     if (!todo.length) break;
     for (const m of todo) { m.sa = Math.floor(rng() * (hi + 1)); m.sb = Math.floor(rng() * (hi + 1)); m.done = true; m.sim = true; m.log = []; n++; }
     resolveFinals(t); // les finales se remplissent, puis se simulent au tour suivant

@@ -58,15 +58,19 @@ log('Tournoi : ✓ / ✗ à place fixe avec le %, repris dans le classement sans
 
 // 4. Simulation : cachée tant que non activée, scores en gris italique, effaçables
 await page.click('.topbar [aria-label="Menu"], .topbar .iconbtn[title*="Menu"], .topbar .iconbtn:has(svg) >> nth=-1');
-assert.equal(await page.getByText('Simuler les scores').count(), 0, 'pas de 🎲 sans le réglage');
+assert.equal(await page.locator('.tn-sim').count(), 0, 'pas de simulation sans le réglage');
+assert.ok(await page.getByText('☐ Boutons de simulation').count(), '3.6 : réglage principal coché dans ⋮');
 assert.ok(await page.getByText('Vidéoprojecteur').count(), 'vidéoprojecteur proposé sur ordinateur');
 await page.keyboard.press('Escape');
-await page.evaluate(async () => { const r = window.__app.route; const c = window.__app.repo.get('classes', r.classId); const t = c.activities.find((a) => a.id === r.actId).tournois.find((x) => x.id === r.tid); t.simBtn = true; await window.__app.repo.save('classes', c); (await import('./js/app.js')).render(); });
-await page.click('.topbar .iconbtn:has(svg) >> nth=-1'); await page.click('text=Simuler les scores');
+await page.click('.topbar .iconbtn:has(svg) >> nth=-1'); await page.click('text=☐ Boutons de simulation');
+const nSim = () => page.evaluate(() => { const r = window.__app.route; const c = window.__app.repo.get('classes', r.classId); return c.activities.find((a) => a.id === r.actId).tournois.find((x) => x.id === r.tid).matches.filter((m) => m.sim).length; });
+await page.click('.tn-sim >> text=Simuler la ronde'); const n1 = await nSim();
+assert.ok(n1 >= 1, 'une ronde simulée');
+await page.click('.tn-sim >> text=Tout simuler'); assert.ok(await nSim() > n1, 'puis tout le tournoi');
 await page.click('.toolbar .seg >> text=Déroulé'); await page.waitForSelector('.mrow .mv.sim');
-await page.click('.topbar .iconbtn:has(svg) >> nth=-1'); await page.click('text=Effacer les scores simulés');
+await page.click('.tn-sim >> text=Effacer');
 assert.equal(await page.locator('.mrow .mv.sim').count(), 0);
-log('Tournoi : 🎲 caché par défaut, scores simulés en gris italique puis effacés');
+log('Tournoi : simulation cachée par défaut, cochée dans ⋮, « Simuler la ronde » / « Tout simuler » dans la barre, effacée');
 
 // 5. Vidéoprojecteur : fenêtre sans boutons qui suit la saisie de cet ordinateur
 const [proj] = await Promise.all([ctx.waitForEvent('page'), (async () => { await page.click('.topbar .iconbtn:has(svg) >> nth=-1'); await page.click('text=Vidéoprojecteur'); })()]);

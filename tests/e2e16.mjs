@@ -78,7 +78,7 @@ assert.equal(await inputs.count(), 40, '8 exercices × 5 groupes');
 for (let i = 0; i < 5; i++) { await inputs.nth(i).fill('274'); await inputs.nth(i).press('Tab'); }
 await page.waitForFunction(() => /1370/.test(document.querySelector('.dftable tbody tr')?.textContent || ''));
 assert.match(await page.textContent('.dfsum'), /22 %/);
-assert.match(await page.textContent('.dfsum'), /8\/20/);
+assert.match(await page.textContent('.dfsum'), /8,2\/20/); // 3.6 : note progressive par défaut
 log('défi de classe : 1370 jumping jacks → 22 % de 6000, note 8/20 (barème du défi)');
 
 // 5. Badminton

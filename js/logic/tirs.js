@@ -1,5 +1,6 @@
 // 3.4 — Cartes de tirs (basket, hand) : où l'élève tire, réussi ou raté, bilan par zone. Logique pure (tests/v34.test.mjs).
-// Coordonnées d'un tir : x en largeur (0 → 1, de gauche à droite), y en profondeur depuis la ligne de fond (0 → 1), demi-terrain.
+// Coordonnées d'un tir : x en largeur (0 → 1), y en profondeur depuis la ligne de fond du panier visé (0 → 1), dans le demi-terrain
+// de son équipe : side 0 = équipe A (moitié gauche), 1 = équipe B (moitié droite) — 3.6, terrain entier.
 import { uid } from '../util.js';
 
 export const SPORTS = {
@@ -22,16 +23,16 @@ export function zoneOf(sport, x, y) {
   return Math.abs(mx - 10) > 6 && my < 5 ? 'aile' : 'pres';
 }
 
-export const newSession = (date, sport) => ({ id: uid(), date, sport, shots: [], who: null, pen: 'ok' });
-export function addShot(s, x, y, ok, sid = null) {
-  const t = { id: uid(), sid, x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000, ok: !!ok, zone: zoneOf(s.sport, x, y) };
+export const newSession = (date, sport) => ({ id: uid(), date, sport, shots: [], who: null, teams: ['Équipe A', 'Équipe B'], names: false });
+export function addShot(s, x, y, ok, sid = null, side = 0) {
+  const t = { id: uid(), sid, side, x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000, ok: !!ok, zone: zoneOf(s.sport, x, y) };
   s.shots.push(t);
   return t;
 }
 /** Tir oublié, ajouté après coup (sans position : au milieu de sa zone). */
-export function addForgotten(s, sid, zone, ok) {
+export function addForgotten(s, sid, zone, ok, side = 0) {
   const at = { basket: { int: [0.5, 0.2], mi: [0.5, 0.42], ext: [0.5, 0.7] }, hand: { aile: [0.08, 0.12], pres: [0.5, 0.38], loin: [0.5, 0.6] } }[s.sport][zone];
-  const t = addShot(s, at[0], at[1], ok, sid);
+  const t = addShot(s, at[0], at[1], ok, sid, side);
   t.zone = zone; t.late = true;
   return t;
 }
@@ -43,6 +44,9 @@ export function stats(sport, shots) {
   const ok = shots.filter((t) => t.ok).length;
   return { n: shots.length, ok, pct: pct(ok, shots.length), zones };
 }
+/** Bilan par équipe (côté du terrain). */
+export const sideOf = (t) => t.side || 0;
+export const byTeam = (s) => [0, 1].map((k) => ({ side: k, name: (s.teams || [])[k] || `Équipe ${'AB'[k]}`, ...stats(s.sport, s.shots.filter((t) => sideOf(t) === k)) }));
 /** Bilan par tireur (ordre d'arrivée), les tirs sans tireur sous « Équipe ». */
 export function byShooter(s) {
   const ids = [...new Set(s.shots.map((t) => t.sid || ''))];

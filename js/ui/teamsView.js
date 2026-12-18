@@ -424,7 +424,7 @@ function equipesEdit(S, repaint) {
           onClick: () => { if (i >= 0) S.colors.splice(i, 1); else S.colors.push(c.id); repaint(); } }, i >= 0 ? String(i + 1) : '');
       }))),
   ]), block('Génération', [
-    h('div', { class: 'field' }, 'Génération', kSeg([['random', 'Au hasard'], ['balanced', 'Équilibrées (niveau)'], ['levels', 'Groupes de niveau']], S.mode, (k) => { S.mode = k; repaint(); }, 'wrap')),
+    h('div', { class: 'field' }, kSeg([['random', 'Au hasard'], ['balanced', 'Équilibrées (niveau)'], ['levels', 'Groupes de niveau']], S.mode, (k) => { S.mode = k; repaint(); }, 'wrap')),
     h('div', { class: 'field' }, 'Mixité (si le genre des élèves est renseigné)', kSeg(MIX, S.mix, (k) => { S.mix = k; repaint(); }, 'wrap')),
   ])];
 }

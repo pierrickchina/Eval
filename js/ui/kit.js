@@ -116,9 +116,11 @@ export const checkRow = (label, checked, set, note = null) => h('label', { class
 // ---------- Menu ⋮ : mêmes entrées, même ordre dans tous les outils ----------
 // 1. actions propres à l'outil · 2. Réglages… · 3. Enregistrer comme préréglage · 4. actions « danger » (remise à zéro…) · 5. Aide
 
-export function toolMenu({ items = [], settings, preset, danger = [], help, label = 'Options' } = {}) {
+// 3.6 : main = réglage le plus important de l'outil, à cocher directement dans ⋮ ({ label, on, toggle })
+export function toolMenu({ items = [], settings, preset, danger = [], help, label = 'Options', main = null } = {}) {
   const m = iconBtn('more', label, () => popMenu(m, cleanMenu([
     ...items, '-',
+    main ? { label: `${main.on ? '☑' : '☐'} ${main.label}`, onClick: main.toggle } : null,
     settings ? { label: 'Réglages…', onClick: settings } : null,
     preset ? { label: 'Enregistrer comme préréglage', onClick: () => presetSave(preset.tool, preset.value()) } : null,
     '-', ...danger, '-',
@@ -144,7 +146,7 @@ export async function presetSave(tool, value) {
  * tabs : [[clé, libellé]] ; la ligne d'onglets reçoit aussi `tools` (boutons du moment, à droite).
  * onBack(leave) : appelé seulement depuis l'onglet principal (ex. confirmer l'arrêt d'un chrono), leave() quitte.
  */
-export function toolScreen(r, { cls = '', title, sub, tabs, tabsNode = null, bar = [], tools = [], menu = null, onBack, fallback, body, topCls = '', tabsBack = true, afterTabs = null }) {
+export function toolScreen(r, { cls = '', title, sub, tabs, tabsNode = null, bar = [], tools = [], menu = null, onBack, fallback, body, topCls = '', tabsBack = true, afterTabs = null, onRename = null }) {
   // 2.7.1 : outil ouvert depuis la Séance du jour → ses onglets laissent la place à « Séance du jour » + onglets temporaires
   app.tdSync?.(r); // 3.1 : la carte affichée rejoint les onglets de la séance (voir todayView)
   if (r.td && app.tdTabsNode) tabsNode = app.tdTabsNode(r);
@@ -157,7 +159,7 @@ export function toolScreen(r, { cls = '', title, sub, tabs, tabsNode = null, bar
   const leave = () => leaveTool(r, fallback);
   const back = () => (tabs && tabsBack && cur !== first ? toTab(r, first, first) : onBack ? onBack(leave) : leave());
   const top = h('div', { class: `topbar ${topCls}` }, iconBtn('back', 'Retour', back, '', { 'data-back': '1' }),
-    h('div', { class: 'grow evtitle' }, title instanceof Node ? title : h('h1', null, title), sub ? h('div', { class: 'sub' }, sub) : null),
+    h('div', { class: 'grow evtitle' }, title instanceof Node ? title : onRename ? h('h1', null, h('button', { type: 'button', class: 'evedit', title: 'Renommer', onClick: onRename }, title)) : h('h1', null, title), /* 3.6 : toucher le nom pour le changer */ sub ? h('div', { class: 'sub' }, sub) : null),
     ...bars.filter(Boolean), menu);
   // 2.4 : tabsNode = onglets d'instances (Accueil + onglets temporaires) ; ils précèdent les onglets de l'instance
   const row = tabs || tabsNode || [tools].flat().filter(Boolean).length

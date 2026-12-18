@@ -32,7 +32,7 @@ export function defiResult(S, results) {
   const per = S.exercises.map((e) => { const done = Array.from({ length: S.groups }, (_, g) => Number(results?.[g]?.[e.id]) || 0).reduce((a, b) => a + b, 0); return { e, done, pct: e.goal ? Math.round((done / e.goal) * 100) : 0 }; });
   const total = per.reduce((a, x) => a + x.done, 0);
   const pct = goal ? Math.min(100, Math.floor((total / goal) * 100)) : 0;
-  const note = baremeNote(S.bareme, pct, !!S.smooth);
+  const note = baremeNote(S.bareme, pct, S.smooth !== false); // 3.6 : activée par défaut
   const level = (S.levels.find(([min]) => pct >= min) || S.levels.at(-1))[1];
   return { goal, total, pct, note, level, per };
 }
@@ -123,7 +123,7 @@ function defiEdit(S, repaint) {
     h('div', { class: 'row wrap' }, S.bareme.map((b) => h('span', { class: 'dfbrow' },
       h('input', { type: 'number', value: b[0], style: { width: '70px' }, onChange: (ev) => { b[0] = parseInt(ev.target.value, 10) || 0; S.bareme.sort((x, y) => y[0] - x[0]); } }), ' % → ',
       h('input', { type: 'number', value: b[1], style: { width: '64px' }, onChange: (ev) => { b[1] = parseFloat(ev.target.value) || 0; } })))),
-    checkRow(`Note progressive entre deux paliers (79 % → ${String(baremeNote(S.bareme, 79, true)).replace('.', ',')} au lieu de ${baremeNote(S.bareme, 79)})`, !!S.smooth, (v) => { S.smooth = v; repaint(); }),
+    checkRow(`Note progressive entre deux paliers (79 % → ${String(baremeNote(S.bareme, 79, true)).replace('.', ',')} au lieu de ${baremeNote(S.bareme, 79)})`, S.smooth !== false, (v) => { S.smooth = v; repaint(); }),
   ], { more: true })];
 }
 registerPreset('defi', { def: DEFI_DEFAULT, edit: defiEdit,

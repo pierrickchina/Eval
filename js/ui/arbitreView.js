@@ -65,7 +65,7 @@ function settingsDialog(act, A, done) {
         h('input', { type: 'text', value: ro.label, 'aria-label': 'Nom du rôle', style: { flex: 1 }, onChange: (e) => { ro.label = e.target.value.trim() || ro.label; } }),
         S.roles.length > 1 ? iconBtn('trash', 'Retirer ce rôle', () => { S.roles.splice(ri, 1); paint(); }, 'sm') : null),
       h('div', { class: 'field' }, 'Niveaux (dans les mots de l\'élève)', h('div', { class: 'arlvedit' }, ro.levels.map((l, i) => h('input', { type: 'text', value: l, 'aria-label': `Niveau ${i + 1}`, onChange: (e) => { ro.levels[i] = e.target.value.trim() || l; } })))),
-      h('div', { class: 'field' }, 'Critères d\'auto-évaluation', ...ro.criteria.map((c) => h('div', { class: 'row' },
+      h('div', { class: 'field' }, 'Critères d\'auto-évaluation', ...ro.criteria.map((c) => h('div', { class: 'row arcritedit' },
         h('input', { type: 'text', value: c.name, 'aria-label': 'Nom du critère', style: { width: '9em' }, onChange: (e) => { c.name = e.target.value.trim() || c.name; } }),
         h('input', { type: 'text', value: c.text, 'aria-label': 'Description', style: { flex: 1 }, onChange: (e) => { c.text = e.target.value; } })))))),
     h('div', { class: 'row wrap' },
