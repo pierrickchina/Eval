@@ -44,6 +44,11 @@ export async function showPriseEnMain() {
 }
 /** 2.8 (P3) · Quoi de neuf : 3 lignes, affichées une seule fois après la mise à jour. */
 export const WHATS_NEW = {
+  '3.5': [
+    "Nouvel outil Acrosport : un groupe = ses élèves, son enchaînement choisi parmi les 36 figures en photo (et des figures dynamiques), son thème, sa musique, sa durée.",
+    "Les 10 règles de création se vérifient seules ou se cochent ; vous les activez, reformulez ou complétez dans la Séquence (ou ⋮). Passage : figures en grand, pénalités + / −, chrono de la durée.",
+    "Correction : bilan par élève, fiche A4 du groupe ; « Envoyer à l'évaluation » propose un degré en brouillon (Gymnaste / Acrobate, Chorégraphe) que vous validez.",
+  ],
   '3.4': [
     "Nouveaux outils : Carte de tirs (basket, hand : réussi ou raté sur le demi-terrain, bilan par zone), Tour du monde (TT, badminton, boxe : un point de plus à marquer à chaque tour gagné, couleur de chasuble), Défis Ultimate 6e (consignes en grand, fiches d'observation, niveau proposé que vous validez).",
     "Kivaou : le nouveau groupe reprend le parcours du groupe précédent ; seulement s'il ne reste qu'un parcours à faire pour ces élèves, c'est celui-là (jamais en mass start).",

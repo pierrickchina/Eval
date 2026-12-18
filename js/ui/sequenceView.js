@@ -11,6 +11,7 @@ import { toolScreen, toolMenu, stepper } from './kit.js';
 import * as SQ from '../logic/sequence.js';
 import { secuImages, fpsImages, SECU_GENERALE } from '../data/parcours.js';
 import { actLevel } from '../logic/actmodels.js';
+import { rulesEditor } from './acroView.js';
 
 const V = { open: new Set(['plan']) };
 
@@ -26,7 +27,7 @@ const area = (obj, k, c, { rows = 2, ph = '', fid } = {}) => h('textarea', { cla
 
 /** Section repliable (sections ouvertes gardées pendant la séance d'utilisation). */
 // 2.4 : chaque rubrique a sa couleur discrète (bord + pastille), dans les tons de l'application
-const SEC_ICON = { fil: 'flag', plan: 'seq', profile: 'users', secu: 'aid', eval: 'check', fps: 'target' };
+const SEC_ICON = { acro: 'acro', fil: 'flag', plan: 'seq', profile: 'users', secu: 'aid', eval: 'check', fps: 'target' };
 function section(id, title, body, { count = '', always = false } = {}) {
   const open = always || V.open.has(id);
   title = h('span', { class: 'sqtitle' }, h('span', { class: 'sqico' }, icon(SEC_ICON[id] || 'note', 18)), title);
@@ -104,6 +105,7 @@ function planTab(c, seq) {
     profRows.length ? section('profile', 'Caractéristiques de la classe', [profRows.map(([k, l]) => h('div', { class: 'tdfl' }, h('b', null, l), h('span', null, prof[k]))),
       h('p', { class: 'muted small' }, 'À modifier dans la classe (Réglages de la classe).')]) : null,
     section('secu', 'Sécurité', [L?.secu ? h('div', { class: 'sqmodel' }, L.secu) : null, area(seq, 'securite', c, { rows: 2, ph: 'Précisions pour cette classe…', fid: 'sq-secu' }), gallery(secu)], { count: secu.length ? 'Parcours de formation' : '' }),
+    /acro/i.test(act.name) ? section('acro', 'Règles de création (Acrosport)', [rulesEditor(act, () => c.save()), h('p', { class: 'muted small' }, 'Activez, désactivez, reformulez ou ajoutez des règles : l\'outil Acrosport les vérifie pour chaque groupe.')], { count: `${(act.acro?.rules || []).filter((x) => x.on).length || 10} règles` }) : null,
     section('eval', 'Évaluation', area(seq, 'evaluation', c, { rows: 3, ph: 'Ce qui est évalué, quand, comment…', fid: 'sq-eval' })),
     section('fps', 'Forme de pratique scolaire (FPS)', [L?.fps ? h('div', { class: 'sqmodel' }, L.fps) : null, area(seq, 'fps', c, { rows: 3, ph: 'La FPS de cette séquence…', fid: 'sq-fps' }), gallery(fps)], { count: fps.length ? 'Parcours de formation' : '' }));
 }

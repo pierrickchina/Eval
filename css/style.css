@@ -2943,3 +2943,95 @@ body.proj .floattimers, body.proj .awakechip, body.proj #toasts { display: none 
   .u6grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 }
 .tswho .chipbtn.on { text-decoration: none; font-weight: 900; } /* tireur choisi (pas un absent barré) */
+
+/* ===== 3.5 ===== */
+/* Acrosport : enchaînement en photos, règles de création, passage (pénalités à place fixe), fiche A4 */
+.acench { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 12px; align-items: start; }
+.acmain { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.acench .panel, .accorr .panel { margin: 0; }
+.acfields { display: grid; grid-template-columns: 1fr 1fr 120px; gap: 8px; }
+.acfigs { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.acfig { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 14px; border: 2px solid var(--line); background: var(--soft); }
+.acfig.warn { border-color: var(--terre-claire); }
+.acfighead { display: flex; align-items: center; gap: 6px; }
+.acfighead > b { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #fff; font-size: var(--t-petit); }
+.acimg { height: 130px; display: grid; place-items: center; background: #fff; border-radius: 10px; overflow: hidden; }
+.acimg img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.acdyn { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--accent-ink); font-weight: 800; text-align: center; padding: 6px; }
+.acdyn.big { font-size: var(--t-bloc); }
+.aclv { display: inline-block; padding: 2px 8px; border-radius: 8px; font-size: var(--t-petit); font-weight: 800; white-space: nowrap; }
+.aclv.l1 { background: #cfe8d2; color: #1f4d29; } .aclv.l2 { background: #f6e3a0; color: #5b4708; } .aclv.l3 { background: #f4c7b4; color: #6b2a12; } .aclv.dyn { background: var(--ciel); color: var(--accent-ink); }
+.acwho { display: flex; flex-wrap: wrap; gap: 4px; }
+.acs { min-height: 34px; padding: 0 8px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel); font: inherit; font-size: var(--t-petit); font-weight: 700; cursor: pointer; }
+.acs.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+.acaddfig { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 200px; border-radius: 14px; border: 2px dashed var(--accent); background: transparent; color: var(--accent-ink); font: inherit; font-weight: 800; cursor: pointer; }
+.chipbtn.acm.on, .acpick .chipbtn.on { text-decoration: none; }
+.acpick .chipbtn.used:not(.on) { opacity: .5; }
+.acchecks { display: flex; flex-direction: column; gap: 6px; position: sticky; top: 0; }
+.accheck { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; align-items: start; padding: 6px 8px; border-radius: 10px; }
+.accheck input { width: 22px; height: 22px; margin-top: 2px; }
+.accheck b { display: block; font-size: var(--t-petit); }
+.accheck small { color: var(--muted); }
+.accheck.ok { background: #eef7ef; } .accheck.ko { background: var(--soft2); }
+.accheck.ok .acmark { color: #2e7d43; } .accheck.ko .acmark { color: var(--danger); }
+.acrules { display: flex; flex-direction: column; gap: 6px; }
+.acrule { display: grid; grid-template-columns: 26px minmax(0, 1fr) 56px 40px; gap: 8px; align-items: center; }
+.acrule textarea { field-sizing: content; resize: none; min-height: 40px; font: inherit; padding: 8px 10px; }
+.acrule.off textarea { opacity: .55; text-decoration: line-through; }
+.acrule.add { grid-template-columns: minmax(0, 1fr) auto; }
+.acrule input[type=checkbox] { width: 22px; height: 22px; }
+.acauto { color: #2e7d43; font-weight: 800; }
+.accat { display: flex; flex-direction: column; gap: 10px; }
+.accatgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.accatcol { display: flex; flex-direction: column; gap: 6px; }
+.accatcol > b { text-align: center; }
+.accatfig { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; border-radius: 12px; border: 2px solid var(--line); background: #fff; cursor: pointer; }
+.accatfig img { height: 110px; max-width: 100%; object-fit: contain; }
+.accatfig:active { border-color: var(--accent); }
+.acpass { display: flex; flex-direction: column; gap: 12px; }
+.acpasstop { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.acpasstop h2 { margin: 0; font-size: var(--t-grand); }
+.acchrono { display: flex; align-items: center; gap: 10px; }
+.acchrono .clk { font-size: 40px; font-weight: 900; font-variant-numeric: tabular-nums; min-width: 4ch; text-align: right; }
+.acpens { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) 120px; gap: 8px; }
+.acpen { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px; border-radius: 14px; background: var(--panel); box-shadow: var(--shadow); }
+.acpen small { color: var(--muted); }
+.acpenctl { display: grid; grid-template-columns: 48px 3ch 48px; align-items: center; gap: 6px; }
+.acpenctl button { height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--soft2); cursor: pointer; display: grid; place-items: center; }
+.acpenctl output { font-size: 30px; font-weight: 900; text-align: center; font-variant-numeric: tabular-nums; }
+.acpens.big .acpen b { font-size: var(--t-bloc); }
+.acpentot { display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 14px; background: var(--signal); color: var(--signal-ink); }
+.acpentot b { font-size: 30px; font-variant-numeric: tabular-nums; }
+.acstrip { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.acstripfig { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px; border-radius: 14px; background: #fff; box-shadow: var(--shadow); }
+.acstripfig > b { align-self: flex-start; }
+.acstripfig img { height: 160px; max-width: 100%; object-fit: contain; }
+.acstripfig small { text-align: center; }
+.accorr { display: flex; flex-direction: column; gap: 12px; }
+.acbilan td.miss { color: var(--danger); font-weight: 800; }
+.acfiche { font-size: 13px; }
+.acfiche h1 { font-size: 20px; margin: 0 0 4px; } .acfiche h2 { font-size: 15px; margin: 10px 0 4px; }
+.acfichefigs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.acfichefig { display: flex; flex-direction: column; align-items: center; gap: 2px; border: 1px solid #ccc; border-radius: 6px; padding: 4px; text-align: center; }
+.acfichefig img { height: 80px; object-fit: contain; }
+.acfichelist { margin: 0; padding-left: 0; list-style: none; }
+.acprint .acfiche { break-after: page; }
+.acfromteams { padding-top: 4px; }
+
+@media (max-width: 1100px) {
+  .acench { grid-template-columns: minmax(0, 1fr); }
+  .acchecks { position: static; }
+}
+@media (max-width: 599px) {
+  .acfields { grid-template-columns: 1fr 1fr; }
+  .acfigs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .acimg { height: 100px; }
+  .accatgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .acpens { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .acpentot { grid-column: 1 / -1; padding: 6px; }
+  .acpasstop h2 { font-size: var(--t-ecran); }
+  .acstrip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .acstripfig img { height: 110px; }
+  .acrule { grid-template-columns: 26px minmax(0, 1fr) 40px; }
+  .acrule > small { display: none; }
+}

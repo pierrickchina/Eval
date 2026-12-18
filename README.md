@@ -25,6 +25,13 @@ L'installation en PWA, le mode hors connexion et la connexion Google exigent une
 
 Netlify, Cloudflare Pages ou tout hébergement statique HTTPS conviennent aussi.
 
+### Nouveautés de la version 3.5 (lot 4 de l'audit du corpus : Acrosport)
+- **Outil Acrosport** (carnet d'une classe), bâti sur l'évaluation Acrosport 5e et l'appli DNB de l'équipe : une carte par groupe (ou tous les groupes d'un coup depuis l'outil Équipes).
+- **Enchaînement** : 36 figures en photo (duo, trio, quatuor × horizontale, redressée, équerre, ATR × A, B, C) et 12 figures dynamiques ; sous chaque figure, on touche les élèves qui la font ; thème, musique, durée.
+- **Règles de création** : les 10 exigences du DNB, vérifiées seules (groupe mixte de 4 et plus, durée, thème et musique, participation, 4 familles) ou cochées ; activer, désactiver, reformuler, ajouter dans la **Séquence** (rubrique « Règles de création ») ou ⋮ de l'outil.
+- **Passage** : figures en grand dans l'ordre, pénalités + / − à place fixe (chute − 1, non tenu − 0,5, sécurité − 1, non réalisée − 0,5), « Chronométrer le passage » remplit la durée.
+- **Correction** : bilan par élève (duo, trio, quatuor, dynamique, difficulté sur 6), pénalités, règles ; **fiche A4** du groupe (ou de tous) ; **Envoyer à l'évaluation** : un symbole brouillon (✕ ≈ ✓ ★) proposé en Gymnaste / Acrobate (difficulté − pénalités) et Chorégraphe (règles respectées), à valider dans l'évaluation ; un nouvel envoi remplace le précédent.
+
 ### Nouveautés de la version 3.4 (lot 3 de l'audit du corpus, ses retours du 18/12)
 - **Carte de tirs** (basket, hand ; libre ou dans une classe) : « Réussi » / « Raté » puis toucher le demi-terrain ; un prénom ou « Équipe » ; Correction : bilan par tireur et par zone (raquette, mi-distance, 3 points ; aile, 6 à 9 m, 9 m et plus), corriger, supprimer (Annuler 8 s), ajouter un tir oublié.
 - **Tour du monde** (TT, badminton, boxe ; libre ou classe) : toucher le prénom du gagnant d'un tour ; points à marquer 1 → 6 (réglable 2 à 10) avec la couleur de chasuble ; Correction : tours gagnés, places.

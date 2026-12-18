@@ -219,6 +219,10 @@ Tout ce qui suit est en ligne et couvert par les tests automatiques (sauf mentio
 - Carte de tirs (basket, hand), Tour du monde (TT, bad, boxe), Défis Ultimate 6e (classe).
 - **Lot 4 après sa validation du lot 3** : Acrosport (photos du DNB libres de droits, 10 exigences modifiables dans la séquence, pénalités, Correction, fiche A4).
 
+### 5.0 quaterdecies Fait en 3.5 (lot 4 : Acrosport) — à vérifier par lui
+- Outil Acrosport : groupes, 36 figures en photo, règles de création (Séquence + outil), pénalités, Correction, fiche A4, propositions en brouillon dans l'évaluation.
+- À régler avec lui : les seuils des propositions (Gymnaste / Acrobate : difficulté − pénalités ; Chorégraphe : part des règles respectées), le niveau visé (5e seulement ?).
+
 ### 5.0 ter Pour la suite
 - Réglages modifiables en cours pour les outils qui ne l'ont pas encore (vérifier outil par outil).
 - Mode d'emploi court pour les collègues (une page, d'après la charte).

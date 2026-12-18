@@ -69,6 +69,9 @@ export const TOOLS = {
     help: ['Touchez le prénom de celui qui gagne un tour (le professeur ou un élève) : il devra marquer un point de plus au tour suivant.', 'Au départ, 1 point ; ensuite 2, 3… jusqu\'à 6 (⋮ › Réglages). La couleur de la case est celle de la chasuble à porter.', 'Correction : tours gagnés de chacun, à corriger ; places et joueurs retirés.'] },
   ult6: { label: 'Défis Ultimate 6e', icon: 'disc', color: '#c9ebe6', family: 'collectif', available: true, route: 'ult6', hint: 'Niveaux 0 à 3, défis 1 à 4, fiches d\'observation',
     help: ['Consignes en grand : exercice 1 (passes en revers), niveaux 0 à 3 (7 sur 10 pour monter), défis 1 à 4 (36 points en 15 passages).', 'Fiches : touchez un prénom pour remplir sa fiche d\'observation ; le défi et le niveau suivant sont proposés.', 'Suivi : élève × séance ; rien ne change tant que vous ne validez pas le niveau. Correction : corriger, supprimer, ajouter une fiche oubliée.'] },
+  // ---------- 3.5 ----------
+  acro: { label: 'Acrosport', icon: 'acro', color: '#f2d9c9', available: true, route: 'acro', hint: 'Groupes, figures en photo, règles de création, pénalités',
+    help: ['Un groupe = ses élèves, son enchaînement (36 figures en photo et figures dynamiques), son thème, sa musique, sa durée. Sous chaque figure, touchez les élèves qui la font.', 'Les règles de création (les 10 exigences) se vérifient seules ou se cochent ; elles se changent dans ⋮ ou dans la Séquence. Passage : figures en grand, pénalités + / −, chrono de la durée.', 'Correction : bilan par élève, fiche A4 ; « Envoyer à l\'évaluation » propose un degré (brouillon) en Gymnaste / Acrobate et Chorégraphe, que vous validez.'] },
 };
 /** Nom affiché d'une évaluation : le nom donné par l'enseignant, sinon l'activité du modèle (long : le nom de la grille). */
 export const evTitle = (ev, long = false) => (ev.title && ev.title.trim()) || (ev.model && ((long && ev.model.name) || ev.model.activity)) || 'Évaluation';
@@ -93,6 +96,7 @@ export function toolsForActivity(name) {
   if (/ultimate/.test(n)) t.push('ult6');
   if (/tennis de table|ping|\btt\b|badminton|\bbad\b|boxe|\bbf\b/.test(n)) t.push('tour');
   if (/acro|danse/.test(n)) t.push('equipes', 'chrono');
+  if (/acro/.test(n)) t.push('acro'); // 3.5
   if (/gym/.test(n)) t.push('chrono');
   return [...new Set(t)].filter((x) => TOOLS[x]?.available);
 }
@@ -109,6 +113,7 @@ export const TOOL_GROUPS = [
   { label: 'Tennis de table', re: /tennis de table|ping|\btt\b/, tools: ['tables', 'montee', 'strategie', 'md', 'tour'] },
   { label: 'Basket et hand', re: /basket|hand/, tools: ['tirs'] },
   { label: 'Ultimate', re: /ultimate/, tools: ['ult6'] },
+  { label: 'Acrosport', re: /acro/, tools: ['acro'] },
   { label: 'Course d\'orientation', re: /orientation|\bco\b/, tools: ['kivaou'] },
 ];
 /** Activité(s) d'un outil spécialisé, en clair (onglet Outils de l'accueil). */
@@ -118,7 +123,7 @@ const TOOL_ACTS = {
   circuit: /circuit|\bct\b|renfo|boxe|\bbf\b/, kivaou: /orientation|\bco\b/, tables: /tennis de table|ping|\btt\b/, montee: /tennis de table|ping|\btt\b/, strategie: /tennis de table|ping|\btt\b/,
   defi: /circuit|\bct\b|renfo/, terrains: /badminton|\bbad\b/, raquettes: /badminton|\bbad\b/, volant: /badminton|\bbad\b/,
   kabaddi: /boxe|\bbf\b|lutte|kabaddi/, md: /tennis de table|ping|\btt\b|badminton|\bbad\b|boxe|\bbf\b|lutte|judo|basket|ultimate/, rings: /boxe|\bbf\b|lutte|judo|combat/, boxefps: /boxe|\bbf\b/,
-  tirs: /basket|hand/, ult6: /ultimate/, tour: /tennis de table|ping|\btt\b|badminton|\bbad\b|boxe|\bbf\b/,
+  tirs: /basket|hand/, ult6: /ultimate/, acro: /acro/, tour: /tennis de table|ping|\btt\b|badminton|\bbad\b|boxe|\bbf\b/,
 };
 const normName = (name) => String(name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 /** Cet outil est-il proposé pour cette activité ? (généraux : toujours ; spécialisés : selon l'activité) */

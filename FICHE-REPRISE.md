@@ -241,6 +241,14 @@
 - **activities.js** : TOOLS `tirs` (#f9d3b4), `tour` (#e8d4ea), `ult6` (#c9ebe6) ; `toolsForActivity`, `TOOL_GROUPS` (« Basket et hand », « Ultimate », `tour` dans Badminton, Boxe, TT), `TOOL_ACTS`.
 - Tests : `tests/v34.test.mjs`, `tests/e2e34.mjs` ; harness : `tirs-*`, `tour-*`, `ult6-*`, `dlg-ult6-fiche`.
 
+## 3 vicies. Ajouts de la 3.5 (lot 4 : Acrosport)
+- **img/acro/** : les 36 photos de `Acrosport_DNB_Enchainement.html` (libres de droits, confirmé par lui), `<code>.jpg` (DH1 … QATR3), dans ASSETS.
+- **logic/acro.js** : `FIGS`, `FAM`, `EFF`, `LV`, `DYN`, `DEFAULT_RULES` (les 10 exigences, `auto` = vérifiée), `PENALTIES`, `acroOf(act)` → `act.acro = { rules, groups: [{ id, name, members, theme, music, duration, figures: [{ id, code | dyn, sids }], checks, pen, sent }] }`, `checkRules`, `participation`, `diffPoints` (barème DNB sur 6), `penTotal`, `proposeGym` (≥ 5 de, ≥ 3,5 ac, ≥ 2 ec), `proposeChoreo` (toutes ac, ≥ moitié ec), `targetComps(ev)`.
+- **ui/acroView.js** (route `acro`, icône `acro`, classe seulement) : accueil (cartes de groupes, création depuis Équipes), onglets Enchaînement / Passage / Correction, `catalogDialog`, `penRow`, chrono `K.run`, `sendToEval` (observations brouillon `addObs`, envoi précédent retiré via `g.sent[evId]`), `ficheNode` (A4 via `printNode`), `rulesEditor(act, save)` exporté.
+- **sequenceView.js** : rubrique « Règles de création (Acrosport) » (`rulesEditor`) si le nom de l'activité contient « acro ».
+- **activities.js** : TOOLS `acro` (#f2d9c9), `toolsForActivity`, `TOOL_GROUPS` « Acrosport », `TOOL_ACTS`.
+- Tests : `tests/v35.test.mjs`, `tests/e2e35.mjs` ; harness : `acro-*`, `dlg-acro-*`.
+
 ## 4. Outils (v2.0)
 - **Pour toutes les activités** : Évaluation, Chronomètre, Équipes, Tournoi, Interclasses, Rotation d'ateliers, Certificat de rôle.
   - Interclasses : outil libre, classes A–E (+), deux tournois (Frisbee / Disque ou Filles / Garçons, non nominatifs), cartes orange et violet, sponsor d'un toucher.
