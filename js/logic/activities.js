@@ -62,6 +62,13 @@ export const TOOLS = {
     help: ['Individuel, par duo ou par équipe (TT, badminton, lutte, boxe, basket 3 contre 3, ultimate) : toujours un arbitre par terrain, deux sur un terrain à 4.', 'Chrono commun de la ronde ; à la fin, touchez le vainqueur de chaque terrain, puis « Ronde suivante » : le gagnant monte, le perdant descend, l\'arbitre reste et joue.', 'Glissez une unité sur une autre pour les échanger, ou vers « Sortis ». Onglet Correction : vainqueurs, annuler la dernière ronde, bilan.'] },
   vma: { label: 'Test VMA', icon: 'shuttle', color: '#f3e3b8', family: 'course', available: true, free: true, route: 'vma', hint: 'Léger navette 20 m, bips et allures',
     help: ['Léger navette 20 m : départ 8,5 km/h, +0,5 km/h par palier d\'1 minute. La tablette donne les bips.', 'Quand un élève s\'arrête, touchez son prénom (ou notez le palier) : sa VMA s\'affiche.', 'Tableau d\'allures : distance à parcourir en 30 s, 1 min et 3 min selon le % de VMA.'] },
+  // ---------- 3.4 ----------
+  tirs: { label: 'Carte de tirs', icon: 'hoop', color: '#f9d3b4', family: 'collectif', available: true, free: true, route: 'tirs', hint: 'Basket, hand : où l\'élève tire, réussi ou raté',
+    help: ['Choisissez « Réussi » ou « Raté », puis touchez le demi-terrain à l\'endroit du tir. Le terrain de basket ou de hand suit le nom de l\'activité (⋮ pour changer).', 'Touchez un prénom pour noter ses tirs ; « Équipe » pour des tirs sans tireur.', 'Correction : bilan par tireur et par zone (raquette, mi-distance, 3 points ; aile, 6 à 9 m, 9 m et plus), corriger ou supprimer un tir, ajouter un tir oublié.'] },
+  tour: { label: 'Tour du monde', icon: 'globe', color: '#e8d4ea', family: 'raquette', available: true, free: true, route: 'tour', hint: 'Un point de plus à marquer à chaque tour gagné',
+    help: ['Touchez le prénom de celui qui gagne un tour (le professeur ou un élève) : il devra marquer un point de plus au tour suivant.', 'Au départ, 1 point ; ensuite 2, 3… jusqu\'à 6 (⋮ › Réglages). La couleur de la case est celle de la chasuble à porter.', 'Correction : tours gagnés de chacun, à corriger ; places et joueurs retirés.'] },
+  ult6: { label: 'Défis Ultimate 6e', icon: 'disc', color: '#c9ebe6', family: 'collectif', available: true, route: 'ult6', hint: 'Niveaux 0 à 3, défis 1 à 4, fiches d\'observation',
+    help: ['Consignes en grand : exercice 1 (passes en revers), niveaux 0 à 3 (7 sur 10 pour monter), défis 1 à 4 (36 points en 15 passages).', 'Fiches : touchez un prénom pour remplir sa fiche d\'observation ; le défi et le niveau suivant sont proposés.', 'Suivi : élève × séance ; rien ne change tant que vous ne validez pas le niveau. Correction : corriger, supprimer, ajouter une fiche oubliée.'] },
 };
 /** Nom affiché d'une évaluation : le nom donné par l'enseignant, sinon l'activité du modèle (long : le nom de la grille). */
 export const evTitle = (ev, long = false) => (ev.title && ev.title.trim()) || (ev.model && ((long && ev.model.name) || ev.model.activity)) || 'Évaluation';
@@ -82,6 +89,9 @@ export function toolsForActivity(name) {
   if (/jeux? athl/.test(n)) t.push('mariokart', 'vma', 'chrono');
   if (/orientation|\bco\b|kivaou/.test(n)) t.push('kivaou');
   if (/hand|basket|foot|futsal|ultimate|volley|rugby|football/.test(n)) t.push('equipes', 'tournoi', 'chrono');
+  if (/hand|basket/.test(n)) t.push('tirs'); // 3.4
+  if (/ultimate/.test(n)) t.push('ult6');
+  if (/tennis de table|ping|\btt\b|badminton|\bbad\b|boxe|\bbf\b/.test(n)) t.push('tour');
   if (/acro|danse/.test(n)) t.push('equipes', 'chrono');
   if (/gym/.test(n)) t.push('chrono');
   return [...new Set(t)].filter((x) => TOOLS[x]?.available);
@@ -94,9 +104,11 @@ export const GENERAL_TOOLS = ['evaluation', 'chrono', 'equipes', 'tournoi', 'arb
 export const TOOL_GROUPS = [
   { label: 'Jeux athlétiques et Duathlon', re: /jeux? athl|duathlon|athle/, tools: ['mariokart', 'vma', 'duathlon'] },
   { label: 'Circuit training', re: /circuit|\bct\b|renfo/, tools: ['circuit', 'defi'] },
-  { label: 'Badminton', re: /badminton|\bbad\b/, tools: ['terrains', 'raquettes', 'volant', 'md'] },
-  { label: 'Boxe et lutte', re: /boxe|\bbf\b|lutte|judo|combat/, tools: ['boxefps', 'rings', 'kabaddi', 'md'] },
-  { label: 'Tennis de table', re: /tennis de table|ping|\btt\b/, tools: ['tables', 'montee', 'strategie', 'md'] },
+  { label: 'Badminton', re: /badminton|\bbad\b/, tools: ['terrains', 'raquettes', 'volant', 'md', 'tour'] },
+  { label: 'Boxe et lutte', re: /boxe|\bbf\b|lutte|judo|combat/, tools: ['boxefps', 'rings', 'kabaddi', 'md', 'tour'] },
+  { label: 'Tennis de table', re: /tennis de table|ping|\btt\b/, tools: ['tables', 'montee', 'strategie', 'md', 'tour'] },
+  { label: 'Basket et hand', re: /basket|hand/, tools: ['tirs'] },
+  { label: 'Ultimate', re: /ultimate/, tools: ['ult6'] },
   { label: 'Course d\'orientation', re: /orientation|\bco\b/, tools: ['kivaou'] },
 ];
 /** Activité(s) d'un outil spécialisé, en clair (onglet Outils de l'accueil). */
@@ -106,6 +118,7 @@ const TOOL_ACTS = {
   circuit: /circuit|\bct\b|renfo|boxe|\bbf\b/, kivaou: /orientation|\bco\b/, tables: /tennis de table|ping|\btt\b/, montee: /tennis de table|ping|\btt\b/, strategie: /tennis de table|ping|\btt\b/,
   defi: /circuit|\bct\b|renfo/, terrains: /badminton|\bbad\b/, raquettes: /badminton|\bbad\b/, volant: /badminton|\bbad\b/,
   kabaddi: /boxe|\bbf\b|lutte|kabaddi/, md: /tennis de table|ping|\btt\b|badminton|\bbad\b|boxe|\bbf\b|lutte|judo|basket|ultimate/, rings: /boxe|\bbf\b|lutte|judo|combat/, boxefps: /boxe|\bbf\b/,
+  tirs: /basket|hand/, ult6: /ultimate/, tour: /tennis de table|ping|\btt\b|badminton|\bbad\b|boxe|\bbf\b/,
 };
 const normName = (name) => String(name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 /** Cet outil est-il proposé pour cette activité ? (généraux : toujours ; spécialisés : selon l'activité) */

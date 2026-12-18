@@ -25,6 +25,13 @@ L'installation en PWA, le mode hors connexion et la connexion Google exigent une
 
 Netlify, Cloudflare Pages ou tout hébergement statique HTTPS conviennent aussi.
 
+### Nouveautés de la version 3.4 (lot 3 de l'audit du corpus, ses retours du 18/12)
+- **Carte de tirs** (basket, hand ; libre ou dans une classe) : « Réussi » / « Raté » puis toucher le demi-terrain ; un prénom ou « Équipe » ; Correction : bilan par tireur et par zone (raquette, mi-distance, 3 points ; aile, 6 à 9 m, 9 m et plus), corriger, supprimer (Annuler 8 s), ajouter un tir oublié.
+- **Tour du monde** (TT, badminton, boxe ; libre ou classe) : toucher le prénom du gagnant d'un tour ; points à marquer 1 → 6 (réglable 2 à 10) avec la couleur de chasuble ; Correction : tours gagnés, places.
+- **Défis Ultimate 6e** (classe) : textes de la fiche de l'équipe (exercice 1, niveaux 0 à 3, défis 1 à 4) en grand ; fiche d'observation par élève (temps 1 et 2 sur 10, vert / jaune / rouge, défi conseillé, points sur 36) ; Suivi élève × séance avec niveau proposé, validé par le professeur (« Valider tout ») ; Correction.
+- **Kivaou** : le nouveau groupe reprend le parcours du groupe précédent ; s'il ne reste qu'un parcours à faire pour ces élèves, c'est lui (sauf mass start, toujours le précédent).
+- **Réglages** : fenêtres plus compactes (plus de double marge, lignes resserrées).
+
 ### Nouveautés de la version 3.3 (lots 1 et 2 de l'audit du corpus, GO du 18/12)
 - **Chronomètre** : minuteur « Jusqu'à une heure » (démarre tout de suite) ; « fin à 10 h 42 » sur tout minuteur qui tourne ; orange au quart du temps (15 min au plus), rouge fixe au dixième (5 min au plus), la fin clignote toujours ; petit témoin gris « écran maintenu allumé » en bas à gauche.
 - **Kivaou** : parcours proposé dans les six formes de course (le moins couru par ces élèves, toutes séances ; puis le moins pris dans la séance) ; un parcours touché à la main n'est plus changé.

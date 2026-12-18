@@ -44,6 +44,11 @@ export async function showPriseEnMain() {
 }
 /** 2.8 (P3) · Quoi de neuf : 3 lignes, affichées une seule fois après la mise à jour. */
 export const WHATS_NEW = {
+  '3.4': [
+    "Nouveaux outils : Carte de tirs (basket, hand : réussi ou raté sur le demi-terrain, bilan par zone), Tour du monde (TT, badminton, boxe : un point de plus à marquer à chaque tour gagné, couleur de chasuble), Défis Ultimate 6e (consignes en grand, fiches d'observation, niveau proposé que vous validez).",
+    "Kivaou : le nouveau groupe reprend le parcours du groupe précédent ; seulement s'il ne reste qu'un parcours à faire pour ces élèves, c'est celui-là (jamais en mass start).",
+    "Fenêtres de réglages plus compactes, en paysage comme en portrait.",
+  ],
   '3.3': [
     "Chronomètre : minuteur « jusqu'à 10 h 42 », heure de fin affichée, orange puis rouge selon la durée ; petit soleil gris quand l'écran reste allumé.",
     "Kivaou propose le parcours le moins couru (toutes les formes de course) ; Équipes par niveau d'après une compétence ; Test VMA : plots par minute sur votre tour ; Défi : note progressive ; AS : import du fichier des licenciés OPUS.",

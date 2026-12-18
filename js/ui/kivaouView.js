@@ -279,17 +279,17 @@ function groupDialog(c, s, apply, g = null, pre = null) {
   const st = { form: g ? KV.formOf(g) : (last.form || 'libre'), side: 'a', picks: g ? [...g.sids] : pre ? [pre] : [], picksB: [], course: null, runners: [] };
   if (g?.pair) { const p = KV.partnerOf(s, g); st.picksB = p ? [...p.sids] : []; }
   if (g && KV.isLegRelay(g)) st.runners = g.sids.map((sid, i) => ({ sid, leg: g.order[i] }));
-  // 3.3 : un nouveau groupe reçoit le parcours proposé (le moins couru par ces élèves, puis le moins pris dans la séance) ;
-  // un parcours touché à la main n'est plus changé. « Sans parcours » choisi la dernière fois reste choisi.
+  // Préréglé sur le parcours du groupe précédent de la même forme ; 3.3.1 : s'il ne reste qu'un parcours à faire
+  // pour ces élèves (sauf mass start), c'est lui. Un parcours touché à la main n'est plus changé.
   const pickCourse = () => {
     const list = KV.coursesOf(K, st.form);
-    if (!g && !st.manual) {
-      const want = last.course?.[st.form];
-      st.course = st.form === 'libre' && last.form === 'libre' && want === null ? null : KV.suggestCourse(K, s, st.form, st.form === 'relais' ? st.runners.map((r) => r.sid) : [...st.picks, ...st.picksB]);
-      return;
-    }
-    const want = g ? g.course : st.course;
+    const want = g ? g.course : st.manual ? st.course : last.course?.[st.form];
     st.course = list.some((x) => x.id === want) ? want : (st.form === 'libre' && !want && g ? null : list[0]?.id || null);
+    st.last1 = false;
+    if (!g && !st.manual && st.form !== 'mass') {
+      const one = KV.lastToDo(K, st.form, st.form === 'relais' ? st.runners.map((r) => r.sid) : [...st.picks, ...st.picksB]);
+      if (one) { st.course = one; st.last1 = true; }
+    }
   };
   pickCourse();
   const legsOrder = () => (K.settings.legs || KV.LEGS_DEFAULT).map((l) => l.k);
@@ -356,7 +356,7 @@ function groupDialog(c, s, apply, g = null, pre = null) {
         st.form === 'libre' ? h('button', { type: 'button', class: `kvchip course ${st.course == null ? 'on' : ''}`, onClick: () => { st.course = null; st.manual = true; paint(); } }, 'Sans parcours', h('small', null, ` ${K.settings.maxMin} min`)) : null,
         courses.map((x) => h('button', { type: 'button', class: `kvchip course ${st.course === x.id ? 'on' : ''}`, onClick: () => { st.course = x.id; st.manual = true; paint(); } }, x.name,
           st.form === 'relais' ? null : h('small', null, ` ${x.balises} bal. · ${x.maxMin} min`)))),
-        !g && !st.manual && st.course && courses.length > 1 ? h('small', { class: 'muted' }, 'Parcours proposé : celui que ces élèves ont le moins couru, puis le moins pris aujourd\'hui. Touchez-en un autre pour changer.') : null)].filter(Boolean));
+        st.last1 && courses.length > 1 ? h('small', { class: 'muted' }, 'Dernier parcours à faire pour ces élèves.') : null)].filter(Boolean));
   };
   paint();
   const save = () => {

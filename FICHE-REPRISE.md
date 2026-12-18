@@ -222,7 +222,7 @@
 ## 3 duodevicies. Ajouts de la 3.3 (lots 1 et 2 de l'audit)
 - **logic/clock.js** : `warnAt`, `alertAt` (seuils proportionnels), `untilMs('10:42')`. **chronoView.js** : état `alert` (rouge fixe) dans `panelState`, `hhmmText`, « Jusqu'à » dans `addDialog`. CSS `.cpanel.alert`, `.floattimer.alert`, `.tdmc[data-st=alert]`.
 - **kit.js** : `awakeChip(on)` (témoin `.awakechip`, icône `sun` de dom.js) quand le Wake Lock est tenu.
-- **kivaou.js** : `suggestCourse(K, s, form, sids)` ; `groupDialog` : `st.manual` (choix à la main), `pickCourse` relancé quand les élèves changent.
+- **kivaou.js** : `suggestCourse(K, s, form, sids)` (remplacé en 3.4 par `lastToDo`) ; `groupDialog` : `st.manual` (choix à la main), `pickCourse` relancé quand les élèves changent.
 - **teams.js** : source `comp:<nom>` dans `levelScores`, `competenceNames(evals)` ; teamsView : optgroup « Une compétence ».
 - **vma.js** : `plotsOf(lap)`, `plotsPerMin(kmh, lap)`, `plotsText` ; vmaView : colonne et `plotsNote()`.
 - **scoring.js** : `baremeNote(bareme, pct, smooth)` ; Défi : `S.smooth`.
@@ -231,6 +231,15 @@
 - **tournoiView.js** : `passRow`, `starBtn`, colonne Passes de `rankTable`, classe `sim` (gris italique), `projItem` / `projView` (route `proj`).
 - **main.js** : fenêtre vidéoprojecteur `?proj=<route JSON>` : `startProjection` (repo en lecture seule, BroadcastChannel « peps-proj » qui reçoit chaque enregistrement classes / freetools de la fenêtre principale). Proposé seulement si `(pointer: fine)` et largeur ≥ 1024.
 - Tests : `tests/v33.test.mjs`, `tests/e2e33.mjs` ; e2e31 : le parcours proposé remplace « même parcours que le groupe précédent ».
+
+## 3 undevicies. Ajouts de la 3.4 (lot 3 de l'audit)
+- **kivaou.js** : `suggestCourse` remplacé par `lastToDo(K, form, sids)` (le seul parcours — ou la seule boucle en évaluation — qu'il reste à faire à ces élèves, sinon null). `groupDialog` / `pickCourse` : parcours du groupe précédent (`last.course[form]`), remplacé par `lastToDo` sauf en mass start ou choix à la main ; repère `st.last1` « Dernier parcours à faire pour ces élèves ».
+- **CSS réglages** : `.dlg-body > .dlg-body` sans marge (settingsDialog imbriquait deux `.dlg-body`), `.kblock`, `.setbody`, `.checkrow` resserrés ; `.tn-setup .ctrow` 7 px.
+- **logic/tirs.js** + **ui/tirsView.js** (route `tirs`, icône `hoop`) : `SPORTS` (basket 15 × 14 m, hand 20 × 20 m, zones), `zoneOf(sport, x, y)`, `addShot`, `addForgotten`, `stats`, `byShooter`. Données `act.tirs = { sessions: [{ id, date, sport, shots: [{ id, sid, x, y, ok, zone }], who }] }` ou meta `tirs:free`. Terrain en SVG (`courtSvg`), mode Réussi / Raté (`UI.ok`, non enregistré).
+- **logic/tour.js** + **ui/tourView.js** (route `tour`, icône `globe`) : `LEVEL_COLORS` (sans, jaune, vert, bleu clair, orange, rouge…), `pointsFor`, `colorFor`, `win`, `undo`, `setTours`, `ranking`. Données `act.tour.sessions` / meta `tour:free` (`players`, `tours`, `log`, `max`, `names` en libre). Préréglage `tour` (`max`).
+- **logic/ult6.js** + **ui/ult6View.js** (route `ult6`, icône `disc`, classe seulement) : textes de `ultimate.Elodie.html` (`EX1`, `NIV`, `DEF`, `ZONES`…), `smiley`, `nextLvl`, `suggestDefi`, `blankFiche`, `l2Of`, `proposedOf`, `lastFiche`. Données `act.ult6 = { sessions: [{ id, date, fiches: { sid: { ex1, l1, p1, l2, p2, defi, pts, won } } }], levels: { sid: 0-3 } }` ; `levels` ne change qu'à la validation (Suivi).
+- **activities.js** : TOOLS `tirs` (#f9d3b4), `tour` (#e8d4ea), `ult6` (#c9ebe6) ; `toolsForActivity`, `TOOL_GROUPS` (« Basket et hand », « Ultimate », `tour` dans Badminton, Boxe, TT), `TOOL_ACTS`.
+- Tests : `tests/v34.test.mjs`, `tests/e2e34.mjs` ; harness : `tirs-*`, `tour-*`, `ult6-*`, `dlg-ult6-fiche`.
 
 ## 4. Outils (v2.0)
 - **Pour toutes les activités** : Évaluation, Chronomètre, Équipes, Tournoi, Interclasses, Rotation d'ateliers, Certificat de rôle.

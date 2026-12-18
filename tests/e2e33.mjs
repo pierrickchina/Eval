@@ -83,9 +83,9 @@ log('Vidéoprojecteur : Qui joue où + classement, mis à jour depuis la fenêtr
 await go('kivaou', A(ids.co)); await page.waitForSelector('.kivaou');
 await page.click('.toolbar >> text=Nouveau groupe'); await page.waitForSelector('.kvforms');
 await page.click('.kvforms button >> text=Répartition');
-assert.ok(await page.locator('.kvdlg >> text=Parcours proposé').count(), 'parcours proposé indiqué');
+assert.ok(await page.locator('.kvdlg .kvchip.course.on').count(), 'un parcours préréglé');
 await page.keyboard.press('Escape');
-log('Kivaou : parcours proposé dans toutes les formes de course');
+log('Kivaou : parcours préréglé');
 
 assert.deepEqual(errors, [], 'aucune erreur');
 await browser.close();

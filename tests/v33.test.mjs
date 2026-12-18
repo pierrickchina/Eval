@@ -1,4 +1,4 @@
-// 3.3 — Lots 1 et 2 de l'audit : chrono (seuils, « jusqu'à »), Kivaou (parcours proposé), Équipes (compétence),
+// 3.3 — Lots 1 et 2 (3.3.1 : Kivaou) de l'audit : chrono (seuils, « jusqu'à »), Kivaou (parcours proposé), Équipes (compétence),
 // VMA (plots), Défi (note progressive), AS (export OPUS), Tournoi (passes, simulation, poules par niveau).
 // Données inventées uniquement.
 import test from 'node:test';
@@ -22,22 +22,19 @@ test('Chrono : seuils proportionnels et minuteur jusqu\'à une heure', () => {
   assert.equal(untilMs('', t), null);
 });
 
-test('Kivaou : parcours proposé (le moins couru par ces élèves, puis le moins pris dans la séance)', () => {
+test('Kivaou : dernier parcours à faire (sinon le parcours du groupe précédent reste choisi)', () => {
   const K = KV.kivaouOf({}, KV.KV_DEFAULT);
   const old = { id: 's1', date: '2026-12-01', groups: [] };
-  const s = { id: 's2', date: '2026-12-08', groups: [] };
-  K.sessions = [old, s];
-  // Ali et Bea ont déjà couru le parcours A de répartition
-  old.groups.push({ form: 'repart', course: 'rA', sids: ['ali', 'bea'], start: 1, end: 2, duos: [['ali', 'bea']], dend: [2] });
-  assert.equal(KV.suggestCourse(K, s, 'repart', ['ali', 'bea']), 'rB');
-  // un autre groupe vient de prendre B aujourd'hui : C est proposé à de nouveaux élèves
-  s.groups.push({ form: 'repart', course: 'rB', sids: ['cam'] });
-  assert.equal(KV.suggestCourse(K, s, 'repart', ['dan']), 'rA');
-  assert.equal(KV.suggestCourse(K, s, 'repart', ['ali']), 'rC');
-  // évaluation : par boucle (A1 fait → une boucle B proposée)
-  old.groups.push({ form: 'eval', course: 'eA1', sids: ['eli'], start: 1, end: 2 });
-  assert.equal(KV.courseOf(K, KV.suggestCourse(K, s, 'eval', ['eli'])).loop, 'B');
-  assert.equal(KV.suggestCourse(K, s, 'inconnue', []), null);
+  K.sessions = [old, { id: 's2', date: '2026-12-08', groups: [] }];
+  old.groups.push({ form: 'repart', course: 'rA', sids: ['ali', 'bea'], start: 1, end: 2 });
+  assert.equal(KV.lastToDo(K, 'repart', ['ali', 'bea']), null, 'encore deux parcours à faire');
+  old.groups.push({ form: 'repart', course: 'rB', sids: ['ali', 'bea'], start: 3, end: 4 });
+  assert.equal(KV.lastToDo(K, 'repart', ['ali', 'bea']), 'rC');
+  assert.equal(KV.lastToDo(K, 'repart', ['ali', 'cam']), null, 'Cam n\'a rien couru');
+  // évaluation : par boucle
+  old.groups.push({ form: 'eval', course: 'eA1', sids: ['eli'], start: 1, end: 2 }, { form: 'eval', course: 'eB2', sids: ['eli'], start: 3, end: 4 });
+  assert.equal(KV.courseOf(K, KV.lastToDo(K, 'eval', ['eli'])).loop, 'C');
+  assert.equal(KV.lastToDo(K, 'repart', []), null);
 });
 
 test('Équipes : niveau d\'après une compétence (même nom dans plusieurs évaluations)', () => {

@@ -31,6 +31,9 @@ import './ui/defiView.js';
 import './ui/badmintonView.js';
 import './ui/strategieView.js';
 import './ui/mdView.js';
+import './ui/tirsView.js';
+import './ui/tourView.js';
+import './ui/ult6View.js';
 import { noteRoute, applyDisplay, maybeTour, decorateTopbar } from './ui/foundations.js';
 import { screenChanged } from './ui/kit.js';
 import { resumeRoute } from './ui/selfEval.js';
@@ -53,7 +56,7 @@ function oops(e) {
 window.addEventListener('error', (ev) => { if (ev.error) oops(ev.error); }); // les images manquantes n'ont pas d'« error »
 window.addEventListener('unhandledrejection', (ev) => oops(ev.reason));
 
-window.__APP_VERSION = '3.3';
+window.__APP_VERSION = '3.4';
 applyDisplay(); // taille du texte / contraste choisis dans les réglages
 const rootEl = document.getElementById('app');
 mount(rootEl);

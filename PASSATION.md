@@ -214,6 +214,11 @@ Tout ce qui suit est en ligne et couvert par les tests automatiques (sauf mentio
 - Interclasses : les poules sont fixes (Frisbee / Disque, Filles / Garçons) : « poules par niveau » ne s'y applique pas ; passes et simulation oui.
 - **Lot 3 à discuter** : cartes de tirs basket et hand, Tour du monde (TT, bad, boxe ; jamais le mot « handicap »), Défis Ultimate 6e. **Lot 4 ensuite** : Acrosport (photos du DNB libres de droits, 10 exigences modifiables dans la séquence).
 
+### 5.0 terdecies Fait en 3.4 (lot 3 + ses retours du 18/12) — à vérifier par lui
+- Kivaou : parcours du groupe précédent, sauf s'il ne reste qu'un parcours à faire (jamais en mass start). Réglages plus compacts.
+- Carte de tirs (basket, hand), Tour du monde (TT, bad, boxe), Défis Ultimate 6e (classe).
+- **Lot 4 après sa validation du lot 3** : Acrosport (photos du DNB libres de droits, 10 exigences modifiables dans la séquence, pénalités, Correction, fiche A4).
+
 ### 5.0 ter Pour la suite
 - Réglages modifiables en cours pour les outils qui ne l'ont pas encore (vérifier outil par outil).
 - Mode d'emploi court pour les collègues (une page, d'après la charte).

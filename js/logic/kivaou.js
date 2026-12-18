@@ -263,24 +263,20 @@ export function loopsDone(K, sid) {
 }
 
 /**
- * 3.3 · Parcours proposé pour un nouveau groupe, dans toutes les formes de course :
- * d'abord celui que ces élèves ont le moins couru (toutes séances ; en évaluation, par boucle A/B/C),
- * puis celui où il y a le moins de groupes dans la séance (on répartit), puis l'ordre de la liste. null s'il n'y a aucun parcours.
+ * 3.3.1 · Dernier parcours à faire : si ces élèves ont déjà couru tous les parcours de la forme sauf un
+ * (en évaluation : toutes les boucles A/B/C sauf une), on le propose ; sinon null (le parcours du groupe précédent reste choisi).
  */
-export function suggestCourse(K, s, form, sids = []) {
+export function lastToDo(K, form, sids = []) {
   const list = coursesOf(K, form);
-  if (!list.length) return null;
+  if (!list.length || !sids.length) return null;
   const key = (c) => (form === 'eval' && c.loop ? `loop:${c.loop}` : c.id);
-  const ran = {}, here = {};
-  const who = new Set(sids);
+  const ran = new Map(sids.map((x) => [x, new Set()]));
   for (const ses of K.sessions || []) for (const g of ses.groups) {
-    if (formOf(g) !== form || !g.course) continue;
-    const k = key(courseOf(K, g.course));
-    if (ses === s) here[k] = (here[k] || 0) + 1;
-    if (g.start) ran[k] = (ran[k] || 0) + g.sids.filter((x) => who.has(x)).length;
+    if (formOf(g) !== form || !g.course || !g.start) continue;
+    for (const x of g.sids) ran.get(x)?.add(key(courseOf(K, g.course)));
   }
-  return list.map((c, i) => ({ c, i, a: ran[key(c)] || 0, b: here[key(c)] || 0 }))
-    .sort((x, y) => x.a - y.a || x.b - y.b || x.i - y.i)[0].c.id;
+  const todo = [...new Set(list.map(key))].filter((k) => sids.some((x) => !ran.get(x).has(k)));
+  return todo.length === 1 ? list.find((c) => key(c) === todo[0]).id : null;
 }
 
 /** Nom du passage d'un coureur (parcours, et spécialité pour un relais). */
