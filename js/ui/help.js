@@ -44,6 +44,11 @@ export async function showPriseEnMain() {
 }
 /** 2.8 (P3) · Quoi de neuf : 3 lignes, affichées une seule fois après la mise à jour. */
 export const WHATS_NEW = {
+  '3.6.1': [
+    "AS : le numéro de licence s'affiche sur la ligne de chaque inscrit, et le numéro de jeune officiel (repris d'OPUS) avec ses diplômes.",
+    "Import OPUS : il ajoute licence et n° de jeune officiel, complète les cases vides, mais ne change jamais le droit à l'image ni ce qui vient du Google Sheet.",
+    "Import du Google Sheet : le droit à l'image y est toujours repris.",
+  ],
   '3.6': [
     "Carte de tirs : basket ou hand au choix, terrain entier (une moitié par équipe), panier et raquette redessinés. Tournoi : Déroulé aux couleurs des chasubles, « Simuler la ronde » / « Tout simuler » dans la barre.",
     "Acrosport : réglages pour tous les groupes (thème, musique, durée, règles), élèves repliables, flèches ↑ ↓, joker, figures liées 🔗 et liaisons écrites. Tour du monde : jusqu'à 10 points, « − 1 », points max à l'écran.",

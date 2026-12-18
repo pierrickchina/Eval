@@ -241,6 +241,10 @@
 - **activities.js** : TOOLS `tirs` (#f9d3b4), `tour` (#e8d4ea), `ult6` (#c9ebe6) ; `toolsForActivity`, `TOOL_GROUPS` (« Basket et hand », « Ultimate », `tour` dans Badminton, Boxe, TT), `TOOL_ACTS`.
 - Tests : `tests/v34.test.mjs`, `tests/e2e34.mjs` ; harness : `tirs-*`, `tour-*`, `ult6-*`, `dlg-ult6-fiche`.
 
+## 3 duovicies. Ajouts de la 3.6.1 (AS)
+- **as.js** : `parseInscriptions` reconnaît l'export OPUS (colonnes Numéro JO, Activités UNSS, ID licencié, Compte-LOL, Type Licence) → `opus: true`, pas de `image` ; `jo` (n° jeune officiel) ; `mergeInscriptions` : ligne OPUS = complète les cases vides, met à jour `licence` et `jo`, ne touche pas `image`. Test : tests/v33.test.mjs.
+- **asView.js** : `.asmeta` (licence + « pas de photo », toujours présent pour garder la grille), « Jeune officiel n° … » dans les diplômes, champ « N° jeune officiel ».
+
 ## 3 unvicies. Ajouts de la 3.6
 - **kit.js** : `toolScreen({ onRename })` (titre touchable, classe `evedit`) ; `toolMenu({ main: { label, on, toggle } })` (réglage principal ☑/☐ au-dessus de Réglages…).
 - **tirs** : `newSession` → `teams`, `names` ; tir `side` (0 = A à gauche, 1 = B à droite), `x, y` toujours dans le demi-terrain visé ; `byTeam`, `sideOf` ; vue : `courtSvg(s, shots, onTap)` terrain entier (deux demi-terrains tournés par `matrix`), `sportDialog`, `renameTeam`.

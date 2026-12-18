@@ -3139,3 +3139,7 @@ body.proj .floattimers, body.proj .awakechip, body.proj #toasts { display: none 
 .row.arcritedit { width: 100%; align-self: stretch; flex-wrap: nowrap; }
 .row.arcritedit input:last-child { flex: 1 1 auto; min-width: 0; }
 .arlvedit { width: 100%; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } .arlvedit input { min-width: 0; }
+/* 3.6.1 · AS : numéro de licence sur la ligne de l'élève */
+.aslic { font-size: var(--t-petit); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.asmeta { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 8px; }
+@media (orientation: portrait) { .aslist .asmeta { justify-content: flex-start; } }

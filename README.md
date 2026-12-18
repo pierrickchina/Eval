@@ -25,6 +25,10 @@ L'installation en PWA, le mode hors connexion et la connexion Google exigent une
 
 Netlify, Cloudflare Pages ou tout hébergement statique HTTPS conviennent aussi.
 
+### Nouveautés de la version 3.6.1
+- **AS** : numéro de licence sur la ligne de chaque inscrit ; numéro de jeune officiel (colonne « Numéro JO » d'OPUS) avec les diplômes, modifiable dans la fiche de l'élève.
+- **Import OPUS** : ne reprend jamais le droit à l'image et ne modifie pas ce qui vient du Google Sheet (classe, activités, catégorie…) ; il complète seulement les cases vides et met à jour licence et n° JO. Le Google Sheet, lui, met à jour le droit à l'image.
+
 ### Nouveautés de la version 3.6
 - **Partout** : le nom d'un tournoi ou d'un groupe d'Acrosport se change en le touchant en haut (plus de « Renommer » dans ⋮) ; le réglage le plus important d'un outil se coche directement dans ⋮ (Prénom du tireur, Boutons de simulation) ; fenêtres de réglages revues en portrait et paysage.
 - **Carte de tirs** : basket ou hand choisi à la création ; terrain entier, moitié gauche = équipe A, droite = équipe B (noms modifiables, score de tirs de chaque côté) ; panier, raquette, demi-cercles et rond central redessinés ; Correction par équipe ; icône en vrai panier.

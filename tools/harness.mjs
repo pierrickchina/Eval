@@ -96,6 +96,7 @@ for (const [w, hgt, tag] of sizes) {
     const fn = ['Ali', 'Bea', 'Cam', 'Dan', 'Eli', 'Fay', 'Gus', 'Hoa', 'Ines', 'Jul', 'Kim', 'Leo'];
     const cl = ['6A', '5B', '4C', '3D'];
     asc.students = fn.map((f, i) => ({ id: uid(), first: f, initial: 'Z', active: true, classe: cl[i % 4], gender: i % 3 ? 'G' : 'F', main: i % 2 ? 'Sport collectif' : ['Boxe', 'Yoga', 'Tennis de table'][i % 3], sec: i % 2 ? [i % 4 === 1 ? 'Futsal' : 'Handball'] : [], image: i !== 4, certifs: i === 1 ? { arbitre: { futsal: 'District' }, reporter: 'Établissement' } : undefined }));
+    asc.students.slice(0, 6).forEach((x, i) => { x.licence = `99000${i}`; if (i % 2) x.jo = `J-1${i}`; }); // 3.6.1 : numéros inventés
     const ap = AS.newAppel(asc, { sport: 'Futsal', cat: 'all' }); AS.applyAppel(asc, ap);
     asc.asTeams = [{ ...AS.newTeam('Futsal', 'M'), date: '2026-12-02', lieu: 'Gymnase Jean-Jaurès', rdv: '12 h 30 au collège', members: asc.students.slice(0, 5).map((x, i) => ({ sid: x.id, roles: i ? [] : ['cap'] })) }];
     await r.save('classes', asc); window.__asId = asc.id;

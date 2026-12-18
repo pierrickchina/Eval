@@ -68,21 +68,27 @@ test('Défi : note progressive entre deux paliers', () => {
 
 test('AS : export des licenciés OPUS (classe vide, « O », plusieurs activités, licence ; rien de privé gardé)', () => {
   const rows = [
-    ['Numéro de licence', 'Nom', 'Prénom', 'Date de naissance', 'Catégorie', 'Email', 'Téléphone', 'Classe', 'Niveau Classe', 'Activités UNSS', 'Droit image', 'Élève en situtation de handicap'],
-    ['L-001', 'Test', 'Zoé', '01/01/2000', 'MF', 'z@exemple.fr', '0000000000', '', '4ème', 'Cross country, Futsal, Handball', 'O', 'N'],
-    ['L-002', 'Essai', 'Léo', '01/01/2000', 'BG', '', '', '', '5ème', 'Boxe française savate', 'N', ''],
+    ['Numéro de licence', 'Nom', 'Prénom', 'Date de naissance', 'Catégorie', 'Email', 'Téléphone', 'Classe', 'Niveau Classe', 'Numéro JO', 'Activités UNSS', 'Droit image', 'Élève en situtation de handicap'],
+    ['L-001', 'Test', 'Zoé', '01/01/2000', 'MF', 'z@exemple.fr', '0000000000', '', '4ème', 'J-77', 'Cross country, Futsal, Handball', 'O', 'N'],
+    ['L-002', 'Essai', 'Léo', '01/01/2000', 'BG', '', '', '', '5ème', '', 'Boxe française savate', 'N', ''],
   ];
   const L = AS.parseInscriptions(rows);
-  assert.equal(L[0].classe, '4e'); assert.equal(L[0].licence, 'L-001'); assert.equal(L[0].image, true);
+  assert.equal(L[0].classe, '4e'); assert.equal(L[0].licence, 'L-001'); assert.equal(L[0].jo, 'J-77'); assert.ok(!('image' in L[0]), '3.6.1 : droit à l\'image d\'OPUS jamais repris');
   assert.equal(L[0].main, 'Sport collectif'); assert.deepEqual(L[0].sec, ['Futsal', 'Handball']);
-  assert.equal(L[1].main, 'Boxe'); assert.equal(L[1].image, false); assert.equal(L[1].initial, 'E');
+  assert.equal(L[1].main, 'Boxe'); assert.ok(!('image' in L[1])); assert.ok(!('jo' in L[1])); assert.equal(L[1].initial, 'E');
   const json = JSON.stringify(L);
   for (const bad of ['0000000000', '01/01/2000', 'exemple.fr', 'Test', 'Essai']) assert.ok(!json.includes(bad), `rien de privé : ${bad}`);
   // un niveau seul ne remplace pas une classe connue
-  const cls = { students: [{ id: 'x', first: 'Zoé', initial: 'T', classe: '4B', active: true, sec: [] }] };
+  // 3.6.1 : ce qui vient du Google Sheet n'est pas modifié par OPUS (droit à l'image, activité) ; licence et n° JO ajoutés
+  const cls = { students: [{ id: 'x', first: 'Zoé', initial: 'T', classe: '4B', active: true, image: false, main: 'Tennis de table', sec: [] }] };
   AS.mergeInscriptions(cls, L);
   const z = cls.students.find((s) => s.id === 'x');
-  assert.equal(z.classe, '4B'); assert.equal(z.licence, 'L-001'); assert.ok(!('fromLevel' in z));
+  assert.equal(z.classe, '4B'); assert.equal(z.licence, 'L-001'); assert.equal(z.jo, 'J-77'); assert.ok(!('fromLevel' in z)); assert.ok(!('opus' in z));
+  assert.equal(z.image, false, 'droit à l\'image du Sheet gardé'); assert.equal(z.main, 'Tennis de table', 'activité du Sheet gardée'); assert.deepEqual(z.sec, ['Futsal', 'Handball'], 'case vide complétée');
+  assert.ok(!('opus' in cls.students.find((s) => s.first === 'Léo')));
+  // le Google Sheet, lui, met à jour le droit à l'image
+  AS.mergeInscriptions(cls, AS.parseInscriptions([['Prénom', 'Nom', 'Classe', 'Droit à l\'image'], ['Zoé', 'Test', '4B', 'oui']]));
+  assert.equal(z.image, true); assert.equal(z.jo, 'J-77');
 });
 
 const tourney = (n = 4, extra = {}) => TN.newTournament({ name: 'T', date: '2026-12-18', teams: Array.from({ length: n }, (_, i) => ({ id: `t${i}`, name: `E${i}`, color: 'rouge' })), seed: 5, ...extra });

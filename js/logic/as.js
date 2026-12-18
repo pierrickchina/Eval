@@ -121,6 +121,9 @@ export function parseInscriptions(rows) {
   const H = rows[hi].map((c) => norm(c));
   const col = (re) => H.findIndex((x) => re.test(x));
   const iN = col(/^nom$/), iP = col(/^prenom/), iC = col(/^classe/), iCat = col(/^categorie/), iA = col(/^activite/), iImg = col(/droit.*image/), iD = col(/diplome|qualification|role/), iLic = col(/licence/), iLvl = col(/^niveau.*classe/);
+  // 3.6.1 : export des licenciés d'OPUS reconnu à ses colonnes ; son droit à l'image n'est jamais repris (seul le Google Sheet fait foi)
+  const opus = [/^numero jo$/, /^activites unss$/, /^id licencie$/, /^compte-lol$/, /^type licence$/].some((re) => col(re) >= 0);
+  const iJo = col(/^numero jo$/);
   const out = [];
   for (const r of rows.slice(hi + 1)) {
     const first = String(r[iP] || '').trim(), nom = String(r[iN] || '').trim();
@@ -130,8 +133,9 @@ export function parseInscriptions(rows) {
     const lvl = gradeOf(iLvl >= 0 ? r[iLvl] : '');
     const classe = String(r[iC] || '').trim() || (/adulte/i.test(cat) ? 'Adulte' : '') || (lvl ? `${lvl}e` : '');
     const lic = iLic >= 0 ? String(r[iLic] || '').trim() : '';
+    const jo = iJo >= 0 ? String(r[iJo] || '').trim() : '';
     const st = { first, initial: nom[0].toUpperCase(), classe, ...(gender ? { gender } : {}), ...activitiesFrom(r[iA]),
-      image: iImg >= 0 ? yes(r[iImg]) : true, diplomes: iD >= 0 ? String(r[iD] || '').trim() : '', ...(lic ? { licence: lic } : {}),
+      ...(opus ? { opus: true } : { image: iImg >= 0 ? yes(r[iImg]) : true }), diplomes: iD >= 0 ? String(r[iD] || '').trim() : '', ...(lic ? { licence: lic } : {}), ...(jo ? { jo } : {}),
       ...(!String(r[iC] || '').trim() && lvl ? { fromLevel: true } : {}) };
     // catégorie écrite dans le tableau, gardée seulement si elle contredit la classe
     const c0 = /^B/.test(cat) ? 'B' : /^M/.test(cat) ? 'M' : /ADULTE/.test(cat) ? 'A' : null;
@@ -141,16 +145,23 @@ export function parseInscriptions(rows) {
   if (!out.length) throw new Error('Aucun inscrit trouvé.');
   return out;
 }
-/** Ajoute les nouveaux, met à jour les existants (même prénom + initiale). Retourne { added, updated }. */
+/** Ajoute les nouveaux, met à jour les existants (même prénom + initiale). Retourne { added, updated }.
+ *  3.6.1 : un import OPUS ne change pas ce qui est déjà rempli (Google Sheet) : il complète les cases vides et met à jour licence et n° de jeune officiel. */
 export function mergeInscriptions(cls, list) {
   const key = (x) => `${norm(x.first)}|${norm(x.initial)}`;
   const have = new Map(cls.students.filter((s) => s.active !== false).map((s) => [key(s), s]));
   let added = 0, updated = 0;
   for (const x of list) {
     const s = have.get(key(x));
-    const { fromLevel, ...y } = x; // niveau seul (« 4e ») : ne remplace jamais une classe déjà connue (« 4B »)
-    if (s) { Object.assign(s, { classe: fromLevel ? s.classe || y.classe : y.classe || s.classe, gender: y.gender || s.gender, main: y.main || s.main, image: y.image, diplomes: y.diplomes || s.diplomes, licence: y.licence || s.licence });
-      if (!s.licence) delete s.licence;
+    const { fromLevel, opus, ...y } = x; // niveau seul (« 4e ») : ne remplace jamais une classe déjà connue (« 4B »)
+    if (s && opus) {
+      for (const k of ['classe', 'gender', 'main', 'diplomes', 'cat']) if (!s[k] && y[k]) s[k] = y[k];
+      if (!(s.sec || []).length && (y.sec || []).length) s.sec = y.sec;
+      if (y.licence) s.licence = y.licence;
+      if (y.jo) s.jo = y.jo;
+      updated++;
+    } else if (s) { Object.assign(s, { classe: fromLevel ? s.classe || y.classe : y.classe || s.classe, gender: y.gender || s.gender, main: y.main || s.main, image: y.image, diplomes: y.diplomes || s.diplomes, licence: y.licence || s.licence, jo: y.jo || s.jo });
+      if (!s.licence) delete s.licence; if (!s.jo) delete s.jo;
       if (!(s.sec || []).length) s.sec = y.sec; if (y.cat) s.cat = y.cat; updated++; }
     else { cls.students.push({ id: uid(), active: true, ...y }); added++; }
   }

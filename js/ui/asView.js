@@ -76,6 +76,7 @@ export function asListTab(cls) {
     for (const k of ['hand', 'futsal']) if (C.arbitre?.[k]) out.push(`JA ${k === 'hand' ? 'hand' : 'futsal'} · ${C.arbitre[k]}`);
     if (C.reporter) out.push(`Reporter · ${C.reporter}`);
     for (const [k, v] of Object.entries(C.coach || {})) if (v) out.push(`Coach ${k} · ${v}`);
+    if (s.jo) out.push(`Jeune officiel n° ${s.jo}`); // 3.6.1 : d'après OPUS
     return out.map((x) => h('span', { class: 'ascert' }, x));
   };
   const row = (s) => { const p = AS.asPresence(cls, s.id);
@@ -83,7 +84,7 @@ export function asListTab(cls) {
       h('div', { class: 'asname' }, h('b', null, studentLabel(s)), AS.isPlaceholder(s) ? h('span', { class: 'asfake', title: 'Ligne à vérifier : sans doute une ligne d’en-tête importée. Touchez-la pour la corriger ou la supprimer.' }, 'À vérifier') : h('span', { class: 'muted small' }, s.classe || '')),
       catBadge(s), h('span', { class: 'assport' }, AS.sportsOf(s).join(' · ') || h('i', { class: 'muted' }, '—')),
       h('span', { class: 'ascerts' }, certs(s), s.tests?.futsal != null ? h('span', { class: 'ascert t' }, `Test futsal ${s.tests.futsal}`) : null, s.tests?.hand != null ? h('span', { class: 'ascert t' }, `Test hand ${s.tests.hand}`) : null, s.cross ? h('span', { class: 'ascert t' }, `Cross : ${s.cross}`) : null),
-      imgBadge(s),
+      h('span', { class: 'asmeta' }, s.licence ? h('span', { class: 'aslic', title: 'Numéro de licence UNSS' }, `Lic. ${s.licence}`) : null, imgBadge(s)), // toujours une case : la ligne ne se décale pas
       h('span', { class: 'aspres' }, p ? `${p.pct} %` : '–')); };
   return h('div', { class: 'scroll grow listpad', 'data-keep': 'as-list' },
     h('div', { class: 'row wrap', style: { marginBottom: '8px' } },
@@ -106,7 +107,8 @@ function studentDialog(cls, s, isNew = false) {
       h('label', { class: 'field', style: { flex: 1 } }, 'Prénom', h('input', { type: 'text', value: S.first, onChange: (e) => { S.first = e.target.value.trim() || S.first; } })),
       h('label', { class: 'field' }, 'Initiale du nom', h('input', { type: 'text', maxlength: 2, value: S.initial || '', style: { width: '80px' }, onChange: (e) => { S.initial = e.target.value.trim().slice(0, 1).toUpperCase(); } })),
       h('label', { class: 'field' }, 'Classe', h('input', { type: 'text', value: S.classe || '', placeholder: '4A', style: { width: '90px' }, onChange: (e) => { S.classe = e.target.value.trim(); paint(); } })),
-      h('label', { class: 'field' }, 'N° de licence', h('input', { type: 'text', value: S.licence || '', inputmode: 'numeric', style: { width: '150px' }, onChange: (e) => { S.licence = e.target.value.trim() || undefined; } }))),
+      h('label', { class: 'field' }, 'N° de licence', h('input', { type: 'text', value: S.licence || '', inputmode: 'numeric', style: { width: '150px' }, onChange: (e) => { S.licence = e.target.value.trim() || undefined; } })),
+      h('label', { class: 'field' }, 'N° jeune officiel', h('input', { type: 'text', value: S.jo || '', inputmode: 'numeric', style: { width: '130px' }, onChange: (e) => { S.jo = e.target.value.trim() || undefined; } }))),
     h('div', { class: 'row wrap' },
       h('div', { class: 'field' }, 'Genre', seg([['G', GENDERS.G?.label || 'Garçon'], ['F', GENDERS.F?.label || 'Fille'], ['A', GENDERS.A?.label || 'Autre']], S.gender, (k) => { S.gender = k; paint(); }, 'sm')),
       h('div', { class: 'field' }, `Catégorie (${AS.catCode({ ...S, cat: null }) || 'selon la classe'})`, seg([['', 'Selon la classe'], ['B', 'Benjamin'], ['M', 'Minime'], ['A', 'Adulte']], S.cat || '', (k) => { S.cat = k || undefined; paint(); }, 'sm'))),
@@ -129,7 +131,7 @@ function studentDialog(cls, s, isNew = false) {
   paint();
   openDialog({ title: isNew ? 'Nouvel inscrit' : studentLabel(s), wide: true, body: box, actions: [
     { label: 'Retirer de l\'AS', danger: true, onClick: async () => { s.active = false; await save(cls); render(); toast(`${studentLabel(s)} retiré(e) de l'AS.`, { action: 'Annuler', ms: 8000, onAction: async () => { s.active = true; await save(cls); render(); } }); } },
-    { label: 'Annuler' }, { label: 'Enregistrer', primary: true, onClick: async () => { AS.fixCollectif(S); Object.assign(s, S); if (!S.cat) delete s.cat; if (!S.licence) delete s.licence; await save(cls); render(); } }] });
+    { label: 'Annuler' }, { label: 'Enregistrer', primary: true, onClick: async () => { AS.fixCollectif(S); Object.assign(s, S); if (!S.cat) delete s.cat; if (!S.licence) delete s.licence; if (!S.jo) delete s.jo; await save(cls); render(); } }] });
 }
 
 async function importInscriptions(cls) {
@@ -143,7 +145,7 @@ async function importInscriptions(cls) {
   let list = null, lastErr = null;
   for (const sh of sheets) { try { list = AS.parseInscriptions(sh.rows); break; } catch (e) { lastErr = e; } }
   if (!list) { toast(lastErr?.message || 'Aucun inscrit trouvé.'); return; }
-  if (!(await confirmDialog(`${list.length} inscrits trouvés. Seuls le prénom, l'initiale du nom, la classe (ou le niveau), la catégorie, les activités, le droit à l'image, les diplômes et le numéro de licence sont gardés (ni téléphone, ni date de naissance, ni courriel, ni adresse, ni photo, ni santé). Fichier des licenciés d'OPUS accepté. Les inscrits déjà présents sont mis à jour.`, 'Importer'))) return;
+  if (!(await confirmDialog(`${list.length} inscrits trouvés. Seuls le prénom, l'initiale du nom, la classe (ou le niveau), la catégorie, les activités, le droit à l'image, les diplômes et le numéro de licence sont gardés (ni téléphone, ni date de naissance, ni courriel, ni adresse, ni photo, ni santé). Fichier des licenciés d'OPUS accepté : il ajoute le numéro de licence et de jeune officiel, complète les cases vides, et ne touche ni au droit à l'image ni à ce qui vient du Google Sheet. Les inscrits déjà présents sont mis à jour.`, 'Importer'))) return;
   const { added, updated } = AS.mergeInscriptions(cls, list);
   await save(cls); render();
   toast(`Inscriptions : ${added} ajouté(s), ${updated} mis à jour.`);
