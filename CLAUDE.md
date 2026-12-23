@@ -36,7 +36,7 @@ Un nouvel outil doit ressembler aux autres, sans exception :
 - **Cartes** : accueil 🏠 + grande tuile « + Nouvelle… » en tête (`sessionCards` + `newTile`) ; rien n'est créé tout seul ; une carte ouverte = un onglet à côté d'« Accueil » ; appui long = menu de la carte.
 - **Menu ⋮** (`toolMenu`) : les actions de l'écran **selon l'onglet**, puis Réglages…, Enregistrer comme préréglage, Aide (3 lignes dans `TOOLS[type].help`). Le nom et la date se changent en les touchant, pas dans les réglages.
 - **Stable sous le doigt** : ce qu'on touche ne bouge pas (compteurs à place fixe, texte des cases de taille fixe en classe `fit`) ; rien ne s'ouvre par-dessus un mode élève.
-- **Suppression** immédiate avec « Annuler » 8 s ; remise à zéro = confirmation.
+- **Suppression** immédiate avec « Annuler » 8 s, sur **toutes** les cartes, séance en cours comprise (ajouter l'outil à `tests/e2e36.mjs`) ; remise à zéro = confirmation.
 - **Données** : rangées dans l'activité de la classe (ou outil libre) ; un changement de format ou d'emplacement = annoncé + migration ; ce qui doit être commun à l'équipe passe par `js/sync/team.js`.
 - **Icône** : un trait simple 24 × 24 dans `ICONS` (dom.js), lisible en 18 px ; jamais de personnage protégé.
 - **Élèves** : prénom + initiale seulement, partout (exports et Sheets compris).

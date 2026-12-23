@@ -1,21 +1,10 @@
 import { disambiguate } from '../data/schema.js';
+import { parseCSV, decodeText } from './csv.js';
+import { readXlsx } from './xlsx.js';
 // 2.1 — Import d'une classe depuis l'export CSV de Pronote (liste des élèves).
 // Colonnes reconnues : « Élèves » (NOM Prénom), « Sexe » (Masculin / Féminin) ; PAP, PAI, PPS repérés dans n'importe quelle colonne.
 // Seuls le prénom et l'INITIALE du nom sont gardés (jamais le nom complet), ni la date de naissance, ni l'adresse.
 
-/** Découpe une ligne CSV (séparateur ; ou ,) en tenant compte des guillemets. */
-export function splitCsv(line, sep = ';') {
-  const out = []; let cur = '', q = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (q) { if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
-    else if (ch === '"') q = true;
-    else if (ch === sep) { out.push(cur); cur = ''; }
-    else cur += ch;
-  }
-  out.push(cur);
-  return out.map((x) => x.trim());
-}
 const isUpperWord = (w) => /\p{L}/u.test(w) && w === w.toUpperCase() && w !== w.toLowerCase();
 /** « BOUDANE DARTOIS Adam » → { first: 'Adam', initial: 'B' } ; « Isaac Koné » (sans majuscules) → dernier mot = prénom. */
 export const splitName = (full) => { const r = splitFull(full); if (r) delete r.last; return r; };
@@ -29,20 +18,35 @@ function splitFull(full) { // garde le nom (« last ») le temps de distinguer l
   }
   return { first: words.slice(k).join(' '), initial: words[0][0].toUpperCase(), last: words.slice(0, k).join(' ') };
 }
-/** Texte de l'export → [{ first, initial, gender, plans }] (erreur explicite si le format n'est pas reconnu). */
-export function parsePronote(text) {
-  const lines = String(text || '').replace(/^﻿/, '').split(/\r?\n/).filter((l) => l.trim());
-  if (!lines.length) throw new Error('Fichier vide.');
-  const sep = (lines[0].match(/;/g) || []).length >= (lines[0].match(/,/g) || []).length ? ';' : ',';
-  const head = splitCsv(lines[0], sep).map((x) => x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''));
-  const iName = head.findIndex((x) => /^eleves?$|^nom/.test(x));
+const norm = (x) => String(x || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const isName = (x) => /^eleves?$|^noms?\b/.test(x), isFirst = (x) => /^prenoms?\b/.test(x);
+/** Texte ou lignes → { rows, at } : at = ligne des titres (les 10 premières lignes sont regardées), -1 si absente. */
+function table(input) {
+  let rows = input;
+  if (typeof input === 'string') {
+    const text = input.replace(/^\uFEFF/, '').trimStart();
+    const first = text.split(/\r?\n/, 1)[0];
+    rows = parseCSV(text, [';', '\t', ','].sort((x, y) => first.split(y).length - first.split(x).length)[0]);
+  }
+  return { rows, at: rows.slice(0, 10).findIndex((l) => l.some((x) => isName(norm(x)) || isFirst(norm(x)))) };
+}
+/** Le texte collé vient-il de Pronote (ligne de titres reconnue) ? */
+export const looksLikePronote = (text) => table(text).at >= 0;
+/** Export (texte, ou lignes d'un classeur Excel) → [{ first, initial, gender, plans }] (erreur explicite si le format n'est pas reconnu). */
+export function parsePronote(input) {
+  const { rows, at } = table(input);
+  if (!rows.length) throw new Error('Fichier vide.');
+  if (at < 0) throw new Error('Colonne « Élèves » introuvable : exportez la liste des élèves depuis Pronote (CSV), avec sa ligne de titres.');
+  const head = rows[at].map(norm);
+  const iName = head.findIndex(isName), iFirst = head.findIndex(isFirst);
   const iSex = head.findIndex((x) => /^sexe|genre/.test(x));
-  const iFirst = head.findIndex((x) => /^prenom/.test(x));
-  if (iName < 0) throw new Error('Colonne « Élèves » introuvable : exportez la liste des élèves depuis Pronote (CSV).');
+  const body = rows.slice(at + 1).map((l) => l.map((x) => String(x || '').trim()));
+  // 3.6.2 : que des noms en capitales et pas de prénom → on refuse, plutôt que d'enregistrer des noms de famille à la place des prénoms
+  const full = body.map((l) => l[iName]).filter(Boolean);
+  if (iFirst < 0 && full.length && full.every((x) => x === x.toUpperCase())) throw new Error('Ce fichier ne contient que les noms de famille, sans les prénoms : rien n\'a été importé. Refaites l\'export depuis Pronote et choisissez le fichier directement.');
   const out = [];
-  for (const line of lines.slice(1)) {
-    const c = splitCsv(line, sep);
-    const n = iFirst >= 0 ? { first: c[iFirst], initial: (c[iName] || '').trim()[0]?.toUpperCase() || '', last: (c[iName] || '').trim() } : splitFull(c[iName]);
+  for (const c of body) {
+    const n = iFirst >= 0 ? { first: c[iFirst], initial: (c[iName] || '')[0]?.toUpperCase() || '', last: c[iName] || '' } : splitFull(c[iName]);
     if (!n?.first) continue;
     const sx = (c[iSex] || '').toLowerCase();
     const gender = /^m|gar/.test(sx) ? 'G' : /^f/.test(sx) ? 'F' : undefined;
@@ -55,9 +59,11 @@ export function parsePronote(text) {
   for (const x of out) delete x.last;
   return out;
 }
-/** Lit un fichier (UTF-8, sinon Windows-1252 comme les vieux exports). */
-export async function readTextFile(file) {
+/** Fichier choisi (CSV de tout type, ou classeur Excel .xlsx) → élèves. */
+export async function readPronoteFile(file) {
   const buf = await file.arrayBuffer();
-  const u = new TextDecoder('utf-8').decode(buf);
-  return u.includes('�') ? new TextDecoder('windows-1252').decode(buf) : u;
+  const [b0, b1] = new Uint8Array(buf);
+  if (b0 === 0x50 && b1 === 0x4B) { const sheets = await readXlsx(buf); return parsePronote((sheets.find((x) => table(x.rows).at >= 0) || sheets[0]).rows); }
+  if (b0 === 0xD0 && b1 === 0xCF) throw new Error('Ancien classeur Excel (.xls) : choisissez plutôt le fichier CSV de Pronote, ou enregistrez-le en .xlsx.');
+  return parsePronote(decodeText(buf));
 }

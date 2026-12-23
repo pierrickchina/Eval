@@ -35,13 +35,15 @@ registerView('montee', (r) => {
       h('div', { class: 'mtkids' }, here.map(chip))));
   }
   // 2.3 : une photo datée de l'échelle à chaque séance (l'échelle continue d'une séance à l'autre)
-  const mtSummary = (x) => { const pl = x.place?.[x.sheet] || {}; const n = Object.values(pl).filter(Boolean).length; const avg = n ? (Object.values(pl).filter(Boolean).reduce((a, b) => a + b, 0) / n).toFixed(1) : '–';
+  const mtSummary = (x) => { const lv = students.map((s) => MT.levelOf(x, s.id)).filter(Boolean); const n = lv.length; const avg = n ? (lv.reduce((a, b) => a + b, 0) / n).toFixed(1) : '–'; // 3.6.2 : le niveau 1 de départ compte
     return { title: `Échelle · ${MT.MONTEE_SHEETS.find((y) => y.id === x.sheet)?.name || ''}`, lines: [`${n} élèves placés · niveau moyen ${avg}`] }; };
   // 2.7 : 🏠 Accueil (photos datées des séances, « Nouvelle séance ») · Échelle
   const keep = archiveItem({ tool: 'montee', r, data: () => clone(M), summary: mtSummary });
+  const empty = !MT.started(M); // 3.6.2 : personne n'a bougé → pas de séance en cours à montrer
   if (r.tab === 'seances') {
     return archiveScreen({ tool: 'montee', r, cls: 'montee', title: 'Montée de niveau', sub: `${act.name} · ${cls.name}`, label: 'Échelle',
-      current: mtSummary(M), currentData: () => clone(M), newSession: { label: 'Nouvelle séance', hint: 'Garde une photo de l’échelle ; l’échelle continue', onClick: keep.onClick },
+      current: empty ? null : mtSummary(M), currentData: () => clone(M), newSession: { label: 'Nouvelle séance', hint: 'Garde une photo de l’échelle ; l’échelle continue', onClick: () => (empty ? go('montee', { ...r, tab: undefined }) : keep.onClick()) },
+      clear: () => { M.place = {}; return save(); },
       restore: async (data) => { Object.assign(M, data); await save(); } });
   }
   const menu = toolMenu({ items: [

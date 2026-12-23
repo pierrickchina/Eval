@@ -3143,3 +3143,23 @@ body.proj .floattimers, body.proj .awakechip, body.proj #toasts { display: none 
 .aslic { font-size: var(--t-petit); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .asmeta { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 8px; }
 @media (orientation: portrait) { .aslist .asmeta { justify-content: flex-start; } }
+
+/* ===== 3.6.2 ===== */
+/* iPad / iPhone, appli sur l'écran d'accueil : iPadOS 26 floute le haut de la page sauf s'il trouve, sous la barre d'état,
+   un élément fixe, opaque, sur toute la largeur et de plus de 10 px. Cette bande lui en donne un ; l'appli commence dessous.
+   (-webkit-touch-callout n'existe que sur iOS : la tablette Android et l'ordinateur ne sont pas concernés.) */
+.iosband { display: none; }
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    .iosband { display: block; position: fixed; top: 0; left: 0; right: 0; height: calc(12px / var(--z)); background: var(--bg); z-index: 2147483647; }
+    body { padding-top: calc(12px / var(--z)); }
+    html #app, html[data-text] #app { height: calc((100dvh - 12px) / var(--z)); }
+    body.essai #app { height: calc(100dvh - 34px); }
+    body.printing { padding-top: 0; } body.printing .iosband { display: none; }
+  }
+}
+/* Import Pronote : les étapes et les deux icônes à repérer */
+.prosteps { margin: 0; padding-left: 22px; display: grid; gap: 12px; line-height: 1.5; }
+.proicons { display: inline-flex; gap: 6px; vertical-align: middle; margin: 0 2px; }
+.proicons i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--soft2); color: var(--muted); }
+.proicons i.on { background: #cdf3ea; color: #0c5a4c; box-shadow: 0 0 0 2px #0c5a4c; }

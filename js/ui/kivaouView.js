@@ -124,14 +124,17 @@ registerView('kivaou', (r) => {
   if (tab === 'correct') return screen(h('div', { class: 'scroll grow listpad', 'data-keep': 'kv-corr' }, correctNode(c, shown, apply)));
   if (tab === 'bilan') return screen(h('div', { class: 'scroll grow listpad', 'data-keep': 'kv-bilan' }, bilanNode(c, shown, true)));
   if (tab === 'seances') {
-    const list = [...c.K.sessions].filter((x) => x.groups.length || x.id === s.id).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.createdAt || 0) - (a.createdAt || 0)));
+    const list = [...c.K.sessions].filter((x) => x.groups.length).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.createdAt || 0) - (a.createdAt || 0)));
     return screen(h('div', { class: 'scroll grow listpad insthome', 'data-keep': 'kv-ses' }, newSessionBtn('Nouvelle séance', 'Tout repart à zéro ; la séance actuelle reste ici', newSes), sessionCards(list.map((x) => {
       const back = x.groups.filter((g) => g.end).length, outN = KV.outGroups(x).length;
       return { id: x.id, date: x.date, title: x.id === s.id ? 'Séance en cours' : `${x.groups.length} groupe${x.groups.length > 1 ? 's' : ''}`, current: x.id === s.id,
         done: x.groups.length ? !outN && back === x.groups.length && !x.groups.some((g) => !g.start) : undefined,
         lines: [`${back} rentré${back > 1 ? 's' : ''}`, outN ? `${outN} dehors` : null, x.groups.some((g) => g.end && KV.needsBalises(c.K, g)) ? 'balises à saisir' : null],
         open: () => openSession(x),
-        remove: x.id === s.id ? null : () => { const i = c.K.sessions.indexOf(x); apply(() => { c.K.sessions.splice(i, 1); }); toast('Séance supprimée.', { action: 'Annuler', ms: 8000, onAction: () => apply(() => { c.K.sessions.splice(i, 0, x); }) }); } };
+        remove: async () => { // 3.6.2 : la séance en cours aussi (une séance vide la remplace)
+          if (outN && !(await confirmDialog(`${outN} groupe(s) de cette séance ne sont pas rentrés. La supprimer quand même ?`, 'Supprimer', { danger: true }))) return;
+          const i = c.K.sessions.indexOf(x), cur = c.K.currentId; apply(() => { c.K.sessions.splice(i, 1); });
+          toast('Séance supprimée.', { action: 'Annuler', ms: 8000, onAction: () => apply(() => { c.K.sessions.splice(i, 0, x); c.K.currentId = cur; }) }); } };
     }))));
   }
 

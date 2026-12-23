@@ -50,7 +50,7 @@ export function archivedCards(tool, r, reopen) {
 /**
  * 2.7 · Accueil d'un outil « à séance » (onglet 🏠 Accueil) : « Nouvelle séance », la séance en cours, les séances gardées.
  * opts : { tool, r, title, sub, label (onglet de la séance), menu, restore(data) (promesse), current: { title, lines } | null,
- *          currentData(), newSession: { label, hint, onClick } }
+ *          currentData(), clear() (promesse : efface la séance en cours, annulable par restore), newSession: { label, hint, onClick } }
  */
 export function archiveScreen(opts) {
   const { tool, r } = opts;
@@ -65,7 +65,9 @@ export function archiveScreen(opts) {
       go(r.name, { ...r, tab: undefined });
     } }] });
   const items = [
-    opts.current ? { id: 'now', date: todayISO(), title: opts.current.title, current: true, lines: opts.current.lines, open: () => go(r.name, { ...r, tab: undefined }) } : null,
+    opts.current ? { id: 'now', date: todayISO(), title: opts.current.title, current: true, lines: opts.current.lines, open: () => go(r.name, { ...r, tab: undefined }),
+      remove: async () => { const snap = JSON.parse(JSON.stringify(opts.currentData())); await opts.clear(); render(); // 3.6.2 : la séance en cours se supprime aussi
+        toast('Séance en cours supprimée.', { action: 'Annuler', ms: 8000, onAction: async () => { await opts.restore(snap); render(); } }); } } : null,
     ...[...list].sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0)).map((x) => ({ id: x.id, date: x.date, title: x.title, lines: x.lines, done: true, open: () => open(x),
       remove: async () => { const all = archiveOf(tool, r); const i = all.findIndex((y) => y.id === x.id); all.splice(i, 1); await store(tool, r, all); render();
         toast('Séance supprimée.', { action: 'Annuler', ms: 8000, onAction: async () => { const a2 = archiveOf(tool, r); a2.splice(i, 0, x); await store(tool, r, a2); render(); } }); } }))].filter(Boolean);

@@ -111,7 +111,8 @@ function terrainsSessions(r, c, D, apply) {
       actions: [{ label: 'Fermer' }, { label: 'Reprendre cette répartition aujourd\'hui', primary: true, onClick: () => { apply(() => { D.place = { ...x.place }; }); go('terrains', { ...r, tab: undefined }); } }] });
   };
   const items = [
-    Object.keys(D.place).length ? { id: 'today', date: D.date, title: 'Séance du jour', current: true, lines: [`${Object.keys(D.place).length} élèves placés`], open: () => go('terrains', { ...r, tab: undefined }) } : null,
+    Object.keys(D.place).length ? { id: 'today', date: D.date, title: 'Séance du jour', current: true, lines: [`${Object.keys(D.place).length} élèves placés`], open: () => go('terrains', { ...r, tab: undefined }),
+      remove: () => { const place = D.place; apply(() => { D.place = {}; }); toast('Séance du jour supprimée.', { action: 'Annuler', ms: 8000, onAction: () => apply(() => { D.place = place; }) }); } } : null,
     ...[...D.sessions].sort((a, b) => (a.date < b.date ? 1 : -1)).map((x) => ({ id: x.id, date: x.date, title: `${new Set(Object.values(x.place)).size} terrains · ${x.format === 'double' ? 'double' : 'simple'}`,
       lines: [`${Object.keys(x.place).length} élèves`], open: () => show(x),
       remove: () => { const i = D.sessions.indexOf(x); apply(() => { D.sessions.splice(i, 1); }); toast('Séance supprimée.', { action: 'Annuler', ms: 8000, onAction: () => apply(() => { D.sessions.splice(i, 0, x); }) }); } }))].filter(Boolean);

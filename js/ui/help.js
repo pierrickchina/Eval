@@ -34,7 +34,7 @@ export async function showPriseEnMain() {
         step(1, connected, 'Se connecter à Google Drive', 'Avec votre compte Google : vos données sont sauvegardées dans votre Drive et suivent sur le téléphone.', act('Se connecter', () => ctl?.connect())),
         step(2, joined, 'Rejoindre l\'équipe EPS', `Choisissez les 2 fichiers partagés par un collègue : « ${team.TEAM_FILE} » et « ${team.SHEET_NAME} ». L'AS et les raquettes deviennent communes.`,
           connected ? act('Choisir les fichiers', async () => { try { await team.joinTeam(ctl); } catch (e) { const { toast } = await import('./dom.js'); toast(e.message, { ms: 9000 }); } }) : h('span', { class: 'muted small' }, 'après l\'étape 1')),
-        step(3, hasClasses, 'Importer vos classes', 'Pronote › liste des élèves › export CSV, puis Réglages › Classes › « Importer une classe ». Seuls le prénom et l\'initiale du nom sont gardés.',
+        step(3, hasClasses, 'Importer vos classes', 'Réglages › Classes › « Importer une classe de Pronote » : PEPS montre où cliquer dans Pronote. Seuls le prénom et l\'initiale du nom sont gardés.',
           act('Y aller', () => { dlg.close(); go('settings', { tab: 'classes' }); }))),
       h('div', { class: 'ktitle', style: { margin: '14px 0 6px' } }, 'Les repères'),
       h('ul', { class: 'firststeps' }, FIRST_STEPS.map(([ic, t]) => h('li', null, h('span', { class: 'fsico' }, icon(ic, 22)), h('span', null, t)))));
@@ -44,6 +44,11 @@ export async function showPriseEnMain() {
 }
 /** 2.8 (P3) · Quoi de neuf : 3 lignes, affichées une seule fois après la mise à jour. */
 export const WHATS_NEW = {
+  '3.6.2': [
+    "Import Pronote : PEPS montre l'icône à toucher dans Pronote et lit tous les CSV (Windows, Mac, iPad…) et les classeurs Excel .xlsx. Un fichier sans prénoms est refusé.",
+    "Montée de niveau, Test VMA, Terrains, Kivaou : la séance en cours se supprime aussi (⋮ de la carte ou appui long), avec « Annuler ».",
+    "iPad : une bande unie en haut de l'écran, pour que la barre de la tablette ne rende plus le haut de l'appli flou.",
+  ],
   '3.6.1': [
     "AS : le numéro de licence s'affiche sur la ligne de chaque inscrit, et le numéro de jeune officiel (repris d'OPUS) avec ses diplômes.",
     "Import OPUS : il ajoute licence et n° de jeune officiel, complète les cases vides, mais ne change jamais le droit à l'image ni ce qui vient du Google Sheet.",

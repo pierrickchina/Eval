@@ -74,6 +74,7 @@ const ICONS = {
   minus: 'M5 12h14',
   gear: 'M4 7h10 M18 7h2 M4 17h2 M10 17h10 M16 5v4 M8 15v4',
   copy: 'M9 9h11v11H9z M5 15V5h10',
+  search: 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13z M15.5 15.5L20.5 20.5',
   trash: 'M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13',
   up: 'M6 15l6-6 6 6',
   down: 'M6 9l6 6 6-6',

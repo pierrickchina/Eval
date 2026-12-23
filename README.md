@@ -25,6 +25,12 @@ L'installation en PWA, le mode hors connexion et la connexion Google exigent une
 
 Netlify, Cloudflare Pages ou tout hébergement statique HTTPS conviennent aussi.
 
+### Nouveautés de la version 3.6.2
+Retours d'un collègue (iPad).
+- **Import Pronote** : une fenêtre montre où cliquer dans Pronote (l'icône à droite de la loupe) ; tous les types de CSV d'Excel sont lus (UTF-8, Windows, Macintosh / iPad, MS-DOS, Texte Unicode) et les classeurs .xlsx ; trois élèves sont montrés avant d'importer ; un fichier qui n'a que les noms de famille est refusé. « Coller une liste » reconnaît aussi une liste Pronote avec ses titres.
+- **Suppression** : la séance en cours se supprime dans Montée de niveau, Test VMA, Terrains et Kivaou, comme dans les autres outils, avec « Annuler ». Montée de niveau compte les élèves restés au niveau 1.
+- **iPad** : bande unie sous la barre d'état contre le flou d'iPadOS 26 (à confirmer sur un vrai iPad).
+
 ### Nouveautés de la version 3.6.1
 - **AS** : numéro de licence sur la ligne de chaque inscrit ; numéro de jeune officiel (colonne « Numéro JO » d'OPUS) avec les diplômes, modifiable dans la fiche de l'élève.
 - **Import OPUS** : ne reprend jamais le droit à l'image et ne modifie pas ce qui vient du Google Sheet (classe, activités, catégorie…) ; il complète seulement les cases vides et met à jour licence et n° JO. Le Google Sheet, lui, met à jour le droit à l'image.

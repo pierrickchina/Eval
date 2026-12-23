@@ -88,7 +88,7 @@ registerView('vma', (r) => {
   if (r.tab === 'seances') {
     return archiveScreen({ tool: 'vma', r, cls: 'vma', title: 'Test VMA', sub: 'Léger navette 20 m', label: 'Test du jour', onBack,
       newSession: { label: 'Nouveau test', hint: 'Garde les résultats actuels et repart d’une liste vide', onClick: async () => { if (!empty()) await keep.onClick(); go('vma', { ...r, tab: undefined }); } },
-      current: empty() ? null : vmSummary(getData()), currentData: getData,
+      current: empty() ? null : vmSummary(getData()), currentData: getData, clear: resetData,
       restore: async (data) => { if (c.free) c.st.list = data.list || []; else { for (const k of Object.keys(c.results)) delete c.results[k]; Object.assign(c.results, data.results || {}); } await c.save(); } });
   }
   return toolScreen(r, {

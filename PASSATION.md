@@ -219,6 +219,10 @@ Tout ce qui suit est en ligne et couvert par les tests automatiques (sauf mentio
 - Carte de tirs (basket, hand), Tour du monde (TT, bad, boxe), Défis Ultimate 6e (classe).
 - **Lot 4 après sa validation du lot 3** : Acrosport (photos du DNB libres de droits, 10 exigences modifiables dans la séquence, pénalités, Correction, fiche A4).
 
+### 5.0 sexdecies Fait en 3.6.2 — à vérifier
+- Flou en haut sur iPad : corrigé d'après des cas semblables, **pas essayé sur un vrai iPad** (à demander au collègue).
+- Import Pronote de tous les CSV, suppression de la séance en cours partout.
+
 ### 5.0 quindecies Fait en 3.6 — à vérifier par lui
 - Carte de tirs terrain entier par équipes, sport à la création ; Déroulé coloré et simulation dans la barre ; Tour du monde − 1 et points max ; Acrosport (réglages communs, joker, chaîne, liaisons, flèches) ; renommer en touchant le nom ; réglage principal dans ⋮ ; Évaluation téléphone ; Défis Ultimate 6e retirés ; note progressive par défaut.
 - Question restée sans réponse : « mettre s'il y a une exigence » dans les règles de création de l'Acrosport (règles obligatoires / conseillées ?).

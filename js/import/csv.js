@@ -30,12 +30,22 @@ export function parseCSV(text, delimiter) {
   return rows;
 }
 
-/** Décode un fichier CSV (UTF-8, sinon Windows-1252 pour les exports Excel anciens). */
+const DOS = 'ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø×ƒáíóúñÑ'; // page 850, octets 0x80 à 0xA5
+/**
+ * Décode un fichier CSV, quel que soit le « type de CSV » choisi dans Excel (3.6.2) : UTF-8, Texte Unicode (UTF-16),
+ * Windows, Macintosh (Excel sur iPad et Mac) ou MS-DOS. Les accents français ne sont pas aux mêmes octets : on les compte.
+ */
 export function decodeText(buf) {
   const u8 = new Uint8Array(buf);
+  if (u8[0] === 0xFF && u8[1] === 0xFE) return new TextDecoder('utf-16le').decode(u8);
+  if (u8[0] === 0xFE && u8[1] === 0xFF) return new TextDecoder('utf-16be').decode(u8);
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(u8);
   } catch {
-    return new TextDecoder('windows-1252').decode(u8);
+    const count = (...codes) => u8.reduce((n, b) => n + codes.includes(b), 0);
+    const low = u8.reduce((n, b) => n + (b >= 0x80 && b < 0xA0), 0), high = u8.reduce((n, b) => n + (b >= 0xC0), 0);
+    if (low <= high) return new TextDecoder('windows-1252').decode(u8);
+    if (count(0x82, 0x8A, 0x90) > count(0x8E, 0x8F, 0x83)) return Array.from(u8, (b) => (b < 0x80 ? String.fromCharCode(b) : DOS[b - 0x80] || '?')).join(''); // é, è, É
+    return new TextDecoder('macintosh').decode(u8);
   }
 }

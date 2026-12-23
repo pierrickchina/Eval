@@ -1,7 +1,7 @@
 // Réglages : modèles, classes, général (trimestres, notation, auto-évaluation, affichage, application), sauvegarde (+ Drive).
 import { displayPanel, demoPanel, importModelButton, shareModel } from './foundations.js';
 import { app, registerView, go, render, syncChip, updateSyncChips  } from '../app.js';
-import { h, btn, icon, iconBtn, openDialog, popMenu, toast, confirmDialog, pickFile } from './dom.js';
+import { h, btn, icon, iconBtn, openDialog, popMenu, toast, confirmDialog } from './dom.js';
 import { collator, uid, clone, now, nextSchoolYear } from '../util.js';
 import { SCHOOL_LEVELS, defaultLevels, newClass, newStudent } from '../data/schema.js';
 import { installLibrary, originalOf } from '../data/library.js';
@@ -13,7 +13,7 @@ import { DEFAULT_CODE } from './selfEval.js';
 import { getTrimesters, defaultTrimesters } from '../logic/classes.js';
 import { schoolYear } from '../util.js';
 import { validateModel } from '../logic/model.js';
-import { parsePronote, readTextFile } from '../import/pronote.js';
+import { pickPronote, pronoteSample } from './classEditor.js';
 import { allActModels, actKey } from '../logic/actmodels.js';
 import { newActModelDialog, deleteActModel } from './actModelView.js';
 import { teamBlock } from './teamSpace.js';
@@ -125,8 +125,8 @@ function classesTab() {
   return [
     h('div', { class: 'row wrap', style: { marginBottom: '12px' } },
       btn('Nouvelle classe', { icon: 'plus', cls: 'primary', onClick: () => go('classEdit', { id: null }) }),
-      btn('Importer une classe (Pronote, CSV)', { icon: 'upload', onClick: () => importClassFromPronote() }),
-      h('span', { class: 'muted small' }, 'Pronote › liste des élèves › export CSV. PEPS ne garde que le prénom, l\'initiale du nom, le genre et les repères PAP / PAI / PPS : jamais le nom complet, la date de naissance ou l\'adresse.')),
+      btn('Importer une classe de Pronote', { icon: 'upload', onClick: () => importClassFromPronote() }),
+      h('span', { class: 'muted small' }, 'PEPS ne garde que le prénom, l\'initiale du nom, le genre et les repères PAP / PAI / PPS : jamais le nom complet, la date de naissance ou l\'adresse.')),
     classes.length ? h('div', { class: 'panel' }, classes.map((c) => {
       const act = c.students.filter((s) => s.active !== false).length;
       const more = iconBtn('more', 'Actions', () => popMenu(more, [
@@ -266,7 +266,7 @@ function dataTab(which = 'data') {
           await reg.update(); toast('Recherche effectuée. Une nouvelle version, si elle existe, vous sera proposée.');
         } })),
       h('p', { class: 'muted small', style: { margin: '10px 0 0' } },
-        `Version ${window.__APP_VERSION || '3.6.1'} · ${navigator.onLine ? 'en ligne' : 'hors connexion'} · `,
+        `Version ${window.__APP_VERSION || '3.6.2'} · ${navigator.onLine ? 'en ligne' : 'hors connexion'} · `,
         h('span', { id: 'persist-state' }, 'stockage…')),
     ),
   ];
@@ -306,15 +306,11 @@ function importDialog(obj, fname) {
 }
 
 /** 2.2 : crée une classe directement depuis l'export CSV de Pronote. */
-async function importClassFromPronote() {
-  const file = await pickFile('.csv,.txt,text/csv');
-  if (!file) return;
-  let rows;
-  try { rows = parsePronote(await readTextFile(file)); } catch (e) { toast(e.message || 'Fichier illisible.'); return; }
+const importClassFromPronote = () => pickPronote((rows, file) => {
   const st = { name: file.name.replace(/\.[^.]+$/, '').replace(/export[_ -]?csv[_ -]?\d*/i, '').trim(), level: '5e' };
   const nameIn = h('input', { type: 'text', value: st.name, placeholder: '5e B', onInput: (e) => { st.name = e.target.value; } });
   const lvl = h('select', { onChange: (e) => { st.level = e.target.value; } }, SCHOOL_LEVELS.map((l) => h('option', { value: l, selected: l === st.level }, l)));
-  openDialog({ title: `Nouvelle classe · ${rows.length} élèves`, body: [h('label', { class: 'field' }, 'Nom de la classe', nameIn), h('label', { class: 'field' }, 'Niveau', lvl)],
+  openDialog({ title: `Nouvelle classe · ${rows.length} élèves`, body: [h('p', { class: 'muted small' }, pronoteSample(rows)), h('label', { class: 'field' }, 'Nom de la classe', nameIn), h('label', { class: 'field' }, 'Niveau', lvl)],
     actions: [{ label: 'Annuler' }, { label: 'Créer la classe', primary: true, onClick: async () => {
       if (!st.name.trim()) { toast('Donnez un nom à la classe.'); return false; }
       const c = newClass(st.name.trim(), st.level);
@@ -323,4 +319,4 @@ async function importClassFromPronote() {
       await app.repo.save('classes', c);
       go('classEdit', { id: c.id });
     } }] });
-}
+});

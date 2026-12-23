@@ -1,11 +1,11 @@
 // Éditeur de groupe classe : nom, niveau, couleur, élèves (sauvegarde automatique).
 import { app, registerView, go, render, back as navBack } from '../app.js';
-import { h, btn, iconBtn, toast, openDialog, popMenu, pickFile, confirmDialog } from './dom.js';
+import { h, btn, icon, iconBtn, toast, openDialog, popMenu, pickFile, confirmDialog } from './dom.js';
 import { collator, now } from '../util.js';
 import { classIconSvg, classIconOf, ICON_SHAPES } from './classIcon.js';
 import { SCHOOL_LEVELS, CLASS_COLORS, newClass, newStudent, studentLabel, GENDERS, GENDER_CYCLE, genderLabel, genderRank, parseStudentLine, PLANS } from '../data/schema.js';
 import { PROFILE_FIELDS, profileOf } from '../logic/sequence.js';
-import { parsePronote, readTextFile } from '../import/pronote.js';
+import { parsePronote, looksLikePronote, readPronoteFile } from '../import/pronote.js';
 import { moveStudentToClass } from '../logic/classes.js';
 import { currentAct, activityEvals } from '../logic/activities.js';
 import { addStudentToEvaluation } from '../logic/evaluation.js';
@@ -131,7 +131,7 @@ registerView('classEdit', ({ id, from }) => {
         h('div', { class: 'row wrap', style: { marginBottom: '8px' } }, firstInput, initInput,
           btn('Ajouter', { icon: 'plus', cls: 'primary', onClick: addNow }),
           btn('Coller une liste…', { onClick: () => pasteDialog(c, persist) }),
-          btn('Importer de Pronote (CSV)', { icon: 'upload', onClick: () => pronoteImport(c, persist) }),
+          btn('Importer de Pronote', { icon: 'upload', onClick: () => pronoteImport(c, persist) }),
           active.length > 1 ? (() => { const b = btn('Trier', { icon: 'down', onClick: () => popMenu(b, [
             { label: 'Par prénom (A → Z)', onClick: () => sortStudents((x, y) => collator.compare(studentLabel(x), studentLabel(y))) },
             { label: 'Par genre, puis prénom', onClick: () => sortStudents((x, y) => genderRank(x.gender) - genderRank(y.gender) || collator.compare(studentLabel(x), studentLabel(y))) },
@@ -149,10 +149,15 @@ function pasteDialog(c, persist) {
   let text = '';
   openDialog({
     title: 'Coller une liste d\'élèves',
-    body: [h('p', { class: 'dlg-msg' }, 'Un élève par ligne. Pour distinguer deux élèves de même prénom, ajoutez l\'initiale après le prénom : « Léa M ». Depuis un tableur, vous pouvez coller trois colonnes : prénom, initiale, genre (F, G ou A).'),
+    body: [h('p', { class: 'dlg-msg' }, 'Un élève par ligne. Pour distinguer deux élèves de même prénom, ajoutez l\'initiale après le prénom : « Léa M ». Depuis un tableur, vous pouvez coller trois colonnes : prénom, initiale, genre (F, G ou A). La liste copiée depuis Pronote, avec sa ligne de titres, est reconnue aussi.'),
       h('textarea', { rows: 10, placeholder: 'Léa M\nLéa D\nTom\nInès', autofocus: true, onInput: (e) => { text = e.target.value; } })],
     actions: [{ label: 'Annuler' }, { label: 'Ajouter', primary: true, onClick: async () => {
       if (!c.name.trim()) { toast('Donnez d\'abord un nom à la classe.'); return false; }
+      if (looksLikePronote(text)) {
+        let rows;
+        try { rows = parsePronote(text); } catch (e) { toast(e.message, { ms: 12000 }); return false; }
+        importRows(c, persist, rows); return true;
+      }
       const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
       for (const l of lines) c.students.push(parseStudentLine(l));
       await persist();
@@ -173,17 +178,34 @@ function iconPicker(c, persist) {
 }
 
 // ---------- 2.1 : import Pronote (prénom + initiale, genre, PAP / PAI / PPS) ----------
-async function pronoteImport(c, persist) {
-  const file = await pickFile('.csv,.txt,text/csv');
-  if (!file) return;
-  let rows;
-  try { rows = parsePronote(await readTextFile(file)); } catch (e) { toast(e.message || 'Fichier illisible.'); return; }
+/** 3.6.2 : où cliquer dans Pronote, puis le choix du fichier → élèves lus (rien si on annule ou si le fichier est refusé). Commun à la classe et aux Réglages. */
+export function pickPronote(onRows) {
+  const choose = async () => {
+    const file = await pickFile('.csv,.txt,.xlsx,text/csv');
+    if (!file) return;
+    let rows;
+    try { rows = await readPronoteFile(file); } catch (e) { toast(e.message || 'Fichier illisible.', { ms: 12000 }); return; }
+    onRows(rows, file);
+  };
+  openDialog({ title: 'Importer de Pronote', body: [
+    h('ol', { class: 'prosteps' },
+      h('li', null, 'Dans Pronote, affichez la liste des élèves de la classe.'),
+      h('li', null, 'En haut à droite de la liste, touchez l\'icône à droite de la loupe : ',
+        h('span', { class: 'proicons', 'aria-hidden': 'true' }, h('i', null, icon('search', 20)), h('i', { class: 'on' }, icon('copy', 20))), ' Pronote enregistre un fichier CSV.'),
+      h('li', null, 'Choisissez ce fichier ici, ', h('b', null, 'directement'), ' : pas besoin de l\'ouvrir dans Excel.')),
+    h('p', { class: 'muted small' }, 'Un fichier repassé par Excel marche aussi (CSV ou .xlsx), s\'il garde la ligne de titres. PEPS ne garde que le prénom, l\'initiale du nom, le genre et PAP / PAI / PPS.')],
+  actions: [{ label: 'Annuler' }, { label: 'Choisir le fichier', primary: true, onClick: () => { choose(); } }] });
+}
+/** Trois élèves lus, pour vérifier d'un coup d'œil avant d'importer. */
+export const pronoteSample = (rows) => `Par exemple : ${rows.slice(0, 3).map(studentLabel).join(', ')}.`;
+const pronoteImport = (c, persist) => pickPronote((rows) => importRows(c, persist, rows));
+async function importRows(c, persist, rows) {
   const norm = (x) => String(x || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const key = (x) => `${norm(x.first)}|${norm(x.initial)}`;
   const have = new Map(c.students.filter((x) => x.active !== false).map((x) => [key(x), x]));
   const add = rows.filter((x) => !have.has(key(x)));
   const upd = rows.filter((x) => have.has(key(x)));
-  if (!(await confirmDialog(`${rows.length} élèves dans le fichier : ${add.length} à ajouter, ${upd.length} déjà dans la classe (genre et PAP / PAI / PPS complétés). Seuls le prénom et l'initiale du nom sont gardés.`, 'Importer'))) return;
+  if (!(await confirmDialog(`${rows.length} élèves dans le fichier : ${add.length} à ajouter, ${upd.length} déjà dans la classe (genre et PAP / PAI / PPS complétés). ${pronoteSample(rows)} Seuls le prénom et l'initiale du nom sont gardés.`, 'Importer'))) return;
   for (const x of add) c.students.push({ ...newStudent(x.first, x.initial), ...(x.gender ? { gender: x.gender } : {}), ...(x.plans ? { plans: x.plans } : {}) });
   for (const x of upd) { const s = have.get(key(x)); if (x.gender && !s.gender) s.gender = x.gender; if (x.plans) s.plans = [...new Set([...(s.plans || []), ...x.plans])]; }
   await persist(); render();

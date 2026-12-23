@@ -17,6 +17,8 @@ export const criteria = (M, id = M.sheet) => M.sheets[id] || MONTEE_SHEETS.find(
 export const placeOf = (M, id = M.sheet) => (M.place[id] ??= {});
 /** 1.12 : tout le monde part du niveau 1 ; 0 = retiré de l'échelle (explicitement). */
 export const levelOf = (M, sid, id = M.sheet) => { const v = placeOf(M, id)[sid]; return v == null ? 1 : v; };
+/** Au moins un élève déplacé sur une des fiches ? */
+export const started = (M) => Object.values(M.place).some((p) => Object.keys(p || {}).length > 0);
 export function setLevel(M, sid, level) {
   const p = placeOf(M);
   p[sid] = level == null || level < 1 ? 0 : Math.min(10, Math.max(1, level));

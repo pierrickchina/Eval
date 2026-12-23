@@ -241,6 +241,13 @@
 - **activities.js** : TOOLS `tirs` (#f9d3b4), `tour` (#e8d4ea), `ult6` (#c9ebe6) ; `toolsForActivity`, `TOOL_GROUPS` (« Basket et hand », « Ultimate », `tour` dans Badminton, Boxe, TT), `TOOL_ACTS`.
 - Tests : `tests/v34.test.mjs`, `tests/e2e34.mjs` ; harness : `tirs-*`, `tour-*`, `ult6-*`, `dlg-ult6-fiche`.
 
+## 3 tervicies. Ajouts de la 3.6.2 (retours iPad)
+- **csv.js** `decodeText` : UTF-8, UTF-16, Windows-1252, Macintosh, MS-DOS (page 850), reconnus en comptant les octets des accents. Cause du bug : « Prénom » en Macintosh n'était plus reconnu, la colonne « Nom » servait de prénom.
+- **pronote.js** : `parsePronote(texte | lignes)`, `looksLikePronote`, `readPronoteFile` (CSV ou .xlsx) ; titres cherchés dans les 10 premières lignes ; noms seuls = erreur. **classEditor.js** : `pickPronote` (fenêtre commune à la classe et aux Réglages), `pronoteSample`.
+- **archive.js** : `archiveScreen({ clear })` = supprimer la séance en cours (annulé par `restore`). Règle : toute carte de `sessionCards` a `menu` ou `remove` ; **tests/e2e36.mjs** le vérifie dans 15 outils : y ajouter tout nouvel outil à séances.
+- **style.css** `.iosband` (div dans index.html) : iPadOS 26 floute le haut d'une appli installée s'il n'y trouve pas un élément fixe, opaque, pleine largeur, de plus de 10 px. CSS actif seulement sur iOS installé. Ne pas la rendre transparente ni `pointer-events: none`.
+- Tests : tests/v362.test.mjs, tests/e2e36.mjs.
+
 ## 3 duovicies. Ajouts de la 3.6.1 (AS)
 - **as.js** : `parseInscriptions` reconnaît l'export OPUS (colonnes Numéro JO, Activités UNSS, ID licencié, Compte-LOL, Type Licence) → `opus: true`, pas de `image` ; `jo` (n° jeune officiel) ; `mergeInscriptions` : ligne OPUS = complète les cases vides, met à jour `licence` et `jo`, ne touche pas `image`. Test : tests/v33.test.mjs.
 - **asView.js** : `.asmeta` (licence + « pas de photo », toujours présent pour garder la grille), « Jeune officiel n° … » dans les diplômes, champ « N° jeune officiel ».
